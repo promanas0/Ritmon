@@ -1,0 +1,57 @@
+{
+  "tileSize": 32,
+  "sheetFormat": {
+    "width": 128,
+    "height": 128,
+    "frameWidth": 32,
+    "frameHeight": 32,
+    "columns": 4,
+    "rows": 4,
+    "directions": {
+      "down": 0,
+      "left": 1,
+      "right": 2,
+      "up": 3
+    },
+    "walkFrames": [0, 1, 2, 3],
+    "idleFrame": 0
+  },
+  "characters": [
+    {
+      "id": "dlicom_blue",
+      "name": "Dlicom Blue",
+      "color": "blue",
+      "role": "playable_hero",
+      "spriteSheet": "public/sprites/characters/dlicom_blue.png",
+      "portrait": "public/sprites/characters/portraits/dlicom_blue_portrait.png",
+      "fullArt": "public/sprites/characters/portraits/dlicom_blue_full.png"
+    },
+    {
+      "id": "dlicom_green",
+      "name": "Dlicom Green",
+      "color": "green",
+      "role": "playable_hero",
+      "spriteSheet": "public/sprites/characters/dlicom_green.png",
+      "portrait": "public/sprites/characters/portraits/dlicom_green_portrait.png",
+      "fullArt": "public/sprites/characters/portraits/dlicom_green_full.png"
+    },
+    {
+      "id": "dlicom_purple",
+      "name": "Dlicom Purple",
+      "color": "purple",
+      "role": "playable_hero",
+      "spriteSheet": "public/sprites/characters/dlicom_purple.png",
+      "portrait": "public/sprites/characters/portraits/dlicom_purple_portrait.png",
+      "fullArt": "public/sprites/characters/portraits/dlicom_purple_full.png"
+    },
+    {
+      "id": "dlicom_orange",
+      "name": "Dlicom Orange",
+      "color": "orange",
+      "role": "playable_hero",
+      "spriteSheet": "public/sprites/characters/dlicom_orange.png",
+      "portrait": "public/sprites/characters/portraits/dlicom_orange_portrait.png",
+      "fullArt": "public/sprites/characters/portraits/dlicom_orange_full.png"
+    }
+  ]
+}

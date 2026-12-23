@@ -1,0 +1,230 @@
+export type AppScreen =
+  | 'loading'
+  | 'auth'
+  | 'lobby'
+  | 'characters'
+  | 'ritmons'
+  | 'battle_rooms'
+  | 'friends'
+  | 'settings'
+  | 'world';
+
+export type Direction = 'down' | 'left' | 'right' | 'up';
+
+export interface AuthUser {
+  id: string;
+  username: string;
+  playerCode: string;
+}
+
+export interface CharacterOutfit {
+  id: string;
+  name: string;
+  color: string;
+  accentHex: string;
+  tagline: string;
+  role: string;
+  spriteSheet: string;
+  portrait: string;
+  fullArt: string;
+}
+
+export interface RitmonStats {
+  hp: number;
+  atk: number;
+  def: number;
+  spa: number;
+  spd: number;
+  spe: number;
+}
+
+export interface MoveDef {
+  id: string;
+  name: string;
+  type: string;
+  category: 'physical' | 'special' | 'status';
+  power: number;
+  accuracy: number;
+  pp: number;
+  priority?: number;
+  vfx: string;
+  animation: string;
+  status?: { effect: string; chance: number };
+  desc: string;
+}
+
+export interface VfxSheetMeta {
+  path: string;
+  width: number;
+  height: number;
+  frameWidth: number;
+  frameHeight: number;
+  columns: number;
+  rows: number;
+  cells: Record<string, { col: number; row: number }>;
+}
+
+export type TypeChart = Record<string, { strong: string[]; weak: string[] }>;
+
+export interface ItemDef {
+  id: string;
+  name: string;
+  category: 'heal' | 'capture';
+  price: number;
+  healAmount?: number;
+  catchBonus?: number;
+  icon: string;
+  color: string;
+  description: string;
+}
+
+export interface LearnsetEntry {
+  level: number;
+  moveId: string;
+}
+
+export interface RitmonAbility {
+  name: string;
+  desc: string;
+}
+
+export interface RitmonSpecies {
+  dex: number;
+  id: string;
+  name: string;
+  stage: 'base' | 'evolved';
+  rarity: 'starter' | 'common' | 'uncommon' | 'rare' | 'epic' | 'boss';
+  types: string[];
+  stats: RitmonStats;
+  moves: string[];
+  learnset?: LearnsetEntry[];
+  title?: string;
+  description?: string;
+  ability?: RitmonAbility;
+  heightCm?: number;
+  weightKg?: number;
+  upgradeName?: string;
+  evolvesTo: string | null;
+  evolveLevel: number | null;
+  habitats: string[];
+  battleSprite: string;
+  overworldSprite: string;
+}
+
+export interface OwnedRitmon {
+  instanceId: string;
+  speciesId: string;
+  level: number;
+  xp: number;
+  currentHp: number;
+  maxHp: number;
+  learnedMoves?: string[];
+  isUpgraded?: boolean;
+}
+
+export interface PendingMoveLearn {
+  instanceId: string;
+  speciesId: string;
+  moveId: string;
+  levelLearned: number;
+}
+
+export interface HudSettings {
+  showMinimap: boolean;
+  showControlsHint: boolean;
+  showCoordinates: boolean;
+  compactMode: boolean;
+}
+
+export type LostGirlQuestStatus = 'not_started' | 'accepted' | 'escorting' | 'completed';
+
+export interface PlayerSave {
+  playerCode: string;
+  displayName: string;
+  level: number;
+  xp: number;
+  coins: number;
+  outfitId: string;
+  currentMap: string;
+  regionName: string;
+  posX: number;
+  posY: number;
+  facing: Direction;
+  starterChosen: boolean;
+  firstRivalDefeated: boolean;
+  lostGirlQuest: LostGirlQuestStatus;
+  defeatedTrainers: string[];
+  discoveredAreas: string[];
+  inventory: Record<string, number>;
+  collection: OwnedRitmon[];
+  activeTeamIds: string[]; // max 3
+  hud: HudSettings;
+}
+
+export interface DialogueActionBtn {
+  id: string;
+  label: string;
+  variant?: 'accept' | 'battle' | 'gold' | 'danger' | 'neutral';
+}
+
+export interface ActiveDialogueState {
+  title: string;
+  body: string;
+  tag?: string;
+  portrait?: string;
+  actions?: DialogueActionBtn[];
+}
+
+export interface InteractableTarget {
+  id: string;
+  label: string;
+  kind: 'door' | 'sign' | 'landmark' | 'exit' | 'npc' | 'shop' | 'heal' | 'starter' | 'trainer' | 'quest_father' | 'quest_girl';
+  title: string;
+  body: string;
+  portrait?: string;
+  targetMap?: string;
+  trainerId?: string;
+}
+
+export interface WorldHudState {
+  mapKey: string;
+  regionName: string;
+  areaName: string;
+  tileX: number;
+  tileY: number;
+  facing: Direction;
+  isRunning: boolean;
+  nearbyInteractable: InteractableTarget | null;
+  activeDialogue: ActiveDialogueState | null;
+}
+
+export interface VirtualInputState {
+  dx: number;
+  dy: number;
+  running: boolean;
+}
+
+export interface BattleRequest {
+  kind: 'wild' | 'trainer' | 'rival';
+  mapKey?: string;
+  trainerId?: string;
+  opponentName: string;
+  opponentTitle?: string;
+  opponentPortrait?: string;
+  introLine: string;
+  enemies: { speciesId: string; level: number }[];
+  rewardCoins: number;
+  rewardPlayerXp: number;
+  canRun: boolean;
+  canCapture: boolean;
+}
+
+export interface BattleResult {
+  outcome: 'win' | 'lose' | 'run' | 'captured';
+  request: BattleRequest;
+  updatedTeamHp: Record<string, number>; // instanceId -> remaining HP
+  ritmonXpGained: number;
+  playerXpGained: number;
+  coinsGained: number;
+  capturedEnemy?: { speciesId: string; level: number; currentHp: number };
+}

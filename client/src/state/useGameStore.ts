@@ -1,0 +1,597 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type {
+  AuthUser,
+  BattleResult,
+  CharacterOutfit,
+  HudSettings,
+  ItemDef,
+  LostGirlQuestStatus,
+  MoveDef,
+  PendingMoveLearn,
+  PlayerSave,
+  RitmonSpecies,
+  TypeChart,
+  VfxSheetMeta,
+} from '../types/game';
+import {
+  applyRitmonXp,
+  calcStatsForLevel,
+  createOwnedRitmon,
+  playerXpNeededForLevel,
+} from '../game/battle/ritmonMath';
+
+const TOKEN_KEY = 'ritmon_auth_token_v1';
+
+export const DEFAULT_OUTFITS: CharacterOutfit[] = [
+  {
+    id: 'dlicom_blue',
+    name: 'Dlicom Blue',
+    color: 'blue',
+    accentHex: '#38bdf8',
+    tagline: 'Calm explorer suit tuned for rivers, caves, and coastal routes.',
+    role: 'playable_hero',
+    spriteSheet: '/sprites/characters/dlicom_blue.png',
+    portrait: '/sprites/characters/portraits/dlicom_blue_portrait.png',
+    fullArt: '/sprites/characters/portraits/dlicom_blue_full.png',
+  },
+  {
+    id: 'dlicom_green',
+    name: 'Dlicom Green',
+    color: 'green',
+    accentHex: '#4ade80',
+    tagline: 'Forest ranger armor built for Green Valley and Mystic Jungle trails.',
+    role: 'playable_hero',
+    spriteSheet: '/sprites/characters/dlicom_green.png',
+    portrait: '/sprites/characters/portraits/dlicom_green_portrait.png',
+    fullArt: '/sprites/characters/portraits/dlicom_green_full.png',
+  },
+  {
+    id: 'dlicom_purple',
+    name: 'Dlicom Purple',
+    color: 'purple',
+    accentHex: '#c084fc',
+    tagline: 'Ancient ruin seeker cloak forged for deep caverns and lost temples.',
+    role: 'playable_hero',
+    spriteSheet: '/sprites/characters/dlicom_purple.png',
+    portrait: '/sprites/characters/portraits/dlicom_purple_portrait.png',
+    fullArt: '/sprites/characters/portraits/dlicom_purple_full.png',
+  },
+  {
+    id: 'dlicom_orange',
+    name: 'Dlicom Orange',
+    color: 'orange',
+    accentHex: '#fb923c',
+    tagline: 'Blazing vanguard cape made for mountain passes and arena battles.',
+    role: 'playable_hero',
+    spriteSheet: '/sprites/characters/dlicom_orange.png',
+    portrait: '/sprites/characters/portraits/dlicom_orange_portrait.png',
+    fullArt: '/sprites/characters/portraits/dlicom_orange_full.png',
+  },
+  {
+    id: 'hero_ninja',
+    name: 'Shadow Ninja',
+    color: 'crimson',
+    accentHex: '#f43f5e',
+    tagline: 'Silent midnight shinobi with a flowing crimson scarf and glowing cyan eyes.',
+    role: 'playable_hero',
+    spriteSheet: '/sprites/characters/hero_ninja.png',
+    portrait: '/sprites/characters/portraits/hero_ninja_portrait.png',
+    fullArt: '/sprites/characters/portraits/hero_ninja_full.png',
+  },
+  {
+    id: 'hero_knight',
+    name: 'Flame Knight',
+    color: 'gold',
+    accentHex: '#f59e0b',
+    tagline: 'Dragon-crest crimson knight armored for fierce trainer & boss battles.',
+    role: 'playable_hero',
+    spriteSheet: '/sprites/characters/hero_knight.png',
+    portrait: '/sprites/characters/portraits/hero_knight_portrait.png',
+    fullArt: '/sprites/characters/portraits/hero_knight_full.png',
+  },
+  {
+    id: 'hero_cyber',
+    name: 'Cyber Ranger',
+    color: 'cyan',
+    accentHex: '#22d3ee',
+    tagline: 'Futuristic neon-visor scout equipped for high-speed Ritmon exploration.',
+    role: 'playable_hero',
+    spriteSheet: '/sprites/characters/hero_cyber.png',
+    portrait: '/sprites/characters/portraits/hero_cyber_portrait.png',
+    fullArt: '/sprites/characters/portraits/hero_cyber_full.png',
+  },
+  {
+    id: 'hero_mage',
+    name: 'Emerald Mage',
+    color: 'emerald',
+    accentHex: '#10b981',
+    tagline: 'Ancient forest mystic wearing a star-buckled hat and emerald spell cloak.',
+    role: 'playable_hero',
+    spriteSheet: '/sprites/characters/hero_mage.png',
+    portrait: '/sprites/characters/portraits/hero_mage_portrait.png',
+    fullArt: '/sprites/characters/portraits/hero_mage_full.png',
+  },
+];
+
+function createFallbackSave(): PlayerSave {
+  return {
+    playerCode: 'RTM-000000',
+    displayName: 'Adventurer',
+    level: 1,
+    xp: 0,
+    coins: 300,
+    outfitId: 'dlicom_blue',
+    currentMap: 'pehla_lab',
+    regionName: 'Green Valley',
+    posX: 7 * 32 + 16,
+    posY: 7 * 32 + 16,
+    facing: 'up',
+    starterChosen: false,
+    firstRivalDefeated: false,
+    lostGirlQuest: 'not_started',
+    defeatedTrainers: [],
+    discoveredAreas: ['Ritmon Research Lab'],
+    inventory: {
+      potion_small: 2,
+      potion_super: 0,
+      rit_orb: 5,
+    },
+    collection: [],
+    activeTeamIds: [],
+    hud: {
+      showMinimap: true,
+      showControlsHint: true,
+      showCoordinates: true,
+      compactMode: false,
+    },
+  };
+}
+
+function normalizeSave(raw?: Partial<PlayerSave>): PlayerSave {
+  const base = createFallbackSave();
+  if (!raw) return base;
+  const col = Array.isArray(raw.collection) ? raw.collection : base.collection;
+  const team = Array.isArray(raw.activeTeamIds) ? raw.activeTeamIds.slice(0, 3) : base.activeTeamIds;
+  const starterChosen = raw.starterChosen !== undefined ? Boolean(raw.starterChosen) : col.length > 0;
+  return {
+    ...base,
+    ...raw,
+    coins: typeof raw.coins === 'number' ? raw.coins : base.coins,
+    starterChosen,
+    firstRivalDefeated: Boolean(raw.firstRivalDefeated),
+    lostGirlQuest: raw.lostGirlQuest ?? 'not_started',
+    defeatedTrainers: Array.isArray(raw.defeatedTrainers) ? raw.defeatedTrainers : [],
+    inventory: { ...base.inventory, ...(raw.inventory ?? {}) },
+    hud: { ...base.hud, ...(raw.hud ?? {}) },
+    collection: col,
+    activeTeamIds: team,
+    discoveredAreas: raw.discoveredAreas?.length ? raw.discoveredAreas : base.discoveredAreas,
+  };
+}
+
+export function useGameStore() {
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [save, setSave] = useState<PlayerSave>(() => createFallbackSave());
+  const [ritmons, setRitmons] = useState<RitmonSpecies[]>([]);
+  const [moves, setMoves] = useState<MoveDef[]>([]);
+  const [typeChart, setTypeChart] = useState<TypeChart>({});
+  const [vfxSheet, setVfxSheet] = useState<VfxSheetMeta | null>(null);
+  const [items, setItems] = useState<ItemDef[]>([]);
+  const [pendingMoveLearns, setPendingMoveLearns] = useState<PendingMoveLearn[]>([]);
+  const saveTimerRef = useRef<number | undefined>(undefined);
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
+
+  useEffect(() => {
+    let active = true;
+    const savedToken = localStorage.getItem(TOKEN_KEY);
+    if (!savedToken) {
+      setAuthChecked(true);
+      return;
+    }
+    fetch('/api/auth/me', { headers: { Authorization: `Bearer ${savedToken}` } })
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then((data: { user: AuthUser; save: Partial<PlayerSave> }) => {
+        if (!active) return;
+        setUser(data.user);
+        setSave(normalizeSave(data.save));
+        setToken(savedToken);
+        setAuthChecked(true);
+      })
+      .catch(() => {
+        if (!active) return;
+        localStorage.removeItem(TOKEN_KEY);
+        setToken(null);
+        setUser(null);
+        setAuthChecked(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetch('/data/ritmons.json').then((r) => r.json()),
+      fetch('/data/moves.json').then((r) => r.json()),
+      fetch('/data/items.json').then((r) => r.json()),
+    ])
+      .then(
+        ([rJson, mJson, iJson]: [
+          { ritmons: RitmonSpecies[] },
+          { moves: MoveDef[]; typeChart: TypeChart; vfxSheet: VfxSheetMeta },
+          { items: ItemDef[] },
+        ]) => {
+          if (!active) return;
+          setRitmons(rJson.ritmons ?? []);
+          setMoves(mJson.moves ?? []);
+          setTypeChart(mJson.typeChart ?? {});
+          setVfxSheet(mJson.vfxSheet ?? null);
+          setItems(iJson.items ?? []);
+        }
+      )
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const persistToServer = useCallback((nextSave: PlayerSave) => {
+    const tk = tokenRef.current;
+    if (!tk) return;
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(() => {
+      fetch('/api/profile/save', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tk}` },
+        body: JSON.stringify({ save: nextSave }),
+      }).catch(() => {});
+    }, 300);
+  }, []);
+
+  const updateSave = useCallback(
+    (updater: (prev: PlayerSave) => PlayerSave) => {
+      setSave((prev) => {
+        const next = updater(prev);
+        persistToServer(next);
+        return next;
+      });
+    },
+    [persistToServer]
+  );
+
+  const authSubmit = useCallback(
+    async (mode: 'login' | 'register', username: string, password: string): Promise<{ ok: boolean; error?: string }> => {
+      try {
+        const res = await fetch(`/api/auth/${mode}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+        });
+        const data = (await res.json()) as {
+          token?: string;
+          user?: AuthUser;
+          save?: Partial<PlayerSave>;
+          error?: string;
+        };
+        if (!res.ok || !data.token || !data.user) {
+          return { ok: false, error: data.error || 'Authentication failed.' };
+        }
+        localStorage.setItem(TOKEN_KEY, data.token);
+        setToken(data.token);
+        setUser(data.user);
+        setSave(normalizeSave(data.save));
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Cannot reach RITMON server (port 4000).' };
+      }
+    },
+    []
+  );
+
+  const logout = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    setToken(null);
+    setUser(null);
+    setSave(createFallbackSave());
+  }, []);
+
+  const setOutfit = useCallback((outfitId: string) => {
+    updateSave((prev) => ({ ...prev, outfitId }));
+  }, [updateSave]);
+
+  const setDisplayName = useCallback((displayName: string) => {
+    const cleaned = displayName.trim().slice(0, 18) || 'Adventurer';
+    updateSave((prev) => ({ ...prev, displayName: cleaned }));
+  }, [updateSave]);
+
+  const chooseStarter = useCallback(
+    (speciesId: string) => {
+      const sp = ritmons.find((r) => r.id === speciesId);
+      if (!sp) return;
+      const starter = createOwnedRitmon(sp, 5);
+      updateSave((prev) => ({
+        ...prev,
+        starterChosen: true,
+        collection: [starter, ...prev.collection],
+        activeTeamIds: [starter.instanceId, ...prev.activeTeamIds].slice(0, 3),
+      }));
+    },
+    [ritmons, updateSave]
+  );
+
+  const toggleActiveTeam = useCallback((instanceId: string) => {
+    updateSave((prev) => {
+      const exists = prev.activeTeamIds.includes(instanceId);
+      if (exists) {
+        if (prev.activeTeamIds.length <= 1) return prev;
+        return { ...prev, activeTeamIds: prev.activeTeamIds.filter((id) => id !== instanceId) };
+      }
+      if (prev.activeTeamIds.length >= 3) return prev;
+      return { ...prev, activeTeamIds: [...prev.activeTeamIds, instanceId] };
+    });
+  }, [updateSave]);
+
+  const buyItem = useCallback(
+    (itemId: string): { ok: boolean; message: string } => {
+      const item = items.find((i) => i.id === itemId);
+      if (!item) return { ok: false, message: 'Item not found.' };
+      let ok = false;
+      updateSave((prev) => {
+        if (prev.coins < item.price) return prev;
+        ok = true;
+        return {
+          ...prev,
+          coins: prev.coins - item.price,
+          inventory: { ...prev.inventory, [itemId]: (prev.inventory[itemId] ?? 0) + 1 },
+        };
+      });
+      return ok ? { ok: true, message: `Bought 1 ${item.name}!` } : { ok: false, message: 'Not enough coins!' };
+    },
+    [items, updateSave]
+  );
+
+  const consumeInventoryItem = useCallback(
+    (itemId: string) => {
+      updateSave((prev) => {
+        const cur = prev.inventory[itemId] ?? 0;
+        if (cur <= 0) return prev;
+        return { ...prev, inventory: { ...prev.inventory, [itemId]: cur - 1 } };
+      });
+    },
+    [updateSave]
+  );
+
+  const useHealItemOutOfBattle = useCallback(
+    (itemId: string, instanceId: string): boolean => {
+      const item = items.find((i) => i.id === itemId);
+      if (!item || !item.healAmount) return false;
+      let used = false;
+      updateSave((prev) => {
+        if ((prev.inventory[itemId] ?? 0) <= 0) return prev;
+        const target = prev.collection.find((c) => c.instanceId === instanceId);
+        if (!target || target.currentHp >= target.maxHp) return prev;
+        used = true;
+        return {
+          ...prev,
+          inventory: { ...prev.inventory, [itemId]: prev.inventory[itemId] - 1 },
+          collection: prev.collection.map((c) =>
+            c.instanceId === instanceId
+              ? { ...c, currentHp: Math.min(c.maxHp, c.currentHp + item.healAmount!) }
+              : c
+          ),
+        };
+      });
+      return used;
+    },
+    [items, updateSave]
+  );
+
+  const healAllRitmons = useCallback(() => {
+    const spMap = new Map(ritmons.map((r) => [r.id, r]));
+    updateSave((prev) => ({
+      ...prev,
+      collection: prev.collection.map((c) => {
+        const sp = spMap.get(c.speciesId);
+        const maxHp = sp ? calcStatsForLevel(sp, c.level, Boolean(c.isUpgraded || c.level >= 50)).maxHp : c.maxHp;
+        return { ...c, maxHp, currentHp: maxHp };
+      }),
+    }));
+  }, [ritmons, updateSave]);
+
+  const replaceRitmonMove = useCallback(
+    (instanceId: string, slotIndex: number, newMoveId: string) => {
+      updateSave((prev) => ({
+        ...prev,
+        collection: prev.collection.map((c) => {
+          if (c.instanceId !== instanceId) return c;
+          const nextMoves = [...(c.learnedMoves ?? [])];
+          if (slotIndex >= 0 && slotIndex < 4) {
+            nextMoves[slotIndex] = newMoveId;
+          }
+          return { ...c, learnedMoves: nextMoves.slice(0, 4) };
+        }),
+      }));
+      setPendingMoveLearns((prev) => prev.slice(1));
+    },
+    [updateSave]
+  );
+
+  const skipPendingMoveLearn = useCallback(() => {
+    setPendingMoveLearns((prev) => prev.slice(1));
+  }, []);
+
+  const applyBattleResult = useCallback(
+    (result: BattleResult): { playerLeveledUp: boolean; evolutions: string[] } => {
+      const spMap = new Map(ritmons.map((r) => [r.id, r]));
+      let playerLeveledUp = false;
+      const evolutions: string[] = [];
+      const newlyQueuedLearns: PendingMoveLearn[] = [];
+
+      updateSave((prev) => {
+        // 1. Update exact remaining HP (persistent until healed via Potion or Nurse/Inn!) + grant Ritmon XP
+        let nextCol = prev.collection.map((inst) => {
+          const hp = result.updatedTeamHp[inst.instanceId];
+          let updated = hp !== undefined ? { ...inst, currentHp: Math.max(0, Math.min(inst.maxHp, hp)) } : inst;
+          if (result.ritmonXpGained > 0 && prev.activeTeamIds.includes(inst.instanceId) && updated.currentHp > 0) {
+            const prog = applyRitmonXp(updated, result.ritmonXpGained, spMap);
+            const hpDelta = Math.max(0, prog.updated.maxHp - updated.maxHp);
+            updated = {
+              ...prog.updated,
+              currentHp: Math.min(prog.updated.maxHp, updated.currentHp + hpDelta),
+            };
+            if (prog.evolvedToName) evolutions.push(prog.evolvedToName);
+            if (prog.pendingMoveLearns.length > 0) {
+              newlyQueuedLearns.push(...prog.pendingMoveLearns);
+            }
+          }
+          return updated;
+        });
+
+        // On total defeat only, leave lead Ritmon at 1 HP so player must heal with Potion or Nurse/Inn!
+        if (result.outcome === 'lose') {
+          const leadId = prev.activeTeamIds[0] ?? nextCol[0]?.instanceId;
+          nextCol = nextCol.map((c) => (c.instanceId === leadId ? { ...c, currentHp: Math.max(1, c.currentHp) } : c));
+        }
+
+        // 2. Add captured wild Ritmon
+        let nextTeam = [...prev.activeTeamIds];
+        if (result.capturedEnemy) {
+          const capSp = spMap.get(result.capturedEnemy.speciesId);
+          if (capSp) {
+            const created = createOwnedRitmon(capSp, result.capturedEnemy.level, result.capturedEnemy.currentHp);
+            nextCol = [...nextCol, created];
+            if (nextTeam.length < 3) nextTeam.push(created.instanceId);
+          }
+        }
+
+        // 3. Separate Player XP & Level
+        let pLevel = prev.level;
+        let pXp = prev.xp + result.playerXpGained;
+        while (pXp >= playerXpNeededForLevel(pLevel)) {
+          pXp -= playerXpNeededForLevel(pLevel);
+          pLevel++;
+          playerLeveledUp = true;
+        }
+
+        // 4. Mark rival / trainer defeated
+        const defeated = new Set(prev.defeatedTrainers);
+        let firstRivalDefeated = prev.firstRivalDefeated;
+        if (result.outcome === 'win' && result.request.trainerId) {
+          defeated.add(result.request.trainerId);
+          if (result.request.kind === 'rival') firstRivalDefeated = true;
+        }
+
+        return {
+          ...prev,
+          level: pLevel,
+          xp: pXp,
+          coins: prev.coins + result.coinsGained,
+          firstRivalDefeated,
+          defeatedTrainers: Array.from(defeated),
+          collection: nextCol,
+          activeTeamIds: nextTeam,
+        };
+      });
+
+      if (newlyQueuedLearns.length > 0) {
+        setPendingMoveLearns((prev) => [...prev, ...newlyQueuedLearns]);
+      }
+
+      return { playerLeveledUp, evolutions };
+    },
+    [ritmons, updateSave]
+  );
+
+  const setLostGirlQuest = useCallback(
+    (status: LostGirlQuestStatus, grantReward = false) => {
+      updateSave((prev) => {
+        if (!grantReward) {
+          return { ...prev, lostGirlQuest: status };
+        }
+        let pLevel = prev.level;
+        let pXp = prev.xp + 80;
+        while (pXp >= playerXpNeededForLevel(pLevel)) {
+          pXp -= playerXpNeededForLevel(pLevel);
+          pLevel++;
+        }
+        return {
+          ...prev,
+          lostGirlQuest: status,
+          coins: prev.coins + 200,
+          level: pLevel,
+          xp: pXp,
+        };
+      });
+    },
+    [updateSave]
+  );
+
+  const updateHud = useCallback((patch: Partial<HudSettings>) => {
+    updateSave((prev) => ({ ...prev, hud: { ...prev.hud, ...patch } }));
+  }, [updateSave]);
+
+  const resetHud = useCallback(() => {
+    updateSave((prev) => ({
+      ...prev,
+      hud: { showMinimap: true, showControlsHint: true, showCoordinates: true, compactMode: false },
+    }));
+  }, [updateSave]);
+
+  const saveWorldLocation = useCallback(
+    (currentMap: string, regionName: string, posX: number, posY: number, facing: PlayerSave['facing']) => {
+      updateSave((prev) => {
+        const discovered = prev.discoveredAreas.includes(regionName)
+          ? prev.discoveredAreas
+          : [...prev.discoveredAreas, regionName];
+        return {
+          ...prev,
+          currentMap,
+          regionName,
+          posX: Math.round(posX),
+          posY: Math.round(posY),
+          facing,
+          discoveredAreas: discovered,
+        };
+      });
+    },
+    [updateSave]
+  );
+
+  const currentOutfit = DEFAULT_OUTFITS.find((o) => o.id === save.outfitId) ?? DEFAULT_OUTFITS[0];
+
+  return {
+    token,
+    user,
+    authChecked,
+    save,
+    ritmons,
+    moves,
+    typeChart,
+    vfxSheet,
+    items,
+    pendingMoveLearns,
+    outfits: DEFAULT_OUTFITS,
+    currentOutfit,
+    authSubmit,
+    logout,
+    setOutfit,
+    setDisplayName,
+    chooseStarter,
+    toggleActiveTeam,
+    buyItem,
+    consumeInventoryItem,
+    useHealItemOutOfBattle,
+    healAllRitmons,
+    replaceRitmonMove,
+    skipPendingMoveLearn,
+    applyBattleResult,
+    setLostGirlQuest,
+    updateHud,
+    resetHud,
+    saveWorldLocation,
+  };
+}

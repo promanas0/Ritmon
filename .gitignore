@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Build outputs
+dist/
+client/dist/
+server/dist/
+
+# Secrets & Environment Variables (NEVER commit!)
+.env
+.env.*
+!.env.example
+!server/.env.example
+!client/.env.example
+
+# Local dev database & logs
+server/data/ritmon-db.json
+*.log
+.DS_Store
+Thumbs.db

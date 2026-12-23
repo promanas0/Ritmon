@@ -1,0 +1,34 @@
+{
+  "items": [
+    {
+      "id": "potion_small",
+      "name": "Heal Bottle",
+      "category": "heal",
+      "price": 100,
+      "healAmount": 50,
+      "icon": "/sprites/icons/potion_small.png",
+      "color": "#38bdf8",
+      "description": "Restores 50 HP to an active Ritmon during battle or exploration."
+    },
+    {
+      "id": "potion_super",
+      "name": "Super Heal Bottle",
+      "category": "heal",
+      "price": 500,
+      "healAmount": 120,
+      "icon": "/sprites/icons/potion_super.png",
+      "color": "#f43f5e",
+      "description": "Potent healing elixir that restores 120 HP to a Ritmon."
+    },
+    {
+      "id": "rit_orb",
+      "name": "Rit Orb",
+      "category": "capture",
+      "price": 150,
+      "catchBonus": 1.35,
+      "icon": "/sprites/icons/rit_orb.png",
+      "color": "#a855f7",
+      "description": "Throw in wild battles to recruit a weakened Ritmon to your collection."
+    }
+  ]
+}

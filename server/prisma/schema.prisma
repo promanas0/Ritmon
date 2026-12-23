@@ -1,0 +1,93 @@
+// RITMON — PostgreSQL + Prisma Schema (Phase 1 Foundation, activated in Phase 4)
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  username     String         @unique
+  passwordHash String
+  playerCode   String         @unique // e.g. RTM-827491
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  profile      PlayerProfile?
+  ritmons      OwnedRitmon[]
+  quests       QuestProgress[]
+  sentFriends  Friendship[]   @relation("FriendRequester")
+  recvFriends  Friendship[]   @relation("FriendAddressee")
+}
+
+model PlayerProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName     String
+  level           Int      @default(1)
+  xp              Int      @default(0)
+  outfitId        String   @default("dlicom_blue")
+  appearanceJson  Json     @default("{}")
+  currentMap      String   @default("pehla")
+  regionId        String   @default("green_valley")
+  posX            Float    @default(1120)
+  posY            Float    @default(640)
+  facing          String   @default("down")
+  discoveredAreas Json     @default("[\"green_valley_village\"]")
+  unlockedRegions Json     @default("[\"green_valley\"]")
+  hudSettings     Json     @default("{}")
+  updatedAt       DateTime @updatedAt
+}
+
+model OwnedRitmon {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  speciesId   String   // matches public/data/ritmons.json id
+  nickname    String?
+  level       Int      @default(5)
+  xp          Int      @default(0)
+  currentHp   Int
+  maxHp       Int
+  attack      Int
+  defense     Int
+  spAttack    Int
+  spDefense   Int
+  speed       Int
+  movesJson   Json     @default("[]")
+  teamSlot    Int?     // 1, 2, or 3 (max 3 active Ritmons); null = storage
+  recruitedAt DateTime @default(now())
+
+  @@index([userId, teamSlot])
+}
+
+model QuestProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  questId     String
+  status      String    @default("active") // active | completed
+  progress    Json      @default("{}")
+  completedAt DateTime?
+
+  @@unique([userId, questId])
+}
+
+model Friendship {
+  id          String   @id @default(cuid())
+  requesterId String
+  addresseeId String
+  status      String   @default("pending") // pending | accepted | blocked
+  createdAt   DateTime @default(now())
+
+  requester   User     @relation("FriendRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addressee   User     @relation("FriendAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, addresseeId])
+  @@index([addresseeId, status])
+}

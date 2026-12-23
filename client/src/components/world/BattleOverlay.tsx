@@ -1,0 +1,930 @@
+import { useEffect, useMemo, useState } from 'react';
+import type {
+  BattleRequest,
+  BattleResult,
+  CharacterOutfit,
+  ItemDef,
+  MoveDef,
+  PlayerSave,
+  RitmonSpecies,
+  TypeChart,
+  VfxSheetMeta,
+} from '../../types/game';
+import {
+  calcStatsForLevel,
+  calculateDamage,
+  getUnlockedMovesForLevel,
+  resolveActiveMoveIds,
+} from '../../game/battle/ritmonMath';
+import { soundFx } from '../../game/audio/soundFx';
+import { BattleMapBackdrop } from './BattleMapBackdrop';
+
+interface BattleOverlayProps {
+  request: BattleRequest;
+  save: PlayerSave;
+  outfit: CharacterOutfit;
+  ritmons: RitmonSpecies[];
+  moves: MoveDef[];
+  typeChart: TypeChart;
+  vfxSheet: VfxSheetMeta | null;
+  items: ItemDef[];
+  onConsumeItem: (itemId: string) => void;
+  onFinish: (result: BattleResult) => void;
+}
+
+interface Combatant {
+  uid: string;
+  species: RitmonSpecies;
+  level: number;
+  hp: number;
+  maxHp: number;
+  atkStage: number;
+  defStage: number;
+  moveIds: string[];
+  isUpgraded: boolean;
+}
+
+export function BattleOverlay({
+  request,
+  save,
+  outfit,
+  ritmons,
+  moves,
+  typeChart,
+  vfxSheet,
+  items,
+  onConsumeItem,
+  onFinish,
+}: BattleOverlayProps) {
+  const spMap = useMemo(() => new Map(ritmons.map((r) => [r.id, r])), [ritmons]);
+  const moveMap = useMemo(() => new Map(moves.map((m) => [m.id, m])), [moves]);
+
+  // Persistent HP + Level-Gated Moves + Lv.50 Upgrade Form!
+  const [playerTeam, setPlayerTeam] = useState<Combatant[]>(() => {
+    const active = save.activeTeamIds
+      .map((id) => save.collection.find((c) => c.instanceId === id))
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+    const list = active.length ? active : save.collection.slice(0, 1);
+    return list
+      .map((inst) => {
+        const sp = spMap.get(inst.speciesId);
+        if (!sp) return null;
+        const isUpgraded = Boolean(inst.isUpgraded || inst.level >= 50);
+        const st = calcStatsForLevel(sp, inst.level, isUpgraded);
+        return {
+          uid: inst.instanceId,
+          species: sp,
+          level: inst.level,
+          hp: Math.max(0, Math.min(st.maxHp, inst.currentHp)),
+          maxHp: st.maxHp,
+          atkStage: 0,
+          defStage: 0,
+          moveIds: resolveActiveMoveIds(inst, sp),
+          isUpgraded,
+        };
+      })
+      .filter((x): x is Combatant => Boolean(x));
+  });
+
+  const [enemyTeam, setEnemyTeam] = useState<Combatant[]>(() =>
+    request.enemies
+      .map((e, idx) => {
+        const sp = spMap.get(e.speciesId) ?? ritmons[0];
+        const isUpgraded = e.level >= 50 || sp.stage === 'evolved';
+        const st = calcStatsForLevel(sp, e.level, isUpgraded);
+        return {
+          uid: `enemy_${idx}`,
+          species: sp,
+          level: e.level,
+          hp: st.maxHp,
+          maxHp: st.maxHp,
+          atkStage: 0,
+          defStage: 0,
+          moveIds: getUnlockedMovesForLevel(sp, e.level),
+          isUpgraded,
+        };
+      })
+      .filter(Boolean)
+  );
+
+  const [pIdx, setPIdx] = useState(() => {
+    const alive = playerTeam.findIndex((c) => c.hp > 0);
+    return alive >= 0 ? alive : 0;
+  });
+  const [eIdx, setEIdx] = useState(0);
+  const [panel, setPanel] = useState<'moves' | 'bag' | 'team'>('moves');
+  const [busy, setBusy] = useState(true);
+  const [sendoutStage, setSendoutStage] = useState<'hero' | 'orb' | 'pop' | 'done'>('hero');
+  const [log, setLog] = useState<string[]>([request.introLine]);
+  const [lungeActor, setLungeActor] = useState<'player' | 'enemy' | null>(null);
+  const [castActor, setCastActor] = useState<{ actor: 'player' | 'enemy'; color: string } | null>(null);
+  const [projectile, setProjectile] = useState<{ from: 'player' | 'enemy'; color: string; label: string } | null>(null);
+  const [arenaFlash, setArenaFlash] = useState<string | null>(null);
+  const [arenaShake, setArenaShake] = useState(false);
+  const [activeVfx, setActiveVfx] = useState<{
+    target: 'player' | 'enemy';
+    col: number;
+    row: number;
+    color: string;
+    isPower: boolean;
+  } | null>(null);
+  const [hitShake, setHitShake] = useState<'player' | 'enemy' | null>(null);
+  const [dmgPopup, setDmgPopup] = useState<{ target: 'player' | 'enemy'; text: string; superEff?: boolean } | null>(null);
+  const [recruitPrompt, setRecruitPrompt] = useState<{
+    enemy: Combatant;
+    finalTeam: Combatant[];
+  } | null>(null);
+  const [ended, setEnded] = useState<BattleResult | null>(null);
+
+  const pMon = playerTeam[pIdx];
+  const eMon = enemyTeam[eIdx];
+
+  const pushLog = (line: string) => setLog((prev) => [...prev.slice(-4), line]);
+  const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+
+  const playSendOutAnimation = async (monName: string) => {
+    setBusy(true);
+    setSendoutStage('hero');
+    pushLog(`${save.displayName}: "Go, ${monName}! I choose you!"`);
+    await wait(320);
+    setSendoutStage('orb');
+    soundFx.playSummon();
+    await wait(320);
+    setSendoutStage('pop');
+    await wait(340);
+    setSendoutStage('done');
+    setBusy(false);
+  };
+
+  useEffect(() => {
+    if (!pMon) return;
+    let alive = true;
+    (async () => {
+      setBusy(true);
+      setSendoutStage('hero');
+      await wait(300);
+      if (!alive) return;
+      pushLog(`${save.displayName}: "Go, ${pMon.species.name}! I choose you!"`);
+      setSendoutStage('orb');
+      soundFx.playSummon();
+      await wait(320);
+      if (!alive) return;
+      setSendoutStage('pop');
+      await wait(340);
+      if (!alive) return;
+      setSendoutStage('done');
+      setBusy(false);
+    })();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const TYPE_COLORS: Record<string, string> = {
+    Fire: '#fb923c',
+    Water: '#38bdf8',
+    Grass: '#4ade80',
+    Electric: '#facc15',
+    Ice: '#67e8f9',
+    Poison: '#a3e635',
+    Shadow: '#a855f7',
+    Void: '#c084fc',
+    Rock: '#d97706',
+    Dragon: '#f43f5e',
+    Wind: '#bae6fd',
+    Steel: '#94a3b8',
+    Fairy: '#f472b6',
+    Undead: '#818cf8',
+    Normal: '#f8fafc',
+  };
+
+  /**
+   * Two unmistakable battle animation styles:
+   * 1. PHYSICAL CONTACT: Ritmon physically sprints across the clearing into the opponent & slams them!
+   * 2. SPECIAL ELEMENTAL POWER: Ritmon charges a glowing aura, fires a HUGE elemental beam/blast across the arena, and explodes!
+   */
+  const playAttackAnimation = async (
+    actor: 'player' | 'enemy',
+    move: MoveDef,
+    dmgText?: string,
+    superEff?: boolean
+  ) => {
+    const target: 'player' | 'enemy' = actor === 'player' ? 'enemy' : 'player';
+    const color = TYPE_COLORS[move.type] ?? '#38bdf8';
+    const isPhysicalRush =
+      move.category === 'physical' || move.animation === 'lunge_tackle' || move.animation === 'slash_combo';
+
+    soundFx.playAttack(move.type, move.category);
+
+    if (move.category === 'status') {
+      // Buff power surge aura on the caster!
+      setCastActor({ actor, color });
+      if (dmgText) setDmgPopup({ target: actor, text: dmgText });
+      await wait(480);
+      setCastActor(null);
+      await wait(160);
+      setDmgPopup(null);
+      return;
+    }
+
+    if (isPhysicalRush) {
+      // PHYSICAL CONTACT: Ritmon rushes across the Jungle Clearing right into opponent!
+      setLungeActor(actor);
+      await wait(250);
+    } else {
+      // ELEMENTAL RANGED POWER: Caster charges aura & launches HUGE glowing energy blast!
+      setCastActor({ actor, color });
+      await wait(220);
+      setProjectile({ from: actor, color, label: move.type.toUpperCase() });
+      await wait(320);
+      setProjectile(null);
+      setCastActor(null);
+    }
+
+    if (dmgText && dmgText !== 'MISS') {
+      soundFx.playHit(Boolean(superEff));
+    }
+
+    const cell = vfxSheet?.cells?.[move.vfx] ?? { col: 0, row: 0 };
+    setActiveVfx({ target, col: cell.col, row: cell.row, color, isPower: !isPhysicalRush });
+    setHitShake(target);
+    setArenaShake(true);
+    setArenaFlash(color);
+    if (dmgText) setDmgPopup({ target, text: dmgText, superEff });
+
+    await wait(440);
+    setLungeActor(null);
+    setActiveVfx(null);
+    setHitShake(null);
+    setArenaShake(false);
+    setArenaFlash(null);
+    await wait(220);
+    setDmgPopup(null);
+  };
+
+  const buildHpSnapshot = (team: Combatant[]): Record<string, number> => {
+    const out: Record<string, number> = {};
+    for (const c of team) out[c.uid] = c.hp;
+    return out;
+  };
+
+  const finalizeVictory = (finalTeam: Combatant[], captured?: BattleResult['capturedEnemy']) => {
+    soundFx.playVictory();
+    const enemyLvSum = enemyTeam.reduce((s, e) => s + e.level, 0);
+    const ritmonXpGained = Math.round(enemyLvSum * (request.kind === 'wild' ? 18 : 26));
+    const playerXpGained = request.rewardPlayerXp + enemyLvSum * 5;
+    const coinsGained = request.rewardCoins + enemyLvSum * 12;
+    const res: BattleResult = {
+      outcome: captured ? 'captured' : 'win',
+      request,
+      updatedTeamHp: buildHpSnapshot(finalTeam),
+      ritmonXpGained,
+      playerXpGained,
+      coinsGained,
+      capturedEnemy: captured,
+    };
+    pushLog(
+      captured
+        ? `🐾 ${captured.speciesId.toUpperCase()} became your Pet Ritmon! (+${ritmonXpGained} Ritmon XP, +${playerXpGained} Player XP, +${coinsGained} Coins)`
+        : `Victory! Earned +${ritmonXpGained} Ritmon XP, +${playerXpGained} Player XP, and +${coinsGained} Coins!`
+    );
+    setRecruitPrompt(null);
+    setEnded(res);
+  };
+
+  const finalizeDefeat = (finalTeam: Combatant[]) => {
+    pushLog('All active Ritmons fainted! Use a Heal Bottle or visit the Inn / Healing Centre!');
+    setEnded({
+      outcome: 'lose',
+      request,
+      updatedTeamHp: buildHpSnapshot(finalTeam),
+      ritmonXpGained: 12,
+      playerXpGained: 6,
+      coinsGained: 0,
+    });
+  };
+
+  const executeEnemyAttack = async (curPTeam: Combatant[], curPIdx: number, curEnemy: Combatant): Promise<void> => {
+    const defender = curPTeam[curPIdx];
+    if (!defender || defender.hp <= 0 || curEnemy.hp <= 0) return;
+
+    const eMoves = curEnemy.moveIds.map((id) => moveMap.get(id)).filter((x): x is MoveDef => Boolean(x));
+    const chosen = eMoves[Math.floor(Math.random() * eMoves.length)] ?? moves[0];
+    if (!chosen) return;
+
+    pushLog(`Enemy ${curEnemy.species.name} used ${chosen.name}!`);
+
+    if (chosen.category === 'status') {
+      await playAttackAnimation('enemy', chosen, 'POWER UP!');
+      pushLog(`${curEnemy.species.name} boosted its battle stance!`);
+      return;
+    }
+
+    const hit = calculateDamage(
+      curEnemy.species,
+      curEnemy.level,
+      curEnemy.atkStage,
+      defender.species,
+      defender.level,
+      defender.defStage,
+      chosen,
+      typeChart,
+      curEnemy.isUpgraded,
+      defender.isUpgraded
+    );
+
+    if (hit.missed) {
+      await playAttackAnimation('enemy', chosen, 'MISS');
+      pushLog(`${curEnemy.species.name}'s attack missed!`);
+      return;
+    }
+
+    await playAttackAnimation('enemy', chosen, `-${hit.damage}`, hit.effectiveness > 1);
+
+    const nextHp = Math.max(0, defender.hp - hit.damage);
+    const updated = curPTeam.map((c, i) => (i === curPIdx ? { ...c, hp: nextHp } : c));
+    setPlayerTeam(updated);
+
+    const effMsg = hit.effectiveness > 1 ? ' Super effective!' : hit.effectiveness < 1 ? ' Not very effective.' : '';
+    pushLog(`${defender.species.name} took ${hit.damage} dmg!${effMsg}`);
+    await wait(220);
+
+    if (nextHp <= 0) {
+      pushLog(`${defender.species.name} fainted!`);
+      const nextAlive = updated.findIndex((c) => c.hp > 0);
+      if (nextAlive === -1) {
+        finalizeDefeat(updated);
+      } else {
+        setPIdx(nextAlive);
+        await playSendOutAnimation(updated[nextAlive].species.name);
+      }
+    }
+  };
+
+  const handleMove = async (move: MoveDef) => {
+    if (busy || ended || recruitPrompt || !pMon || !eMon) return;
+    setBusy(true);
+
+    let curPTeam = [...playerTeam];
+    let curETeam = [...enemyTeam];
+    let curEIdx = eIdx;
+
+    const pSpe = calcStatsForLevel(pMon.species, pMon.level, pMon.isUpgraded).spe + (move.priority ?? 0) * 100;
+    const eSpe = calcStatsForLevel(eMon.species, eMon.level, eMon.isUpgraded).spe;
+    const playerFirst = pSpe >= eSpe;
+
+    const runPlayerStrike = async (): Promise<boolean> => {
+      const att = curPTeam[pIdx];
+      const def = curETeam[curEIdx];
+      if (!att || att.hp <= 0 || !def || def.hp <= 0) return false;
+
+      pushLog(`${att.species.name} used ${move.name}!`);
+
+      if (move.category === 'status') {
+        const effect = move.status?.effect;
+        curPTeam = curPTeam.map((c, i) =>
+          i === pIdx
+            ? {
+                ...c,
+                atkStage: effect === 'attack_up' ? Math.min(4, c.atkStage + 1) : c.atkStage,
+                defStage: effect === 'defense_up' ? Math.min(4, c.defStage + 1) : c.defStage,
+              }
+            : c
+        );
+        setPlayerTeam(curPTeam);
+        await playAttackAnimation('player', move, 'STAT UP!');
+        pushLog(`${att.species.name}'s power surged!`);
+        return false;
+      }
+
+      const hit = calculateDamage(
+        att.species,
+        att.level,
+        att.atkStage,
+        def.species,
+        def.level,
+        def.defStage,
+        move,
+        typeChart,
+        att.isUpgraded,
+        def.isUpgraded
+      );
+
+      if (hit.missed) {
+        await playAttackAnimation('player', move, 'MISS');
+        pushLog(`${att.species.name}'s ${move.name} missed!`);
+        return false;
+      }
+
+      await playAttackAnimation('player', move, `-${hit.damage}`, hit.effectiveness > 1);
+
+      const newEnemyHp = Math.max(0, def.hp - hit.damage);
+      curETeam = curETeam.map((c, i) => (i === curEIdx ? { ...c, hp: newEnemyHp } : c));
+      setEnemyTeam(curETeam);
+
+      const effMsg = hit.effectiveness > 1 ? ' Super effective!' : hit.effectiveness < 1 ? ' Not very effective.' : '';
+      pushLog(`Enemy ${def.species.name} took ${hit.damage} dmg!${effMsg}`);
+      await wait(220);
+
+      if (newEnemyHp <= 0) {
+        pushLog(`Enemy ${def.species.name} was defeated!`);
+        const nextEnemy = curETeam.findIndex((c) => c.hp > 0);
+        if (nextEnemy === -1) {
+          if (request.kind === 'wild') {
+            soundFx.playVictory();
+            pushLog(`${def.species.name} looks up at you! Make it your Pet Ritmon or leave it wild?`);
+            setRecruitPrompt({ enemy: def, finalTeam: curPTeam });
+            return true;
+          }
+          finalizeVictory(curPTeam);
+          return true;
+        }
+        curEIdx = nextEnemy;
+        setEIdx(nextEnemy);
+        pushLog(`${request.opponentName} sent out ${curETeam[nextEnemy].species.name}!`);
+        return true;
+      }
+      return false;
+    };
+
+    if (playerFirst) {
+      const enemyFainted = await runPlayerStrike();
+      if (!enemyFainted && curETeam[curEIdx].hp > 0) {
+        await executeEnemyAttack(curPTeam, pIdx, curETeam[curEIdx]);
+      }
+    } else {
+      await executeEnemyAttack(curPTeam, pIdx, curETeam[curEIdx]);
+      setPlayerTeam((latest) => {
+        curPTeam = latest;
+        return latest;
+      });
+      await wait(120);
+      if (curPTeam[pIdx]?.hp > 0 && curETeam[curEIdx]?.hp > 0) {
+        await runPlayerStrike();
+      }
+    }
+
+    setBusy(false);
+  };
+
+  const handleUseItem = async (item: ItemDef) => {
+    if (busy || ended || recruitPrompt || !pMon || !eMon) return;
+    if ((save.inventory[item.id] ?? 0) <= 0) return;
+
+    setBusy(true);
+    setPanel('moves');
+
+    if (item.category === 'heal' && item.healAmount) {
+      if (pMon.hp >= pMon.maxHp) {
+        pushLog(`${pMon.species.name} already has full HP!`);
+        setBusy(false);
+        return;
+      }
+      onConsumeItem(item.id);
+      soundFx.playHeal();
+      const healedHp = Math.min(pMon.maxHp, pMon.hp + item.healAmount);
+      const nextTeam = playerTeam.map((c, i) => (i === pIdx ? { ...c, hp: healedHp } : c));
+      setPlayerTeam(nextTeam);
+      setDmgPopup({ target: 'player', text: `+${healedHp - pMon.hp} HP` });
+      pushLog(`Used ${item.name}! ${pMon.species.name} recovered +${healedHp - pMon.hp} HP!`);
+      await wait(520);
+      setDmgPopup(null);
+      await executeEnemyAttack(nextTeam, pIdx, eMon);
+      setBusy(false);
+      return;
+    }
+
+    if (item.category === 'capture') {
+      if (!request.canCapture) {
+        pushLog("You can't throw a Rit Orb at another trainer's Ritmon!");
+        setBusy(false);
+        return;
+      }
+      onConsumeItem(item.id);
+      soundFx.playSummon();
+      pushLog(`You threw a ${item.name} at wild ${eMon.species.name}...`);
+      setProjectile({ from: 'player', color: '#c084fc', label: 'RIT ORB' });
+      await wait(280);
+      setProjectile(null);
+      const cell = vfxSheet?.cells?.['void_beam'] ?? { col: 3, row: 3 };
+      setActiveVfx({ target: 'enemy', col: cell.col, row: cell.row, color: '#c084fc', isPower: true });
+      await wait(440);
+      setActiveVfx(null);
+
+      const hpRatio = eMon.hp / Math.max(1, eMon.maxHp);
+      const catchChance = Math.min(0.95, 0.35 + (1 - hpRatio) * 0.65);
+      if (Math.random() <= catchChance) {
+        finalizeVictory(playerTeam, { speciesId: eMon.species.id, level: eMon.level, currentHp: eMon.hp });
+      } else {
+        pushLog(`Oh no! ${eMon.species.name} broke free! Lower its HP or defeat it to recruit it!`);
+        await wait(300);
+        await executeEnemyAttack(playerTeam, pIdx, eMon);
+      }
+      setBusy(false);
+    }
+  };
+
+  const handleSwitch = async (nextIndex: number) => {
+    if (busy || ended || recruitPrompt || nextIndex === pIdx || playerTeam[nextIndex]?.hp <= 0) return;
+    setPIdx(nextIndex);
+    setPanel('moves');
+    await playSendOutAnimation(playerTeam[nextIndex].species.name);
+    setBusy(true);
+    await executeEnemyAttack(playerTeam, nextIndex, eMon);
+    setBusy(false);
+  };
+
+  const handleRun = () => {
+    if (busy || ended || recruitPrompt) return;
+    if (!request.canRun) {
+      soundFx.playHit(false);
+      pushLog("Can't escape! This is a fierce battle you must win!");
+      return;
+    }
+    soundFx.playUiConfirm();
+    onFinish({
+      outcome: 'run',
+      request,
+      updatedTeamHp: buildHpSnapshot(playerTeam),
+      ritmonXpGained: 0,
+      playerXpGained: 0,
+      coinsGained: 0,
+    });
+  };
+
+  if (!pMon || !eMon) return null;
+
+  const pMoves = pMon.moveIds.map((id) => moveMap.get(id)).filter((x): x is MoveDef => Boolean(x));
+  const pHpPct = Math.round((pMon.hp / Math.max(1, pMon.maxHp)) * 100);
+  const eHpPct = Math.round((eMon.hp / Math.max(1, eMon.maxHp)) * 100);
+
+  return (
+    <div className="battle-fullscreen" role="dialog" aria-modal="true" aria-label="Full-Screen Ritmon Battle">
+      <header className="battle-topbar">
+        <strong className="rpg-pixel-font">
+          {request.kind === 'wild'
+            ? `WILD ENCOUNTER · ${eMon.species.name.toUpperCase()}`
+            : `${(request.opponentTitle ?? 'TRAINER BATTLE').toUpperCase()} · ${request.opponentName.toUpperCase()}`}
+        </strong>
+        <span className="panel-badge">
+          {!request.canRun ? 'NO ESCAPE · ' : ''}
+          {request.kind === 'rival' ? 'FIRST RIVAL DUEL' : request.kind.toUpperCase()}
+        </span>
+      </header>
+
+      {/* FULL-SCREEN DEDICATED JUNGLE BATTLE GROUND */}
+      <div className={`battle-arena-full ${arenaShake ? 'arena-impact-shake' : ''}`}>
+        <BattleMapBackdrop mapKey={request.mapKey ?? save.currentMap} />
+
+        {/* Elemental Impact Screen Flash */}
+        {arenaFlash && (
+          <div
+            className="arena-power-flash"
+            style={{ background: `radial-gradient(circle, ${arenaFlash}55, transparent 70%)` }}
+          />
+        )}
+
+        {/* BIG Multi-Layered Elemental Energy Beam / Projectile Blast */}
+        {projectile && (
+          <div
+            className={`battle-power-blast ${
+              projectile.from === 'player' ? 'battle-power-blast--to-enemy' : 'battle-power-blast--to-player'
+            }`}
+            style={{
+              background: `radial-gradient(circle, #ffffff 18%, ${projectile.color} 60%, transparent 100%)`,
+              boxShadow: `0 0 38px ${projectile.color}, 0 0 72px ${projectile.color}`,
+            }}
+          />
+        )}
+
+        {/* Enemy Side (Top Right) */}
+        <div className="battle-side battle-side--enemy">
+          <div className="battle-status-card">
+            <div className="battle-status-row">
+              <strong className="rpg-pixel-font">
+                {eMon.isUpgraded ? '★ ' : ''}
+                {eMon.species.name}
+              </strong>
+              <span className="level-badge">LV.{eMon.level}</span>
+            </div>
+            <div className="hp-bar-track">
+              <div
+                className="hp-bar-fill"
+                style={{
+                  inlineSize: `${eHpPct}%`,
+                  background: eHpPct < 25 ? '#f43f5e' : eHpPct < 55 ? '#f59e0b' : '#22c55e',
+                }}
+              />
+            </div>
+            <div className="hud-sub">
+              HP {eMon.hp}/{eMon.maxHp} · {eMon.species.types.join(' / ')}
+            </div>
+          </div>
+
+          <div
+            className={`battle-platform battle-platform--enemy ${hitShake === 'enemy' ? 'shake-hit' : ''} ${
+              lungeActor === 'enemy' ? 'lunge-enemy' : ''
+            } ${castActor?.actor === 'enemy' ? 'cast-recoil-enemy' : ''}`}
+          >
+            {castActor?.actor === 'enemy' && (
+              <div
+                className="cast-charge-aura"
+                style={{ borderColor: castActor.color, boxShadow: `0 0 32px ${castActor.color}` }}
+              />
+            )}
+            <img
+              src={`/${eMon.species.battleSprite.replace(/^public\//, '')}`}
+              alt={eMon.species.name}
+              width={eMon.isUpgraded ? 186 : 156}
+              height={eMon.isUpgraded ? 186 : 156}
+              className={`pixel-art battle-mon-img battle-mon-idle ${eMon.isUpgraded ? 'battle-mon-upgraded' : ''}`}
+              style={{ opacity: eMon.hp <= 0 ? 0.45 : 1 }}
+            />
+            {activeVfx?.target === 'enemy' && (
+              <>
+                <div className="vfx-shockwave" style={{ borderColor: activeVfx.color }} />
+                <div
+                  className={`vfx-burst pixel-art ${activeVfx.isPower ? 'vfx-burst--mega' : ''}`}
+                  style={{
+                    backgroundImage: `url('/sprites/effects/battle_vfx.png')`,
+                    backgroundPosition: `${-activeVfx.col * (activeVfx.isPower ? 160 : 128)}px ${-activeVfx.row * (activeVfx.isPower ? 160 : 128)}px`,
+                    backgroundSize: activeVfx.isPower ? '640px 640px' : '512px 512px',
+                  }}
+                />
+              </>
+            )}
+            {dmgPopup?.target === 'enemy' && (
+              <span className={`dmg-popup ${dmgPopup.superEff ? 'dmg-popup--super' : ''}`}>{dmgPopup.text}</span>
+            )}
+          </div>
+        </div>
+
+        {/* Player Side (Bottom Left) — Hero Send-Out Summon + Lv.50 Upgraded Scale */}
+        <div className="battle-side battle-side--player">
+          <div
+            className={`battle-platform battle-platform--player ${hitShake === 'player' ? 'shake-hit' : ''} ${
+              lungeActor === 'player' ? 'lunge-player' : ''
+            } ${castActor?.actor === 'player' ? 'cast-recoil-player' : ''}`}
+          >
+            {castActor?.actor === 'player' && (
+              <div
+                className="cast-charge-aura"
+                style={{ borderColor: castActor.color, boxShadow: `0 0 32px ${castActor.color}` }}
+              />
+            )}
+
+            {sendoutStage !== 'done' && (
+              <img
+                src={outfit.fullArt}
+                alt={save.displayName}
+                width={152}
+                height={152}
+                className={`pixel-art sendout-hero ${sendoutStage === 'orb' || sendoutStage === 'pop' ? 'sendout-hero--throw' : ''}`}
+              />
+            )}
+
+            {sendoutStage === 'orb' && (
+              <img src="/sprites/icons/rit_orb.png" alt="" width={44} height={44} className="pixel-art sendout-orb" />
+            )}
+
+            {sendoutStage === 'pop' && <div className="sendout-flash" />}
+
+            {(sendoutStage === 'pop' || sendoutStage === 'done') && (
+              <img
+                src={`/${pMon.species.battleSprite.replace(/^public\//, '')}`}
+                alt={pMon.species.name}
+                width={pMon.isUpgraded ? 196 : 168}
+                height={pMon.isUpgraded ? 196 : 168}
+                className={`pixel-art battle-mon-img battle-mon-idle-flip ${
+                  sendoutStage === 'pop' ? 'sendout-mon-pop' : ''
+                } ${pMon.isUpgraded ? 'battle-mon-upgraded' : ''}`}
+              />
+            )}
+
+            {activeVfx?.target === 'player' && (
+              <>
+                <div className="vfx-shockwave" style={{ borderColor: activeVfx.color }} />
+                <div
+                  className={`vfx-burst pixel-art ${activeVfx.isPower ? 'vfx-burst--mega' : ''}`}
+                  style={{
+                    backgroundImage: `url('/sprites/effects/battle_vfx.png')`,
+                    backgroundPosition: `${-activeVfx.col * (activeVfx.isPower ? 160 : 128)}px ${-activeVfx.row * (activeVfx.isPower ? 160 : 128)}px`,
+                    backgroundSize: activeVfx.isPower ? '640px 640px' : '512px 512px',
+                  }}
+                />
+              </>
+            )}
+            {dmgPopup?.target === 'player' && (
+              <span className={`dmg-popup ${dmgPopup.superEff ? 'dmg-popup--super' : ''}`}>{dmgPopup.text}</span>
+            )}
+          </div>
+
+          <div className="battle-status-card">
+            <div className="battle-status-row">
+              <strong className="rpg-pixel-font">
+                {pMon.isUpgraded ? '★ ' : ''}
+                {pMon.species.name}
+              </strong>
+              <span className="level-badge">LV.{pMon.level}</span>
+            </div>
+            <div className="hp-bar-track">
+              <div
+                className="hp-bar-fill"
+                style={{
+                  inlineSize: `${pHpPct}%`,
+                  background: pHpPct < 25 ? '#f43f5e' : pHpPct < 55 ? '#f59e0b' : '#22c55e',
+                }}
+              />
+            </div>
+            <div className="hud-sub">
+              HP {pMon.hp}/{pMon.maxHp} · {pMon.species.types.join(' / ')}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Command Deck */}
+      <div className="battle-deck">
+        <div className="battle-log" aria-live="polite">
+          {log.map((line, i) => (
+            <div key={i} className={i === log.length - 1 ? 'battle-log-latest' : ''}>
+              {line}
+            </div>
+          ))}
+        </div>
+
+        {recruitPrompt ? (
+          <div className="recruit-choice-bar">
+            <div className="recruit-choice-info">
+              <img
+                src={`/${recruitPrompt.enemy.species.overworldSprite.replace(/^public\//, '')}`}
+                alt={recruitPrompt.enemy.species.name}
+                width={52}
+                height={52}
+                className="pixel-art"
+              />
+              <div>
+                <div className="rpg-pixel-font" style={{ color: '#fde047', fontSize: '0.96rem' }}>
+                  WILD {recruitPrompt.enemy.species.name.toUpperCase()} DEFEATED!
+                </div>
+                <div style={{ fontSize: '0.84rem', color: '#cbd5e1' }}>
+                  Kya aap <strong>{recruitPrompt.enemy.species.name}</strong> (Lv.{recruitPrompt.enemy.level}) ko apna Pet
+                  Ritmon banana chahte ho?
+                </div>
+              </div>
+            </div>
+            <div className="recruit-choice-actions">
+              <button
+                type="button"
+                className="rpg-action-btn rpg-action-btn--accept"
+                onClick={() =>
+                  finalizeVictory(recruitPrompt.finalTeam, {
+                    speciesId: recruitPrompt.enemy.species.id,
+                    level: recruitPrompt.enemy.level,
+                    currentHp: Math.max(1, Math.round(recruitPrompt.enemy.maxHp * 0.5)),
+                  })
+                }
+              >
+                🐾 Make Pet (Recruit)
+              </button>
+              <button
+                type="button"
+                className="rpg-action-btn rpg-action-btn--neutral"
+                onClick={() => finalizeVictory(recruitPrompt.finalTeam)}
+              >
+                ✖ Don&apos;t Recruit (Leave Wild)
+              </button>
+            </div>
+          </div>
+        ) : ended ? (
+          <div className="battle-end-bar">
+            <button
+              type="button"
+              className="stumble-play-btn"
+              onClick={() => {
+                soundFx.playUiConfirm();
+                onFinish(ended);
+              }}
+            >
+              Continue Adventure ▶
+            </button>
+          </div>
+        ) : (
+          <div className="battle-controls">
+            <div className="battle-tabs">
+              <button type="button" className="rpg-btn" aria-pressed={panel === 'moves'} onClick={() => setPanel('moves')}>
+                ⚔ FIGHT
+              </button>
+              <button type="button" className="rpg-btn" aria-pressed={panel === 'bag'} onClick={() => setPanel('bag')}>
+                <img src="/sprites/icons/bag.png" alt="" width={20} height={20} className="pixel-art" />
+                BAG
+              </button>
+              <button type="button" className="rpg-btn" aria-pressed={panel === 'team'} onClick={() => setPanel('team')}>
+                <img src="/sprites/icons/rit_orb.png" alt="" width={20} height={20} className="pixel-art" />
+                TEAM ({playerTeam.filter((c) => c.hp > 0).length}/{playerTeam.length})
+              </button>
+              <button
+                type="button"
+                className="rpg-btn rpg-btn--danger"
+                disabled={busy}
+                style={{ opacity: request.canRun ? 1 : 0.6 }}
+                onClick={handleRun}
+              >
+                {request.canRun ? '🏃 RUN' : '🔒 NO RUN'}
+              </button>
+            </div>
+
+            {panel === 'moves' && (
+              <div className="battle-move-grid">
+                {pMoves.map((mv) => (
+                  <button
+                    key={mv.id}
+                    type="button"
+                    className="battle-move-btn"
+                    disabled={busy}
+                    onClick={() => handleMove(mv)}
+                  >
+                    <div className="move-row-top">
+                      <strong>{mv.name}</strong>
+                      <span className="type-chip">{mv.type}</span>
+                    </div>
+                    <div className="move-row-meta">
+                      <span>{mv.category === 'physical' ? '⚡ RUSH HIT' : mv.category === 'special' ? '🔥 POWER BLAST' : '✨ BUFF'}</span>
+                      <span>PWR {mv.power || 'BUFF'}</span>
+                      <span>ACC {mv.accuracy}%</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {panel === 'bag' && (
+              <div className="battle-move-grid">
+                {items.map((it) => {
+                  const qty = save.inventory[it.id] ?? 0;
+                  const disabled = busy || qty <= 0 || (it.category === 'capture' && !request.canCapture);
+                  return (
+                    <button
+                      key={it.id}
+                      type="button"
+                      className="battle-move-btn"
+                      disabled={disabled}
+                      onClick={() => handleUseItem(it)}
+                    >
+                      <div className="move-row-top">
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                          <img src={it.icon} alt="" width={26} height={26} className="pixel-art" />
+                          <strong>{it.name}</strong>
+                        </span>
+                        <span className="panel-badge">x{qty}</span>
+                      </div>
+                      <div className="move-row-meta">
+                        <span>{it.healAmount ? `Restores +${it.healAmount} HP` : 'Recruit Wild Ritmon'}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {panel === 'team' && (
+              <div className="battle-move-grid">
+                {playerTeam.map((c, idx) => (
+                  <button
+                    key={c.uid}
+                    type="button"
+                    className="battle-move-btn"
+                    disabled={busy || idx === pIdx || c.hp <= 0}
+                    onClick={() => handleSwitch(idx)}
+                  >
+                    <div className="move-row-top">
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                        <img
+                          src={`/${c.species.overworldSprite.replace(/^public\//, '')}`}
+                          alt=""
+                          width={26}
+                          height={26}
+                          className="pixel-art"
+                        />
+                        <strong>
+                          {c.species.name} (Lv.{c.level})
+                        </strong>
+                      </span>
+                      <span className="panel-badge">{idx === pIdx ? 'ACTIVE' : c.hp <= 0 ? 'FAINTED' : 'SWITCH'}</span>
+                    </div>
+                    <div className="move-row-meta">
+                      <span>
+                        HP {c.hp}/{c.maxHp}
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

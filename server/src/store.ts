@@ -1,0 +1,521 @@
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DATA_DIR = path.resolve(__dirname, '..', 'data');
+const DB_PATH = path.join(DATA_DIR, 'ritmon-db.json');
+const TOKEN_SECRET = process.env.JWT_SECRET || 'ritmon-dev-secret-key-change-in-prod';
+
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').trim();
+const SUPABASE_SECRET_KEY = (
+  process.env.SUPABASE_SECRET_KEY ||
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  ''
+).trim();
+
+export const supabase: SupabaseClient | null =
+  SUPABASE_URL && SUPABASE_SECRET_KEY
+    ? createClient(SUPABASE_URL, SUPABASE_SECRET_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      })
+    : null;
+
+export function getStorageMode(): 'supabase' | 'local-json' {
+  return supabase ? 'supabase' : 'local-json';
+}
+
+export interface StoredUser {
+  id: string;
+  username: string;
+  usernameLower: string;
+  playerCode: string;
+  passwordSalt: string;
+  passwordHash: string;
+  createdAt: string;
+  save: Record<string, unknown>;
+}
+
+export interface ChatMessageRecord {
+  id: string;
+  channel: 'global' | 'private';
+  senderId: string;
+  senderName: string;
+  senderCode: string;
+  targetUserId?: string | null;
+  body: string;
+  sharedLocation?: { mapKey: string; areaName: string; tileX: number; tileY: number } | null;
+  createdAt: string;
+}
+
+interface LocalDbSchema {
+  users: StoredUser[];
+  chatMessages: ChatMessageRecord[];
+}
+
+function readLocalDb(): LocalDbSchema {
+  try {
+    if (!fs.existsSync(DB_PATH)) return { users: [], chatMessages: [] };
+    const parsed = JSON.parse(fs.readFileSync(DB_PATH, 'utf8')) as Partial<LocalDbSchema>;
+    return {
+      users: Array.isArray(parsed.users) ? parsed.users : [],
+      chatMessages: Array.isArray(parsed.chatMessages) ? parsed.chatMessages : [],
+    };
+  } catch {
+    return { users: [], chatMessages: [] };
+  }
+}
+
+function writeLocalDb(db: LocalDbSchema): void {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
+}
+
+function hashPassword(password: string, salt: string): string {
+  return crypto.scryptSync(password, salt, 64).toString('hex');
+}
+
+function generateCandidateCode(): string {
+  return `RTM-${Math.floor(100000 + Math.random() * 900000)}`;
+}
+
+function sevenDaysAgoIso(): string {
+  return new Date(Date.now() - SEVEN_DAYS_MS).toISOString();
+}
+
+export function createDefaultPlayerSave(displayName: string, playerCode: string): Record<string, unknown> {
+  return {
+    playerCode,
+    displayName,
+    level: 1,
+    xp: 0,
+    coins: 300,
+    outfitId: 'dlicom_blue',
+    currentMap: 'pehla_lab',
+    regionName: 'Green Valley',
+    posX: 7 * 32 + 16,
+    posY: 7 * 32 + 16,
+    facing: 'up',
+    starterChosen: false,
+    firstRivalDefeated: false,
+    lostGirlQuest: 'not_started',
+    defeatedTrainers: [],
+    discoveredAreas: ['Ritmon Research Lab'],
+    inventory: {
+      potion_small: 2,
+      potion_super: 0,
+      rit_orb: 5,
+    },
+    collection: [],
+    activeTeamIds: [],
+    hud: {
+      showMinimap: true,
+      showControlsHint: true,
+      showCoordinates: true,
+      compactMode: false,
+    },
+  };
+}
+
+export function signToken(userId: string): string {
+  const payload = Buffer.from(JSON.stringify({ uid: userId, iat: Date.now() })).toString('base64url');
+  const sig = crypto.createHmac('sha256', TOKEN_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+export function verifyToken(token: string): string | null {
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  const expected = crypto.createHmac('sha256', TOKEN_SECRET).update(payload).digest('base64url');
+  if (sig.length !== expected.length) return null;
+  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as { uid?: string };
+    return data.uid ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function mapSupabaseUser(row: Record<string, unknown>): StoredUser {
+  return {
+    id: String(row.id),
+    username: String(row.username),
+    usernameLower: String(row.username_lower),
+    playerCode: String(row.player_code),
+    passwordSalt: String(row.password_salt),
+    passwordHash: String(row.password_hash),
+    createdAt: String(row.created_at),
+    save: (row.save_json as Record<string, unknown>) ?? {},
+  };
+}
+
+function mapChatRow(row: Record<string, unknown>): ChatMessageRecord {
+  return {
+    id: String(row.id),
+    channel: row.channel === 'private' ? 'private' : 'global',
+    senderId: String(row.sender_id),
+    senderName: String(row.sender_name),
+    senderCode: String(row.sender_code),
+    targetUserId: row.target_user_id ? String(row.target_user_id) : null,
+    body: String(row.body),
+    sharedLocation: (row.shared_location as ChatMessageRecord['sharedLocation']) ?? null,
+    createdAt: String(row.created_at),
+  };
+}
+
+/** Deletes ONLY chat messages older than 1 week (7 days). Keeps all messages from the last 7 days intact! */
+export async function pruneExpiredChatMessages(): Promise<void> {
+  const cutoff = sevenDaysAgoIso();
+  if (supabase) {
+    await supabase.from('ritmon_chat_messages').delete().lt('created_at', cutoff);
+    return;
+  }
+  const db = readLocalDb();
+  const cutoffMs = Date.now() - SEVEN_DAYS_MS;
+  const kept = db.chatMessages.filter((m) => new Date(m.createdAt).getTime() >= cutoffMs);
+  if (kept.length !== db.chatMessages.length) {
+    db.chatMessages = kept;
+    writeLocalDb(db);
+  }
+}
+
+export async function registerUser(
+  usernameRaw: string,
+  password: string
+): Promise<{ user?: StoredUser; error?: string }> {
+  const username = usernameRaw.trim();
+  if (!/^[a-zA-Z0-9_]{3,18}$/.test(username)) {
+    return { error: 'Username must be 3–18 characters (letters, numbers, underscore only).' };
+  }
+  if (password.length < 4 || password.length > 64) {
+    return { error: 'Password must be at least 4 characters.' };
+  }
+
+  const lower = username.toLowerCase();
+  const salt = crypto.randomBytes(16).toString('hex');
+  const passwordHash = hashPassword(password, salt);
+
+  if (supabase) {
+    const { data: existing } = await supabase
+      .from('ritmon_users')
+      .select('id')
+      .eq('username_lower', lower)
+      .maybeSingle();
+
+    if (existing) {
+      return { error: 'This username is already taken. Try logging in or choose another.' };
+    }
+
+    const playerCode = generateCandidateCode();
+    const save = createDefaultPlayerSave(username, playerCode);
+
+    const { data, error } = await supabase
+      .from('ritmon_users')
+      .insert({
+        username,
+        username_lower: lower,
+        player_code: playerCode,
+        password_salt: salt,
+        password_hash: passwordHash,
+        save_json: save,
+      })
+      .select()
+      .single();
+
+    if (error || !data) {
+      return { error: error?.message || 'Registration failed on Supabase.' };
+    }
+    return { user: mapSupabaseUser(data as Record<string, unknown>) };
+  }
+
+  const db = readLocalDb();
+  if (db.users.some((u) => u.usernameLower === lower)) {
+    return { error: 'This username is already taken. Try logging in or choose another.' };
+  }
+
+  const taken = new Set(db.users.map((u) => u.playerCode));
+  let playerCode = generateCandidateCode();
+  while (taken.has(playerCode)) playerCode = generateCandidateCode();
+
+  const user: StoredUser = {
+    id: crypto.randomUUID(),
+    username,
+    usernameLower: lower,
+    playerCode,
+    passwordSalt: salt,
+    passwordHash,
+    createdAt: new Date().toISOString(),
+    save: createDefaultPlayerSave(username, playerCode),
+  };
+
+  db.users.push(user);
+  writeLocalDb(db);
+  return { user };
+}
+
+export async function loginUser(
+  usernameRaw: string,
+  password: string
+): Promise<{ user?: StoredUser; error?: string }> {
+  const lower = usernameRaw.trim().toLowerCase();
+  let user: StoredUser | null = null;
+
+  if (supabase) {
+    const { data } = await supabase.from('ritmon_users').select('*').eq('username_lower', lower).maybeSingle();
+    if (data) user = mapSupabaseUser(data as Record<string, unknown>);
+  } else {
+    const db = readLocalDb();
+    user = db.users.find((u) => u.usernameLower === lower) ?? null;
+  }
+
+  if (!user) return { error: 'Invalid username or password.' };
+
+  const attempt = hashPassword(password, user.passwordSalt);
+  if (attempt.length !== user.passwordHash.length) return { error: 'Invalid username or password.' };
+  if (!crypto.timingSafeEqual(Buffer.from(attempt), Buffer.from(user.passwordHash))) {
+    return { error: 'Invalid username or password.' };
+  }
+  return { user };
+}
+
+export async function getUserById(userId: string): Promise<StoredUser | null> {
+  if (supabase) {
+    const { data } = await supabase.from('ritmon_users').select('*').eq('id', userId).maybeSingle();
+    return data ? mapSupabaseUser(data as Record<string, unknown>) : null;
+  }
+  const db = readLocalDb();
+  return db.users.find((u) => u.id === userId) ?? null;
+}
+
+export async function updateUserSave(
+  userId: string,
+  savePatch: Record<string, unknown>
+): Promise<StoredUser | null> {
+  if (supabase) {
+    const existing = await getUserById(userId);
+    if (!existing) return null;
+    const mergedSave = {
+      ...existing.save,
+      ...savePatch,
+      playerCode: existing.playerCode,
+    };
+    const { data } = await supabase
+      .from('ritmon_users')
+      .update({ save_json: mergedSave, updated_at: new Date().toISOString() })
+      .eq('id', userId)
+      .select()
+      .single();
+    return data ? mapSupabaseUser(data as Record<string, unknown>) : null;
+  }
+
+  const db = readLocalDb();
+  const idx = db.users.findIndex((u) => u.id === userId);
+  if (idx === -1) return null;
+  const user = db.users[idx];
+  user.save = {
+    ...user.save,
+    ...savePatch,
+    playerCode: user.playerCode,
+  };
+  writeLocalDb(db);
+  return user;
+}
+
+export async function searchPlayers(query: string, excludeUserId: string) {
+  const q = query.trim().toLowerCase();
+
+  if (supabase) {
+    let req = supabase
+      .from('ritmon_users')
+      .select('id, username, player_code, save_json')
+      .neq('id', excludeUserId)
+      .limit(20);
+
+    if (q) {
+      const safe = q.replace(/[%_,()]/g, '');
+      req = req.or(`username_lower.ilike.%${safe}%,player_code.ilike.%${safe}%`);
+    }
+
+    const { data } = await req;
+    return (data ?? []).map((u) => {
+      const save = (u.save_json as Record<string, unknown>) ?? {};
+      return {
+        id: String(u.id),
+        playerCode: String(u.player_code),
+        username: String(u.username),
+        displayName: String(save.displayName || u.username),
+        level: Number(save.level || 1),
+        outfitId: String(save.outfitId || 'dlicom_blue'),
+        regionName: String(save.regionName || 'Green Valley'),
+      };
+    });
+  }
+
+  const db = readLocalDb();
+  return db.users
+    .filter(
+      (u) =>
+        u.id !== excludeUserId &&
+        (!q || u.usernameLower.includes(q) || u.playerCode.toLowerCase().includes(q))
+    )
+    .slice(0, 20)
+    .map((u) => ({
+      id: u.id,
+      playerCode: u.playerCode,
+      username: u.username,
+      displayName: (u.save.displayName as string) || u.username,
+      level: (u.save.level as number) || 1,
+      outfitId: (u.save.outfitId as string) || 'dlicom_blue',
+      regionName: (u.save.regionName as string) || 'Green Valley',
+    }));
+}
+
+/** Loads ALL global chat messages from the last 7 days so every player sees full 1-week history! */
+export async function getRecentGlobalChat(limit = 200): Promise<ChatMessageRecord[]> {
+  const cutoff = sevenDaysAgoIso();
+
+  if (supabase) {
+    const { data } = await supabase
+      .from('ritmon_chat_messages')
+      .select('*')
+      .eq('channel', 'global')
+      .gte('created_at', cutoff)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+
+    return (data ?? []).reverse().map((r) => mapChatRow(r as Record<string, unknown>));
+  }
+
+  const cutoffMs = Date.now() - SEVEN_DAYS_MS;
+  const db = readLocalDb();
+  return db.chatMessages
+    .filter((m) => m.channel === 'global' && new Date(m.createdAt).getTime() >= cutoffMs)
+    .slice(-limit);
+}
+
+export async function addGlobalChatMessage(input: {
+  senderId: string;
+  senderName: string;
+  senderCode: string;
+  body: string;
+  sharedLocation?: ChatMessageRecord['sharedLocation'];
+}): Promise<ChatMessageRecord> {
+  const cleanedBody = input.body.trim().slice(0, 240);
+
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('ritmon_chat_messages')
+      .insert({
+        channel: 'global',
+        sender_id: input.senderId,
+        sender_name: input.senderName,
+        sender_code: input.senderCode,
+        body: cleanedBody,
+        shared_location: input.sharedLocation ?? null,
+      })
+      .select()
+      .single();
+
+    if (!error && data) {
+      return mapChatRow(data as Record<string, unknown>);
+    }
+  }
+
+  const db = readLocalDb();
+  const msg: ChatMessageRecord = {
+    id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    channel: 'global',
+    senderId: input.senderId,
+    senderName: input.senderName,
+    senderCode: input.senderCode,
+    targetUserId: null,
+    body: cleanedBody,
+    sharedLocation: input.sharedLocation ?? null,
+    createdAt: new Date().toISOString(),
+  };
+  db.chatMessages.push(msg);
+  writeLocalDb(db);
+  return msg;
+}
+
+/** Direct 1-on-1 private messages between two users (7-day retention). */
+export async function getDirectMessages(userA: string, userB: string, limit = 120): Promise<ChatMessageRecord[]> {
+  const cutoff = sevenDaysAgoIso();
+
+  if (supabase) {
+    const { data } = await supabase
+      .from('ritmon_chat_messages')
+      .select('*')
+      .eq('channel', 'private')
+      .gte('created_at', cutoff)
+      .or(`and(sender_id.eq.${userA},target_user_id.eq.${userB}),and(sender_id.eq.${userB},target_user_id.eq.${userA})`)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+
+    return (data ?? []).reverse().map((r) => mapChatRow(r as Record<string, unknown>));
+  }
+
+  const cutoffMs = Date.now() - SEVEN_DAYS_MS;
+  const db = readLocalDb();
+  return db.chatMessages
+    .filter(
+      (m) =>
+        m.channel === 'private' &&
+        new Date(m.createdAt).getTime() >= cutoffMs &&
+        ((m.senderId === userA && m.targetUserId === userB) || (m.senderId === userB && m.targetUserId === userA))
+    )
+    .slice(-limit);
+}
+
+export async function addDirectMessage(input: {
+  senderId: string;
+  senderName: string;
+  senderCode: string;
+  targetUserId: string;
+  body: string;
+  sharedLocation?: ChatMessageRecord['sharedLocation'];
+}): Promise<ChatMessageRecord> {
+  const cleanedBody = input.body.trim().slice(0, 240);
+
+  if (supabase) {
+    const { data, error } = await supabase
+      .from('ritmon_chat_messages')
+      .insert({
+        channel: 'private',
+        sender_id: input.senderId,
+        sender_name: input.senderName,
+        sender_code: input.senderCode,
+        target_user_id: input.targetUserId,
+        body: cleanedBody,
+        shared_location: input.sharedLocation ?? null,
+      })
+      .select()
+      .single();
+
+    if (!error && data) {
+      return mapChatRow(data as Record<string, unknown>);
+    }
+  }
+
+  const db = readLocalDb();
+  const msg: ChatMessageRecord = {
+    id: `dm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    channel: 'private',
+    senderId: input.senderId,
+    senderName: input.senderName,
+    senderCode: input.senderCode,
+    targetUserId: input.targetUserId,
+    body: cleanedBody,
+    sharedLocation: input.sharedLocation ?? null,
+    createdAt: new Date().toISOString(),
+  };
+  db.chatMessages.push(msg);
+  writeLocalDb(db);
+  return msg;
+}
