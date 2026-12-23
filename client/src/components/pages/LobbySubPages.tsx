@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { AuthUser, HudSettings, PlayerSave } from '../../types/game';
+import { apiUrl } from '../../config/api';
 export { BattleRoomsPage } from './BattleRoomsPage';
 
 interface FriendsPageProps {
@@ -27,7 +28,7 @@ export function FriendsPage({ user, token, onBack }: FriendsPageProps) {
     e.preventDefault();
     if (!query.trim() || !token) return;
     try {
-      const res = await fetch(`/api/players/search?q=${encodeURIComponent(query.trim())}`, {
+      const res = await fetch(apiUrl(`/api/players/search?q=${encodeURIComponent(query.trim())}`), {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {

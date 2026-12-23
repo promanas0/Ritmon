@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GlobalChatMessage } from '../../state/useGlobalChat';
 import { soundFx } from '../../game/audio/soundFx';
+import { apiUrl } from '../../config/api';
 
 interface DmPlayer {
   id: string;
@@ -76,7 +77,7 @@ export function GlobalChatPanel({
   useEffect(() => {
     if (tab !== 'dm' || !token) return;
     let alive = true;
-    fetch(`/api/players/search?q=${encodeURIComponent(playerQuery.trim())}`, {
+    fetch(apiUrl(`/api/players/search?q=${encodeURIComponent(playerQuery.trim())}`), {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((r) => (r.ok ? r.json() : null))

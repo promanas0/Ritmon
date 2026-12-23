@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: ritmon-server
+    runtime: node
+    rootDir: server
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: PORT
+        value: 4000
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SUPABASE_URL
+        value: https://nyjgsqngwmrgsmanojny.supabase.co
+      - key: SUPABASE_PUBLISHABLE_KEY
+        value: sb_publishable_o_uVI-clbcSRC8_tdId99w_paxr5NYW
+      - key: SUPABASE_SECRET_KEY
+        sync: false

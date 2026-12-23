@@ -32,10 +32,30 @@ import {
 } from './battleRooms.js';
 
 const PORT = Number(process.env.PORT ?? 4000);
-const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN ?? 'http://localhost:5173';
+const RAW_ORIGINS = (process.env.CLIENT_ORIGIN ?? 'http://localhost:5173')
+  .split(',')
+  .map((s) => s.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+const allowedOrigins = new Set([...RAW_ORIGINS, 'http://localhost:5173']);
+
+function isOriginAllowed(origin: string | undefined): boolean {
+  if (!origin) return true;
+  const clean = origin.replace(/\/+$/, '');
+  if (allowedOrigins.has('*') || allowedOrigins.has(clean)) return true;
+  // Allow Vercel preview deployments if any *.vercel.app origin is configured
+  if (clean.endsWith('.vercel.app') && Array.from(allowedOrigins).some((o) => o.endsWith('.vercel.app'))) {
+    return true;
+  }
+  return false;
+}
+
+const corsOriginHandler = (origin: string | undefined, cb: (err: Error | null, allow?: boolean) => void) => {
+  cb(null, isOriginAllowed(origin));
+};
 
 const app = express();
-app.use(cors({ origin: CLIENT_ORIGIN, credentials: true }));
+app.use(cors({ origin: corsOriginHandler, credentials: true }));
 app.use(express.json({ limit: '512kb' }));
 
 function extractUserId(req: Request): string | null {
@@ -49,6 +69,15 @@ void pruneExpiredChatMessages();
 setInterval(() => {
   void pruneExpiredChatMessages();
 }, 6 * 60 * 60 * 1000);
+
+app.get('/', (_req: Request, res: Response) => {
+  res.json({
+    ok: true,
+    service: 'ritmon-server',
+    storage: getStorageMode(),
+    health: '/api/health',
+  });
+});
 
 app.get('/api/health', (_req: Request, res: Response) => {
   res.json({
@@ -407,7 +436,7 @@ app.get('/api/rooms/:code', async (req: Request, res: Response) => {
 // ==================== SOCKET.IO REAL-TIME ENGINE ====================
 const httpServer = createServer(app);
 const io = new SocketIOServer(httpServer, {
-  cors: { origin: CLIENT_ORIGIN, credentials: true },
+  cors: { origin: corsOriginHandler, credentials: true },
 });
 
 const onlineSockets = new Map<string, string>(); // socketId -> userId

@@ -19,6 +19,7 @@ import {
   createOwnedRitmon,
   playerXpNeededForLevel,
 } from '../game/battle/ritmonMath';
+import { apiUrl } from '../config/api';
 
 const TOKEN_KEY = 'ritmon_auth_token_v1';
 
@@ -191,7 +192,7 @@ export function useGameStore() {
       setAuthChecked(true);
       return;
     }
-    fetch('/api/auth/me', { headers: { Authorization: `Bearer ${savedToken}` } })
+    fetch(apiUrl('/api/auth/me'), { headers: { Authorization: `Bearer ${savedToken}` } })
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((data: { user: AuthUser; save: Partial<PlayerSave> }) => {
         if (!active) return;
@@ -244,7 +245,7 @@ export function useGameStore() {
     if (!tk) return;
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
     saveTimerRef.current = window.setTimeout(() => {
-      fetch('/api/profile/save', {
+      fetch(apiUrl('/api/profile/save'), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tk}` },
         body: JSON.stringify({ save: nextSave }),
@@ -266,7 +267,7 @@ export function useGameStore() {
   const authSubmit = useCallback(
     async (mode: 'login' | 'register', username: string, password: string): Promise<{ ok: boolean; error?: string }> => {
       try {
-        const res = await fetch(`/api/auth/${mode}`, {
+        const res = await fetch(apiUrl(`/api/auth/${mode}`), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username, password }),

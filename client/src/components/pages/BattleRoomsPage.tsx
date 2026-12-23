@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AuthUser, PlayerSave } from '../../types/game';
 import { soundFx } from '../../game/audio/soundFx';
+import { apiUrl } from '../../config/api';
 
 export type BattleRoomMode = '1v1' | '2v2' | '4v4' | '20p';
 export type RoomHpMode = 'default' | '100' | '200' | '500' | 'double';
@@ -91,7 +92,7 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
   const fetchRooms = useCallback(async () => {
     if (!token) return;
     try {
-      const res = await fetch('/api/rooms', { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(apiUrl('/api/rooms'), { headers: { Authorization: `Bearer ${token}` } });
       if (res.ok) {
         const data = (await res.json()) as { rooms?: BattleRoomState[] };
         setRooms(data.rooms ?? []);
@@ -105,7 +106,7 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
     void fetchRooms();
     const timer = window.setInterval(() => {
       if (activeRoom && token) {
-        fetch(`/api/rooms/${encodeURIComponent(activeRoom.code)}`, {
+        fetch(apiUrl(`/api/rooms/${encodeURIComponent(activeRoom.code)}`), {
           headers: { Authorization: `Bearer ${token}` },
         })
           .then((r) => (r.ok ? r.json() : null))
@@ -129,7 +130,7 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
     e.preventDefault();
     if (!token) return;
     setStatusMsg(null);
-    const res = await fetch('/api/rooms', {
+    const res = await fetch(apiUrl('/api/rooms'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
@@ -155,7 +156,7 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
   const handleJoinRoom = async (codeToJoin: string, passToTry: string) => {
     if (!token || !codeToJoin.trim()) return;
     setStatusMsg(null);
-    const res = await fetch(`/api/rooms/${encodeURIComponent(codeToJoin.trim())}/join`, {
+    const res = await fetch(apiUrl(`/api/rooms/${encodeURIComponent(codeToJoin.trim())}/join`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ password: passToTry }),
@@ -172,7 +173,7 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
 
   const roomAction = async (endpoint: string, body?: Record<string, unknown>) => {
     if (!token || !activeRoom) return;
-    const res = await fetch(`/api/rooms/${encodeURIComponent(activeRoom.code)}/${endpoint}`, {
+    const res = await fetch(apiUrl(`/api/rooms/${encodeURIComponent(activeRoom.code)}/${endpoint}`), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(body ?? {}),

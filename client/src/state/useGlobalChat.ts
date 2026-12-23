@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
+import { apiUrl, SOCKET_URL } from '../config/api';
 
 export interface GlobalChatMessage {
   id: string;
@@ -43,7 +44,7 @@ export function useGlobalChat(token: string | null, isOpen: boolean) {
     }
 
     // Immediate REST load of all 7-day global messages so nothing is missed while socket handshakes!
-    fetch('/api/chat/global', { headers: { Authorization: `Bearer ${token}` } })
+    fetch(apiUrl('/api/chat/global'), { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { messages?: GlobalChatMessage[]; onlineCount?: number } | null) => {
         if (data?.messages) setMessages(data.messages);
@@ -51,7 +52,7 @@ export function useGlobalChat(token: string | null, isOpen: boolean) {
       })
       .catch(() => {});
 
-    const socket = io('/', {
+    const socket = io(SOCKET_URL, {
       path: '/socket.io',
       auth: { token },
       transports: ['websocket', 'polling'],
@@ -129,7 +130,7 @@ export function useGlobalChat(token: string | null, isOpen: boolean) {
       }
       if (token) {
         try {
-          const res = await fetch('/api/chat/global', {
+          const res = await fetch(apiUrl('/api/chat/global'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
             body: JSON.stringify({ body: text, sharedLocation: sharedLocation ?? null }),
@@ -152,7 +153,7 @@ export function useGlobalChat(token: string | null, isOpen: boolean) {
     async (partnerId: string) => {
       if (!token || !partnerId) return;
       try {
-        const res = await fetch(`/api/chat/dm/${encodeURIComponent(partnerId)}`, {
+        const res = await fetch(apiUrl(`/api/chat/dm/${encodeURIComponent(partnerId)}`), {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.ok) {
@@ -182,7 +183,7 @@ export function useGlobalChat(token: string | null, isOpen: boolean) {
       }
       if (token) {
         try {
-          const res = await fetch(`/api/chat/dm/${encodeURIComponent(targetUserId)}`, {
+          const res = await fetch(apiUrl(`/api/chat/dm/${encodeURIComponent(targetUserId)}`), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
             body: JSON.stringify({ body: text, sharedLocation: sharedLocation ?? null }),
