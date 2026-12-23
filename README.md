@@ -128,4 +128,3 @@ Open **http://localhost:5173/** in your browser!
 
 ---
 
-Built with passion by **[promanas0](https://github.com/promanas0)**.
