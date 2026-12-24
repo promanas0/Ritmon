@@ -54,62 +54,50 @@ interface PhaserCanvasProps {
   }) => void;
 }
 
-export function PhaserCanvas({
-  myUserId,
-  arenaTeam,
-  arenaSlot,
-  save,
-  ritmons,
-  overlayActive,
-  virtualInputRef,
-  remotePlayersRef,
-  onWorldMove,
-  onHealPadUsed,
-  onAutoArenaFight,
-  onChallengeOverworldPvp,
-  onHudUpdate,
-  onSaveLocation,
-  onOpenStarterPicker,
-  onOpenShop,
-  onOpenHealCenter,
-  onStartBattle,
-  onUpdateLostGirlQuest,
-  onUpdateHoneyQuest,
-  onGameReady,
-}: PhaserCanvasProps) {
+export function PhaserCanvas(props: PhaserCanvasProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const saveRef = useRef(save);
-  saveRef.current = save;
-  const overlayRef = useRef(overlayActive);
-  overlayRef.current = overlayActive;
-  const ritmonsRef = useRef(ritmons);
-  ritmonsRef.current = ritmons;
+  // Keep latest props in a ref so React state/socket/HUD updates NEVER destroy & recreate Phaser.Game!
+  const propsRef = useRef(props);
+  propsRef.current = props;
 
   useEffect(() => {
     const parent = mountRef.current;
     if (!parent) return;
 
     const bridge: WorldSceneBridge = {
-      myUserId,
-      arenaTeam,
-      arenaSlot,
-      getSave: () => saveRef.current,
-      ritmons: ritmonsRef.current,
-      virtualInput: virtualInputRef.current,
-      isOverlayActive: () => overlayRef.current,
-      getRemotePlayers: () => remotePlayersRef.current,
-      onWorldMove,
-      onHealPadUsed,
-      onAutoArenaFight,
-      onChallengeOverworldPvp,
-      onHudUpdate,
-      onSaveLocation,
-      onOpenStarterPicker,
-      onOpenShop,
-      onOpenHealCenter,
-      onStartBattle,
-      onUpdateLostGirlQuest,
-      onUpdateHoneyQuest,
+      get myUserId() {
+        return propsRef.current.myUserId;
+      },
+      get arenaTeam() {
+        return propsRef.current.arenaTeam;
+      },
+      get arenaSlot() {
+        return propsRef.current.arenaSlot;
+      },
+      getSave: () => propsRef.current.save,
+      get ritmons() {
+        return propsRef.current.ritmons;
+      },
+      get virtualInput() {
+        return propsRef.current.virtualInputRef.current;
+      },
+      isOverlayActive: () => propsRef.current.overlayActive,
+      getRemotePlayers: () => propsRef.current.remotePlayersRef.current,
+      onWorldMove: (payload) => propsRef.current.onWorldMove(payload),
+      onHealPadUsed: () => propsRef.current.onHealPadUsed(),
+      onAutoArenaFight: (opp) => propsRef.current.onAutoArenaFight(opp),
+      onChallengeOverworldPvp: (opp) => propsRef.current.onChallengeOverworldPvp(opp),
+      onHudUpdate: (state) => propsRef.current.onHudUpdate(state),
+      onSaveLocation: (mapKey, regionName, x, y, facing) =>
+        propsRef.current.onSaveLocation(mapKey, regionName, x, y, facing),
+      onOpenStarterPicker: () => propsRef.current.onOpenStarterPicker(),
+      onOpenShop: () => propsRef.current.onOpenShop(),
+      onOpenHealCenter: (title) => propsRef.current.onOpenHealCenter(title),
+      onStartBattle: (req) => propsRef.current.onStartBattle(req),
+      onUpdateLostGirlQuest: (status, grantReward) =>
+        propsRef.current.onUpdateLostGirlQuest(status, grantReward),
+      onUpdateHoneyQuest: (status, completeWithReward) =>
+        propsRef.current.onUpdateHoneyQuest(status, completeWithReward),
     };
 
     const game = new Phaser.Game({
@@ -138,7 +126,7 @@ export function PhaserCanvas({
 
     game.registry.set('bridge', bridge);
 
-    onGameReady({
+    propsRef.current.onGameReady({
       interact: () => {
         const scene = game.scene.getScene('WorldScene');
         if (scene?.scene.isActive()) scene.events.emit('trigger-interact');
@@ -160,26 +148,7 @@ export function PhaserCanvas({
     return () => {
       game.destroy(true);
     };
-  }, [
-    arenaSlot,
-    arenaTeam,
-    myUserId,
-    onAutoArenaFight,
-    onChallengeOverworldPvp,
-    onGameReady,
-    onHealPadUsed,
-    onHudUpdate,
-    onOpenHealCenter,
-    onOpenShop,
-    onOpenStarterPicker,
-    onSaveLocation,
-    onStartBattle,
-    onUpdateHoneyQuest,
-    onUpdateLostGirlQuest,
-    onWorldMove,
-    remotePlayersRef,
-    virtualInputRef,
-  ]);
+  }, []);
 
   return <div ref={mountRef} className="phaser-mount" aria-label="RITMON Open World Canvas" />;
 }
