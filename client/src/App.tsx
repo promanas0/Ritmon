@@ -100,6 +100,7 @@ export function App() {
   const handleAuthSuccess = useCallback(() => setScreen('lobby'), []);
 
   const handleLogout = useCallback(() => {
+    chat.leaveWorld();
     logout();
     setStarterOpen(false);
     setShopMode(null);
@@ -107,11 +108,49 @@ export function App() {
     setHealNurseTitle(null);
     setActiveBattle(null);
     setScreen('auth');
-  }, [logout]);
+  }, [chat, logout]);
 
-  const handlePlay = useCallback(() => setScreen('world'), []);
+  const VILLAGE1_MAPS = useMemo(
+    () => new Set(['pehla', 'pehla_house01', 'pehla_house02', 'pehla_lab', 'pehla_inn', 'pehla_house05']),
+    []
+  );
+
+  const handlePlay = useCallback(() => {
+    // Join an active 12-player Open-World Server Channel!
+    // Players in 1st Village get assigned DIFFERENT Village 1 houses based on their server slot (0..11)!
+    const inVillage1 = VILLAGE1_MAPS.has(save.currentMap) || save.currentMap.startsWith('arena_');
+    chat.joinWorld(
+      {
+        mapKey: save.currentMap,
+        x: save.posX,
+        y: save.posY,
+        facing: save.facing,
+        outfitId: save.outfitId,
+        level: save.level,
+        displayName: save.displayName,
+        starterChosen: save.starterChosen,
+      },
+      (info) => {
+        if (inVillage1 && save.starterChosen && info.assignedSpawn) {
+          saveWorldLocation(
+            info.assignedSpawn.mapKey,
+            info.assignedSpawn.houseName,
+            info.assignedSpawn.x,
+            info.assignedSpawn.y,
+            info.assignedSpawn.facing
+          );
+        }
+        setScreen('world');
+      }
+    );
+    // Fallback so PLAY still opens the world immediately even if socket is still connecting
+    window.setTimeout(() => {
+      setScreen((prev) => (prev === 'lobby' ? 'world' : prev));
+    }, 450);
+  }, [VILLAGE1_MAPS, chat, save, saveWorldLocation]);
 
   const handleReturnToLobby = useCallback(() => {
+    chat.leaveWorld();
     virtualInputRef.current = { dx: 0, dy: 0, running: false };
     setStarterOpen(false);
     setShopMode(null);
@@ -119,7 +158,7 @@ export function App() {
     setHealNurseTitle(null);
     setActiveBattle(null);
     setScreen('lobby');
-  }, []);
+  }, [chat]);
 
   const handleGameReady = useCallback(
     (api: { interact: () => void; dismissDialogue: () => void; dialogueAction: (actionId: string) => void }) => {
@@ -155,9 +194,19 @@ export function App() {
       };
       const sp = spawns[arenaMapKey];
       saveWorldLocation(arenaMapKey, sp.name, sp.x, sp.y, 'right');
+      chat.joinWorld({
+        mapKey: arenaMapKey,
+        x: sp.x,
+        y: sp.y,
+        facing: 'right',
+        outfitId: save.outfitId,
+        level: save.level,
+        displayName: save.displayName,
+        starterChosen: save.starterChosen,
+      });
       setScreen('world');
     },
-    [saveWorldLocation]
+    [chat, save.displayName, save.level, save.outfitId, save.starterChosen, saveWorldLocation]
   );
 
   const activeMoveLearn = pendingMoveLearns[0] ?? null;
@@ -264,10 +313,14 @@ export function App() {
   return (
     <main className="world-container">
       <PhaserCanvas
+        myUserId={user.id}
         save={save}
         ritmons={ritmons}
         overlayActive={overlayActive}
         virtualInputRef={virtualInputRef}
+        remotePlayersRef={chat.remotePlayersRef}
+        onWorldMove={chat.emitWorldMove}
+        onHealPadUsed={healAllRitmons}
         onHudUpdate={setHudState}
         onSaveLocation={saveWorldLocation}
         onOpenStarterPicker={handleOpenStarterPicker}
@@ -283,6 +336,7 @@ export function App() {
           save={save}
           outfit={currentOutfit}
           hudState={hudState}
+          worldServerInfo={chat.worldServerInfo}
           virtualInputRef={virtualInputRef}
           onInteract={() => gameApiRef.current.interact()}
           onDismissDialogue={() => gameApiRef.current.dismissDialogue()}

@@ -5,6 +5,7 @@ interface WorldHUDProps {
   save: PlayerSave;
   outfit: CharacterOutfit;
   hudState: WorldHudState;
+  worldServerInfo?: { serverName: string; count: number; maxPlayers: number } | null;
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
   onInteract: () => void;
   onDismissDialogue: () => void;
@@ -19,6 +20,7 @@ export function WorldHUD({
   save,
   outfit,
   hudState,
+  worldServerInfo,
   virtualInputRef,
   onInteract,
   onDismissDialogue,
@@ -67,52 +69,32 @@ export function WorldHUD({
     setActiveDir({ up, down, left, right });
   };
 
-  // Active Mission Banner text
-  const missionBanner = (() => {
-    if (!save.starterChosen) return 'MISSION: Pick your Starter Ritmon inside Research Lab!';
-    if (!save.firstRivalDefeated) return 'MISSION: Defeat Rival Kai outside the Lab!';
-    if (hudState.mapKey === 'pehla' && save.lostGirlQuest === 'not_started') {
-      return 'MISSION: Beat Scout Leo & talk to Father Ramesh on East Road!';
-    }
-    if (save.lostGirlQuest === 'accepted') {
-      return 'MISSION: Find lost girl Meera beside the village houses!';
-    }
-    if (save.lostGirlQuest === 'escorting') {
-      return 'ESCORT: Lead Meera safely back to Father Ramesh at East Road!';
-    }
-    return null;
-  })();
-
   const dlg = hudState.activeDialogue;
 
   return (
     <div className="world-hud-layer">
-      {/* Top World Status Bar + Active Mission Pill */}
+      {/* Top World Status Bar (Clean — Mission Banner Removed!) */}
       <div className="hud-top">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-          <div className="hud-box">
-            <div className="hud-region-title rpg-pixel-font">
-              {hudState.regionName} — {hudState.areaName}
-            </div>
+        <div className="hud-box">
+          <div className="hud-region-title rpg-pixel-font">
+            {hudState.regionName} — {hudState.areaName}
+          </div>
+          <div className="hud-sub" style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
             {save.hud.showCoordinates && (
-              <div className="hud-sub" style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                <span>
-                  {hudState.mapKey} · ({hudState.tileX}, {hudState.tileY})
-                </span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.22rem', color: '#fde047', fontWeight: 800 }}>
-                  <img src="/sprites/icons/coin.png" alt="" width={16} height={16} className="pixel-art" />
-                  {save.coins}
-                </span>
-              </div>
+              <span>
+                {hudState.mapKey} · ({hudState.tileX}, {hudState.tileY})
+              </span>
+            )}
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.22rem', color: '#fde047', fontWeight: 800 }}>
+              <img src="/sprites/icons/coin.png" alt="" width={16} height={16} className="pixel-art" />
+              {save.coins}
+            </span>
+            {worldServerInfo && (
+              <span className="server-channel-pill">
+                🌐 {worldServerInfo.serverName} · {worldServerInfo.count}/{worldServerInfo.maxPlayers}
+              </span>
             )}
           </div>
-
-          {missionBanner && (
-            <div className="mission-tracker-pill">
-              <span className="mission-tracker-icon">📜</span>
-              <span>{missionBanner}</span>
-            </div>
-          )}
         </div>
 
         <div className="hud-box" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

@@ -20,12 +20,27 @@ import {
   type TrainerNpcDef,
 } from '../world/worldEncounters';
 import { soundFx } from '../audio/soundFx';
+import type { LiveWorldPlayer } from '../../state/useGlobalChat';
 
 export interface WorldSceneBridge {
+  myUserId: string;
   getSave: () => PlayerSave;
   ritmons: RitmonSpecies[];
   virtualInput: VirtualInputState;
   isOverlayActive: () => boolean;
+  getRemotePlayers?: () => LiveWorldPlayer[];
+  onWorldMove?: (payload: {
+    mapKey: string;
+    x: number;
+    y: number;
+    facing: Direction;
+    moving: boolean;
+    running: boolean;
+    outfitId: string;
+    level: number;
+    displayName: string;
+  }) => void;
+  onHealPadUsed?: () => void;
   onHudUpdate: (state: WorldHudState) => void;
   onSaveLocation: (mapKey: string, regionName: string, x: number, y: number, facing: Direction) => void;
   onOpenStarterPicker: () => void;
@@ -197,6 +212,23 @@ export class WorldScene extends Phaser.Scene {
   private nextEncounterThreshold = 240;
   private lastRustleAt = 0;
 
+  // Arena Side Heal Platforms (glowing pads on arena_1v1 / 2v2 / 4v4 / 20p)
+  private healPads: { id: string; x: number; y: number; w: number; h: number }[] = [];
+  private healPadCooldownUntil = 0;
+
+  // Live 12-Player Open-World Multiplayer Remote Sprites
+  private remoteSprites = new Map<
+    string,
+    {
+      sprite: Phaser.GameObjects.Sprite;
+      shadow: Phaser.GameObjects.Ellipse;
+      label: Phaser.GameObjects.Text;
+      outfitId: string;
+    }
+  >();
+  private lastMoveEmitAt = 0;
+  private wasMovingLastEmit = false;
+
   constructor() {
     super({ key: 'WorldScene' });
   }
@@ -236,6 +268,11 @@ export class WorldScene extends Phaser.Scene {
     this.followTrail = [];
     this.tallGrassTileKeys.clear();
     this.tallGrassSprites.clear();
+    this.healPads = [];
+    this.healPadCooldownUntil = 0;
+    this.remoteSprites.clear();
+    this.lastMoveEmitAt = 0;
+    this.wasMovingLastEmit = false;
     this.grassStepDist = 0;
     this.nextEncounterThreshold = this.rollThreshold();
     this.lastRustleAt = 0;
@@ -445,6 +482,59 @@ export class WorldScene extends Phaser.Scene {
             this.tallGrassSprites.set(key, spr);
           }
         }
+      }
+    }
+
+    // Arena Side Heal Platforms (loaded from HealPads object layer on all 4 Battle Arenas!)
+    const healLayer = mapJson.layers.find((l) => l.type === 'objectgroup' && l.name === 'HealPads');
+    if (healLayer?.objects) {
+      for (const h of healLayer.objects) {
+        const x = h.x ?? 0;
+        const y = h.y ?? 0;
+        const w = Math.max(64, h.width ?? 96);
+        const hgt = Math.max(64, h.height ?? 96);
+        const cx = x + w / 2;
+        const cy = y + hgt / 2;
+        this.healPads.push({ id: h.name || `heal_${cx}_${cy}`, x, y, w, h: hgt });
+
+        // Glowing Emerald Sanctuary Ring + Cross Emblem + Floating Label
+        const outerRing = this.add.ellipse(cx, cy, w * 0.88, hgt * 0.88, 0x22c55e, 0.22).setDepth(4.2);
+        outerRing.setStrokeStyle(2.5, 0x4ade80, 0.9);
+        this.tweens.add({
+          targets: outerRing,
+          scaleX: 1.08,
+          scaleY: 1.08,
+          alpha: 0.42,
+          duration: 950,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+
+        const innerCrossV = this.add.rectangle(cx, cy, 8, 28, 0x86efac, 0.92).setDepth(4.4);
+        const innerCrossH = this.add.rectangle(cx, cy, 28, 8, 0x86efac, 0.92).setDepth(4.4);
+        this.tweens.add({
+          targets: [innerCrossV, innerCrossH],
+          alpha: 0.55,
+          duration: 750,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+
+        this.add
+          .text(cx, cy - hgt / 2 - 8, '💚 HEAL PAD', {
+            fontFamily: 'Segoe UI, sans-serif',
+            fontSize: '10px',
+            fontStyle: 'bold',
+            color: '#86efac',
+            backgroundColor: '#052e16',
+            padding: { x: 4, y: 2 },
+            stroke: '#000000',
+            strokeThickness: 2,
+          })
+          .setOrigin(0.5)
+          .setDepth(16);
       }
     }
 
@@ -1494,6 +1584,80 @@ export class WorldScene extends Phaser.Scene {
 
     this.playerLabel.setPosition(this.player.x, this.player.y - 22);
 
+    // 0. LIVE 12-PLAYER MULTIPLAYER SYNC (emit our movement + render other online trainers on this map!)
+    const isMovingNow = vx !== 0 || vy !== 0;
+    if (
+      bridge.onWorldMove &&
+      (this.lastMoveEmitAt === 0 ||
+        (isMovingNow && time - this.lastMoveEmitAt >= 85) ||
+        (!isMovingNow && this.wasMovingLastEmit))
+    ) {
+      this.lastMoveEmitAt = time;
+      this.wasMovingLastEmit = isMovingNow;
+      bridge.onWorldMove({
+        mapKey: this.descriptor.key,
+        x: Math.round(this.player.x),
+        y: Math.round(this.player.y),
+        facing: this.facing,
+        moving: isMovingNow,
+        running: isRunning,
+        outfitId: this.outfitId,
+        level: save.level,
+        displayName: save.displayName,
+      });
+    }
+    this.syncRemotePlayers();
+
+    // 0-HEAL. ARENA SIDE HEAL PLATFORMS (step on any green Heal Pad to restore entire Ritmon team to 100% HP!)
+    if (this.healPads.length > 0 && time >= this.healPadCooldownUntil) {
+      const px = this.player.x;
+      const py = this.player.y + 8;
+      for (const pad of this.healPads) {
+        if (px >= pad.x && px <= pad.x + pad.w && py >= pad.y && py <= pad.y + pad.h) {
+          this.healPadCooldownUntil = time + 2800;
+          soundFx.playHeal();
+          bridge.onHealPadUsed?.();
+
+          const healTxt = this.add
+            .text(this.player.x, this.player.y - 34, '💚 FULL HP HEALED!', {
+              fontFamily: 'Segoe UI, sans-serif',
+              fontSize: '12px',
+              fontStyle: 'bold',
+              color: '#86efac',
+              backgroundColor: '#052e16',
+              padding: { x: 6, y: 3 },
+              stroke: '#000000',
+              strokeThickness: 2,
+            })
+            .setOrigin(0.5)
+            .setDepth(26);
+          this.tweens.add({
+            targets: healTxt,
+            y: this.player.y - 72,
+            alpha: 0,
+            duration: 1100,
+            ease: 'Cubic.easeOut',
+            onComplete: () => healTxt.destroy(),
+          });
+
+          for (let i = 0; i < 8; i++) {
+            const ang = (Math.PI * 2 * i) / 8;
+            const orb = this.add.circle(this.player.x, this.player.y, 4, 0x4ade80, 0.95).setDepth(24);
+            this.tweens.add({
+              targets: orb,
+              x: this.player.x + Math.cos(ang) * 34,
+              y: this.player.y + Math.sin(ang) * 34 - 16,
+              alpha: 0,
+              duration: 620,
+              ease: 'Quad.easeOut',
+              onComplete: () => orb.destroy(),
+            });
+          }
+          break;
+        }
+      }
+    }
+
     // 0A. Little Girl Meera Escort Following Logic (smoothly trails right behind player!)
     if (this.descriptor.key === 'pehla' && save.lostGirlQuest === 'escorting' && this.girlSprite) {
       const lastPt = this.followTrail[this.followTrail.length - 1];
@@ -1659,5 +1823,65 @@ export class WorldScene extends Phaser.Scene {
       nearbyInteractable: this.nearby,
       activeDialogue: this.activeDialogue,
     });
+  }
+
+  private syncRemotePlayers(): void {
+    const bridge = this.getBridge();
+    const list = bridge.getRemotePlayers?.() ?? [];
+    const visibleIds = new Set<string>();
+
+    for (const p of list) {
+      if (!p.userId || p.userId === bridge.myUserId) continue;
+      if (p.mapKey !== this.descriptor.key) continue;
+      visibleIds.add(p.userId);
+
+      const safeOutfit = this.textures.exists(p.outfitId) ? p.outfitId : 'dlicom_blue';
+      let entry = this.remoteSprites.get(p.userId);
+      if (!entry) {
+        const shadow = this.add.ellipse(p.x, p.y + 13, 20, 8, 0x000000, 0.35).setDepth(5);
+        const sprite = this.add.sprite(p.x, p.y, safeOutfit, 0).setDepth(5.8);
+        const label = this.add
+          .text(p.x, p.y - 24, `${p.displayName} Lv.${p.level}`, {
+            fontFamily: 'Segoe UI, sans-serif',
+            fontSize: '10px',
+            fontStyle: 'bold',
+            color: '#7dd3fc',
+            backgroundColor: 'rgba(9,14,26,0.75)',
+            padding: { x: 4, y: 1 },
+            stroke: '#000000',
+            strokeThickness: 2,
+          })
+          .setOrigin(0.5)
+          .setDepth(16);
+        entry = { sprite, shadow, label, outfitId: safeOutfit };
+        this.remoteSprites.set(p.userId, entry);
+      }
+
+      if (entry.outfitId !== safeOutfit) {
+        entry.outfitId = safeOutfit;
+        entry.sprite.setTexture(safeOutfit);
+      }
+
+      const nx = Phaser.Math.Linear(entry.sprite.x, p.x, 0.24);
+      const ny = Phaser.Math.Linear(entry.sprite.y, p.y, 0.24);
+      entry.sprite.setPosition(nx, ny);
+      entry.shadow.setPosition(nx, ny + 13);
+      entry.label.setPosition(nx, ny - 24);
+      entry.label.setText(`${p.displayName} Lv.${p.level}`);
+
+      const animKey = `${safeOutfit}_${p.moving ? (p.running ? 'run' : 'walk') : 'idle'}_${p.facing || 'down'}`;
+      if (this.anims.exists(animKey)) {
+        entry.sprite.play(animKey, true);
+      }
+    }
+
+    for (const [uid, entry] of this.remoteSprites.entries()) {
+      if (!visibleIds.has(uid)) {
+        entry.sprite.destroy();
+        entry.shadow.destroy();
+        entry.label.destroy();
+        this.remoteSprites.delete(uid);
+      }
+    }
   }
 }

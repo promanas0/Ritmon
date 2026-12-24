@@ -9,14 +9,29 @@ import type {
   VirtualInputState,
   WorldHudState,
 } from '../types/game';
+import type { LiveWorldPlayer } from '../state/useGlobalChat';
 import { BootScene } from './scenes/BootScene';
 import { WorldScene, type WorldSceneBridge } from './scenes/WorldScene';
 
 interface PhaserCanvasProps {
+  myUserId: string;
   save: PlayerSave;
   ritmons: RitmonSpecies[];
   overlayActive: boolean;
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
+  remotePlayersRef: React.MutableRefObject<LiveWorldPlayer[]>;
+  onWorldMove: (payload: {
+    mapKey: string;
+    x: number;
+    y: number;
+    facing: Direction;
+    moving: boolean;
+    running: boolean;
+    outfitId: string;
+    level: number;
+    displayName: string;
+  }) => void;
+  onHealPadUsed: () => void;
   onHudUpdate: (state: WorldHudState) => void;
   onSaveLocation: (mapKey: string, regionName: string, x: number, y: number, facing: Direction) => void;
   onOpenStarterPicker: () => void;
@@ -32,10 +47,14 @@ interface PhaserCanvasProps {
 }
 
 export function PhaserCanvas({
+  myUserId,
   save,
   ritmons,
   overlayActive,
   virtualInputRef,
+  remotePlayersRef,
+  onWorldMove,
+  onHealPadUsed,
   onHudUpdate,
   onSaveLocation,
   onOpenStarterPicker,
@@ -58,10 +77,14 @@ export function PhaserCanvas({
     if (!parent) return;
 
     const bridge: WorldSceneBridge = {
+      myUserId,
       getSave: () => saveRef.current,
       ritmons: ritmonsRef.current,
       virtualInput: virtualInputRef.current,
       isOverlayActive: () => overlayRef.current,
+      getRemotePlayers: () => remotePlayersRef.current,
+      onWorldMove,
+      onHealPadUsed,
       onHudUpdate,
       onSaveLocation,
       onOpenStarterPicker,
@@ -116,7 +139,9 @@ export function PhaserCanvas({
       game.destroy(true);
     };
   }, [
+    myUserId,
     onGameReady,
+    onHealPadUsed,
     onHudUpdate,
     onOpenHealCenter,
     onOpenShop,
@@ -124,6 +149,8 @@ export function PhaserCanvas({
     onSaveLocation,
     onStartBattle,
     onUpdateLostGirlQuest,
+    onWorldMove,
+    remotePlayersRef,
     virtualInputRef,
   ]);
 

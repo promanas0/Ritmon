@@ -95,9 +95,9 @@ export function BattleMapBackdrop({ mapKey: _mapKey }: BattleMapBackdropProps) {
       const cx = W / 2;
       const cy = H * 0.52;
 
-      // Arena clearing radii (clean spacious oval in the middle!)
-      const arenaRx = W * 0.36;
-      const arenaRy = H * 0.36;
+      // Wide clean flat oval clearing in the center so BOTH Ritmons stand well INSIDE the sandy arena (never on trees!)
+      const arenaRx = W * 0.43;
+      const arenaRy = H * 0.42;
 
       // 1. Lush emerald jungle grass base everywhere
       if (tiles) {
@@ -172,13 +172,13 @@ export function BattleMapBackdrop({ mapKey: _mapKey }: BattleMapBackdropProps) {
       if (tiles) {
         const bushIds = [20, 21, 48, 49, 52, 53, 54, 55];
 
-        // Scatter bushes & wildflowers just outside the battle clearing
+        // Scatter bushes & wildflowers strictly outside the battle clearing edge
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
             const tx = ox + c * tileSize + tileSize / 2;
             const ty = oy + r * tileSize + tileSize / 2;
-            const norm = Math.hypot((tx - cx) / (arenaRx + tileSize * 0.35), (ty - cy) / (arenaRy + tileSize * 0.3));
-            if (norm > 1.0 && norm < 1.38) {
+            const norm = Math.hypot((tx - cx) / (arenaRx + tileSize * 0.45), (ty - cy) / (arenaRy + tileSize * 0.42));
+            if (norm > 1.04 && norm < 1.34) {
               const hash = (r * 31 + c * 17) % 11;
               if (hash < 6) {
                 drawTile(ctx, tiles.base, bushIds[hash % bushIds.length], ox + c * tileSize, oy + r * tileSize, tileSize);
@@ -187,7 +187,7 @@ export function BattleMapBackdrop({ mapKey: _mapKey }: BattleMapBackdropProps) {
           }
         }
 
-        // Dense 2×2 Jungle Trees framing ALL 4 sides (top, bottom, left, right)!
+        // Dense 2×2 Jungle Trees framing ONLY the outer jungle border (never touching the center clearing!)
         const stepX = Math.round(tileSize * 1.45);
         const stepY = Math.round(tileSize * 1.3);
         let idx = 0;
@@ -195,8 +195,8 @@ export function BattleMapBackdrop({ mapKey: _mapKey }: BattleMapBackdropProps) {
           for (let px = -tileSize * 0.7; px < W + tileSize * 0.5; px += stepX) {
             const treeCx = px + tileSize;
             const treeCy = py + tileSize;
-            const norm = Math.hypot((treeCx - cx) / (arenaRx + tileSize * 0.75), (treeCy - cy) / (arenaRy + tileSize * 0.65));
-            if (norm >= 1.05) {
+            const norm = Math.hypot((treeCx - cx) / (arenaRx + tileSize * 0.92), (treeCy - cy) / (arenaRy + tileSize * 0.88));
+            if (norm >= 1.15) {
               const jitterX = ((idx * 19) % 14) - 7;
               const jitterY = ((idx * 23) % 12) - 6;
               drawTree(ctx, tiles.base, Math.round(px + jitterX), Math.round(py + jitterY), tileSize, idx % 2);

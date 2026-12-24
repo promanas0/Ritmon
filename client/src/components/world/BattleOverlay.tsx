@@ -129,7 +129,7 @@ export function BattleOverlay({
     isPower: boolean;
   } | null>(null);
   const [hitShake, setHitShake] = useState<'player' | 'enemy' | null>(null);
-  const [dmgPopup, setDmgPopup] = useState<{ target: 'player' | 'enemy'; text: string; superEff?: boolean } | null>(null);
+  const [dmgPopup, setDmgPopup] = useState<{ id: number; target: 'player' | 'enemy'; text: string; superEff?: boolean; isHeal?: boolean } | null>(null);
   const [recruitPrompt, setRecruitPrompt] = useState<{
     enemy: Combatant;
     finalTeam: Combatant[];
@@ -220,10 +220,10 @@ export function BattleOverlay({
     if (move.category === 'status') {
       // Buff power surge aura on the caster!
       setCastActor({ actor, color });
-      if (dmgText) setDmgPopup({ target: actor, text: dmgText });
-      await wait(480);
+      if (dmgText) setDmgPopup({ id: Date.now(), target: actor, text: dmgText });
+      await wait(520);
       setCastActor(null);
-      await wait(160);
+      await wait(320);
       setDmgPopup(null);
       return;
     }
@@ -251,7 +251,7 @@ export function BattleOverlay({
     setHitShake(target);
     setArenaShake(true);
     setArenaFlash(color);
-    if (dmgText) setDmgPopup({ target, text: dmgText, superEff });
+    if (dmgText) setDmgPopup({ id: Date.now(), target, text: dmgText, superEff });
 
     await wait(440);
     setLungeActor(null);
@@ -259,7 +259,7 @@ export function BattleOverlay({
     setHitShake(null);
     setArenaShake(false);
     setArenaFlash(null);
-    await wait(220);
+    await wait(460);
     setDmgPopup(null);
   };
 
@@ -486,9 +486,9 @@ export function BattleOverlay({
       const healedHp = Math.min(pMon.maxHp, pMon.hp + item.healAmount);
       const nextTeam = playerTeam.map((c, i) => (i === pIdx ? { ...c, hp: healedHp } : c));
       setPlayerTeam(nextTeam);
-      setDmgPopup({ target: 'player', text: `+${healedHp - pMon.hp} HP` });
+      setDmgPopup({ id: Date.now(), target: 'player', text: `+${healedHp - pMon.hp} HP`, isHeal: true });
       pushLog(`Used ${item.name}! ${pMon.species.name} recovered +${healedHp - pMon.hp} HP!`);
-      await wait(520);
+      await wait(780);
       setDmgPopup(null);
       await executeEnemyAttack(nextTeam, pIdx, eMon);
       setBusy(false);
@@ -598,147 +598,164 @@ export function BattleOverlay({
           />
         )}
 
-        {/* Enemy Side (Top Right) */}
-        <div className="battle-side battle-side--enemy">
-          <div className="battle-status-card">
-            <div className="battle-status-row">
-              <strong className="rpg-pixel-font">
-                {eMon.isUpgraded ? '★ ' : ''}
-                {eMon.species.name}
-              </strong>
-              <span className="level-badge">LV.{eMon.level}</span>
-            </div>
-            <div className="hp-bar-track">
-              <div
-                className="hp-bar-fill"
-                style={{
-                  inlineSize: `${eHpPct}%`,
-                  background: eHpPct < 25 ? '#f43f5e' : eHpPct < 55 ? '#f59e0b' : '#22c55e',
-                }}
-              />
-            </div>
-            <div className="hud-sub">
-              HP {eMon.hp}/{eMon.maxHp} · {eMon.species.types.join(' / ')}
-            </div>
-          </div>
-
-          <div
-            className={`battle-platform battle-platform--enemy ${hitShake === 'enemy' ? 'shake-hit' : ''} ${
-              lungeActor === 'enemy' ? 'lunge-enemy' : ''
-            } ${castActor?.actor === 'enemy' ? 'cast-recoil-enemy' : ''}`}
-          >
-            {castActor?.actor === 'enemy' && (
-              <div
-                className="cast-charge-aura"
-                style={{ borderColor: castActor.color, boxShadow: `0 0 32px ${castActor.color}` }}
-              />
-            )}
-            <img
-              src={`/${eMon.species.battleSprite.replace(/^public\//, '')}`}
-              alt={eMon.species.name}
-              width={eMon.isUpgraded ? 186 : 156}
-              height={eMon.isUpgraded ? 186 : 156}
-              className={`pixel-art battle-mon-img battle-mon-idle ${eMon.isUpgraded ? 'battle-mon-upgraded' : ''}`}
-              style={{ opacity: eMon.hp <= 0 ? 0.45 : 1 }}
-            />
-            {activeVfx?.target === 'enemy' && (
-              <>
-                <div className="vfx-shockwave" style={{ borderColor: activeVfx.color }} />
+        {/* CENTERED INSIDE CLEAN SANDY CLEARING — Each Ritmon has ITS OWN Name & HP Bar directly above it! */}
+        <div className="battle-clearing-stage">
+          {/* LEFT: Player's OWN Ritmon + Player's OWN Name/HP Card */}
+          <div className="battle-fighter battle-fighter--player">
+            <div className="battle-status-card battle-status-card--player">
+              <div className="battle-status-row">
+                <span className="battle-owner-tag battle-owner-tag--player">YOU</span>
+                <strong className="rpg-pixel-font" style={{ flex: 1, marginInlineStart: '0.35rem' }}>
+                  {pMon.isUpgraded ? '★ ' : ''}
+                  {pMon.species.name}
+                </strong>
+                <span className="level-badge">LV.{pMon.level}</span>
+              </div>
+              <div className="hp-bar-track">
                 <div
-                  className={`vfx-burst pixel-art ${activeVfx.isPower ? 'vfx-burst--mega' : ''}`}
+                  className="hp-bar-fill"
                   style={{
-                    backgroundImage: `url('/sprites/effects/battle_vfx.png')`,
-                    backgroundPosition: `${-activeVfx.col * (activeVfx.isPower ? 160 : 128)}px ${-activeVfx.row * (activeVfx.isPower ? 160 : 128)}px`,
-                    backgroundSize: activeVfx.isPower ? '640px 640px' : '512px 512px',
+                    inlineSize: `${pHpPct}%`,
+                    background: pHpPct < 25 ? '#f43f5e' : pHpPct < 55 ? '#f59e0b' : '#22c55e',
                   }}
                 />
-              </>
-            )}
-            {dmgPopup?.target === 'enemy' && (
-              <span className={`dmg-popup ${dmgPopup.superEff ? 'dmg-popup--super' : ''}`}>{dmgPopup.text}</span>
-            )}
-          </div>
-        </div>
+              </div>
+              <div className="hud-sub">
+                HP {pMon.hp}/{pMon.maxHp} · {pMon.species.types.join(' / ')}
+              </div>
+            </div>
 
-        {/* Player Side (Bottom Left) — Hero Send-Out Summon + Lv.50 Upgraded Scale */}
-        <div className="battle-side battle-side--player">
-          <div
-            className={`battle-platform battle-platform--player ${hitShake === 'player' ? 'shake-hit' : ''} ${
-              lungeActor === 'player' ? 'lunge-player' : ''
-            } ${castActor?.actor === 'player' ? 'cast-recoil-player' : ''}`}
-          >
-            {castActor?.actor === 'player' && (
-              <div
-                className="cast-charge-aura"
-                style={{ borderColor: castActor.color, boxShadow: `0 0 32px ${castActor.color}` }}
-              />
-            )}
-
-            {sendoutStage !== 'done' && (
-              <img
-                src={outfit.fullArt}
-                alt={save.displayName}
-                width={152}
-                height={152}
-                className={`pixel-art sendout-hero ${sendoutStage === 'orb' || sendoutStage === 'pop' ? 'sendout-hero--throw' : ''}`}
-              />
-            )}
-
-            {sendoutStage === 'orb' && (
-              <img src="/sprites/icons/rit_orb.png" alt="" width={44} height={44} className="pixel-art sendout-orb" />
-            )}
-
-            {sendoutStage === 'pop' && <div className="sendout-flash" />}
-
-            {(sendoutStage === 'pop' || sendoutStage === 'done') && (
-              <img
-                src={`/${pMon.species.battleSprite.replace(/^public\//, '')}`}
-                alt={pMon.species.name}
-                width={pMon.isUpgraded ? 196 : 168}
-                height={pMon.isUpgraded ? 196 : 168}
-                className={`pixel-art battle-mon-img battle-mon-idle-flip ${
-                  sendoutStage === 'pop' ? 'sendout-mon-pop' : ''
-                } ${pMon.isUpgraded ? 'battle-mon-upgraded' : ''}`}
-              />
-            )}
-
-            {activeVfx?.target === 'player' && (
-              <>
-                <div className="vfx-shockwave" style={{ borderColor: activeVfx.color }} />
+            <div
+              className={`battle-platform battle-platform--player ${hitShake === 'player' ? 'shake-hit' : ''} ${
+                lungeActor === 'player' ? 'lunge-player' : ''
+              } ${castActor?.actor === 'player' ? 'cast-recoil-player' : ''}`}
+            >
+              {castActor?.actor === 'player' && (
                 <div
-                  className={`vfx-burst pixel-art ${activeVfx.isPower ? 'vfx-burst--mega' : ''}`}
+                  className="cast-charge-aura"
+                  style={{ borderColor: castActor.color, boxShadow: `0 0 32px ${castActor.color}` }}
+                />
+              )}
+
+              {sendoutStage !== 'done' && (
+                <img
+                  src={outfit.fullArt}
+                  alt={save.displayName}
+                  width={142}
+                  height={142}
+                  className={`pixel-art sendout-hero ${sendoutStage === 'orb' || sendoutStage === 'pop' ? 'sendout-hero--throw' : ''}`}
+                />
+              )}
+
+              {sendoutStage === 'orb' && (
+                <img src="/sprites/icons/rit_orb.png" alt="" width={44} height={44} className="pixel-art sendout-orb" />
+              )}
+
+              {sendoutStage === 'pop' && <div className="sendout-flash" />}
+
+              {(sendoutStage === 'pop' || sendoutStage === 'done') && (
+                <img
+                  src={`/${pMon.species.battleSprite.replace(/^public\//, '')}`}
+                  alt={pMon.species.name}
+                  width={pMon.isUpgraded ? 186 : 158}
+                  height={pMon.isUpgraded ? 186 : 158}
+                  className={`pixel-art battle-mon-img battle-mon-idle-flip ${
+                    sendoutStage === 'pop' ? 'sendout-mon-pop' : ''
+                  } ${pMon.isUpgraded ? 'battle-mon-upgraded' : ''}`}
+                />
+              )}
+
+              {activeVfx?.target === 'player' && (
+                <>
+                  <div className="vfx-shockwave" style={{ borderColor: activeVfx.color }} />
+                  <div
+                    className={`vfx-burst pixel-art ${activeVfx.isPower ? 'vfx-burst--mega' : ''}`}
+                    style={{
+                      backgroundImage: `url('/sprites/effects/battle_vfx.png')`,
+                      backgroundPosition: `${-activeVfx.col * (activeVfx.isPower ? 160 : 128)}px ${-activeVfx.row * (activeVfx.isPower ? 160 : 128)}px`,
+                      backgroundSize: activeVfx.isPower ? '640px 640px' : '512px 512px',
+                    }}
+                  />
+                </>
+              )}
+              {dmgPopup?.target === 'player' && (
+                <span
+                  key={dmgPopup.id}
+                  className={`dmg-popup ${dmgPopup.superEff ? 'dmg-popup--super' : ''} ${dmgPopup.isHeal ? 'dmg-popup--heal' : ''}`}
+                >
+                  {dmgPopup.text}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* RIGHT: Opponent's OWN Ritmon + Opponent's OWN Name/HP Card */}
+          <div className="battle-fighter battle-fighter--enemy">
+            <div className="battle-status-card battle-status-card--enemy">
+              <div className="battle-status-row">
+                <span className="battle-owner-tag battle-owner-tag--enemy">
+                  {request.kind === 'wild' ? 'WILD' : 'FOE'}
+                </span>
+                <strong className="rpg-pixel-font" style={{ flex: 1, marginInlineStart: '0.35rem' }}>
+                  {eMon.isUpgraded ? '★ ' : ''}
+                  {eMon.species.name}
+                </strong>
+                <span className="level-badge">LV.{eMon.level}</span>
+              </div>
+              <div className="hp-bar-track">
+                <div
+                  className="hp-bar-fill"
                   style={{
-                    backgroundImage: `url('/sprites/effects/battle_vfx.png')`,
-                    backgroundPosition: `${-activeVfx.col * (activeVfx.isPower ? 160 : 128)}px ${-activeVfx.row * (activeVfx.isPower ? 160 : 128)}px`,
-                    backgroundSize: activeVfx.isPower ? '640px 640px' : '512px 512px',
+                    inlineSize: `${eHpPct}%`,
+                    background: eHpPct < 25 ? '#f43f5e' : eHpPct < 55 ? '#f59e0b' : '#22c55e',
                   }}
                 />
-              </>
-            )}
-            {dmgPopup?.target === 'player' && (
-              <span className={`dmg-popup ${dmgPopup.superEff ? 'dmg-popup--super' : ''}`}>{dmgPopup.text}</span>
-            )}
-          </div>
+              </div>
+              <div className="hud-sub">
+                HP {eMon.hp}/{eMon.maxHp} · {eMon.species.types.join(' / ')}
+              </div>
+            </div>
 
-          <div className="battle-status-card">
-            <div className="battle-status-row">
-              <strong className="rpg-pixel-font">
-                {pMon.isUpgraded ? '★ ' : ''}
-                {pMon.species.name}
-              </strong>
-              <span className="level-badge">LV.{pMon.level}</span>
-            </div>
-            <div className="hp-bar-track">
-              <div
-                className="hp-bar-fill"
-                style={{
-                  inlineSize: `${pHpPct}%`,
-                  background: pHpPct < 25 ? '#f43f5e' : pHpPct < 55 ? '#f59e0b' : '#22c55e',
-                }}
+            <div
+              className={`battle-platform battle-platform--enemy ${hitShake === 'enemy' ? 'shake-hit' : ''} ${
+                lungeActor === 'enemy' ? 'lunge-enemy' : ''
+              } ${castActor?.actor === 'enemy' ? 'cast-recoil-enemy' : ''}`}
+            >
+              {castActor?.actor === 'enemy' && (
+                <div
+                  className="cast-charge-aura"
+                  style={{ borderColor: castActor.color, boxShadow: `0 0 32px ${castActor.color}` }}
+                />
+              )}
+              <img
+                src={`/${eMon.species.battleSprite.replace(/^public\//, '')}`}
+                alt={eMon.species.name}
+                width={eMon.isUpgraded ? 182 : 154}
+                height={eMon.isUpgraded ? 182 : 154}
+                className={`pixel-art battle-mon-img battle-mon-idle ${eMon.isUpgraded ? 'battle-mon-upgraded' : ''}`}
+                style={{ opacity: eMon.hp <= 0 ? 0.45 : 1 }}
               />
-            </div>
-            <div className="hud-sub">
-              HP {pMon.hp}/{pMon.maxHp} · {pMon.species.types.join(' / ')}
+              {activeVfx?.target === 'enemy' && (
+                <>
+                  <div className="vfx-shockwave" style={{ borderColor: activeVfx.color }} />
+                  <div
+                    className={`vfx-burst pixel-art ${activeVfx.isPower ? 'vfx-burst--mega' : ''}`}
+                    style={{
+                      backgroundImage: `url('/sprites/effects/battle_vfx.png')`,
+                      backgroundPosition: `${-activeVfx.col * (activeVfx.isPower ? 160 : 128)}px ${-activeVfx.row * (activeVfx.isPower ? 160 : 128)}px`,
+                      backgroundSize: activeVfx.isPower ? '640px 640px' : '512px 512px',
+                    }}
+                  />
+                </>
+              )}
+              {dmgPopup?.target === 'enemy' && (
+                <span
+                  key={dmgPopup.id}
+                  className={`dmg-popup ${dmgPopup.superEff ? 'dmg-popup--super' : ''}`}
+                >
+                  {dmgPopup.text}
+                </span>
+              )}
             </div>
           </div>
         </div>

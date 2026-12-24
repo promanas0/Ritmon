@@ -35,3 +35,21 @@
 - **Phase 5:** Custom Battle Rooms (`1v1`, shared-arena `2v2`, shared-arena `4v4` with server-authoritative duels & team scoring).
 - **Phase 6:** Full 10-region open world expansion with chunked loading.
 - **Phase 7:** HUD customization drag/resize, sound effects/music, and performance optimization.
+
+
+## Latest Multiplayer, Rooms, Battle UI & Arena Upgrade
+- **Passwordless Custom Battle Rooms + Separate Create Room Screen + Free Slot Switching**:
+  - Removed room passwords completely (`battleRooms.ts`, `BattleRoomsPage.tsx`); players join strictly by Room Code or clicking an open room.
+  - Clicking `✚ CREATE ROOM` opens a separate dedicated Create Room screen with `1v1`, `2v2`, `4v4`, and `20 Players` match options, Main Level/Fair Lv.50 toggle, HP rule, Max Ritmons, and Items ON/OFF.
+  - Added `POST /api/rooms/:code/slot` (`moveRoomSlot`) so players can click any open slot in Team A or Team B to switch slots live.
+- **12-Player Open-World Live Server Channels & Distinct Village 1 House Spawns**:
+  - Added `server/src/worldServers.ts` (`MAX_PLAYERS_PER_WORLD_SERVER = 12`) and Socket.IO events `world:join`, `world:move`, `world:leave`, `world:players`, `world:player_moved`.
+  - Pressing `PLAY ▶` joins an active 12-player server channel (`Server #1`, `Server #2`, ...) and assigns each Village 1 player to a distinct Village 1 house/spot while rendering other online players live in `WorldScene.ts`.
+- **Battle UI, Name Bug Fix, Rising Damage Numbers & HUD Cleanup**:
+  - Removed the top-left `mission-tracker-pill` from `WorldHUD.tsx` and added a compact live server channel pill (`🌐 Server #1 · X/12`).
+  - Fixed `BattleOverlay.tsx` so Player's Name+HP card sits directly above Player's Ritmon (left) and Enemy's Name+HP card sits directly above Enemy's Ritmon (right) — eliminating the visual overlap where opponent's name appeared above the player's Ritmon.
+  - Widened the clean center battle clearing in `BattleMapBackdrop.tsx` and moved both Ritmons inward so neither overlaps jungle trees.
+  - Upgraded floating damage popups (`-24`, `-52`, `+50 HP`) with bold outlined high-visibility rising animation directly above the hit Ritmon.
+- **Improved 4 Tiled Battle Arenas with Side Heal Platforms**:
+  - Upgraded `arena_1v1`, `arena_2v2`, `arena_4v4`, and `arena_20p` (`.tmx` + `.json`) with `HealPads` object layers along the arena sides.
+  - Wired glowing pulsing emerald `💚 HEAL PAD` zones in `WorldScene.ts` that heal the player's entire Ritmon team to 100% HP on step-in with sound & particle effects.

@@ -26,10 +26,19 @@ import {
   kickRoomPlayer,
   leaveBattleRoom,
   listOpenRooms,
+  moveRoomSlot,
   startBattleRoom,
   switchRoomTeam,
   toggleRoomReady,
 } from './battleRooms.js';
+import {
+  getWorldServerPlayers,
+  joinWorldServer,
+  leaveWorldServer,
+  listWorldServers,
+  MAX_PLAYERS_PER_WORLD_SERVER,
+  updateWorldPlayer,
+} from './worldServers.js';
 
 const PORT = Number(process.env.PORT ?? 4000);
 const RAW_ORIGINS = (process.env.CLIENT_ORIGIN ?? 'http://localhost:5173')
@@ -86,8 +95,13 @@ app.get('/api/health', (_req: Request, res: Response) => {
     storage: getStorageMode(),
     onlinePlayers: new Set(onlineSockets.values()).size,
     openRooms: listOpenRooms().length,
+    worldServers: listWorldServers(),
     timestamp: new Date().toISOString(),
   });
+});
+
+app.get('/api/world/servers', (_req: Request, res: Response) => {
+  res.json({ servers: listWorldServers(), maxPlayersPerServer: MAX_PLAYERS_PER_WORLD_SERVER });
 });
 
 // ==================== AUTH & PROFILE ====================
@@ -323,7 +337,7 @@ app.post('/api/rooms/:code/join', async (req: Request, res: Response) => {
     return;
   }
   const save = (user.save as Record<string, unknown>) ?? {};
-  const result = await joinBattleRoom(String(req.params.code), String(req.body?.password ?? ''), {
+  const result = await joinBattleRoom(String(req.params.code), {
     userId: user.id,
     username: user.username,
     displayName: String(save.displayName || user.username),
@@ -337,6 +351,24 @@ app.post('/api/rooms/:code/join', async (req: Request, res: Response) => {
   }
   io.to('global').emit('rooms:updated', { rooms: listOpenRooms() });
   io.to(`room:${result.room.code}`).emit('room:state', { room: result.room });
+  res.json({ room: result.room });
+});
+
+app.post('/api/rooms/:code/slot', async (req: Request, res: Response) => {
+  const uid = extractUserId(req);
+  if (!uid) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+  const team = req.body?.team === 'B' ? 'B' : 'A';
+  const slot = Number(req.body?.slot ?? 1);
+  const result = await moveRoomSlot(String(req.params.code), uid, team, slot);
+  if (result.error || !result.room) {
+    res.status(400).json({ error: result.error ?? 'Cannot move to that slot.' });
+    return;
+  }
+  io.to(`room:${result.room.code}`).emit('room:state', { room: result.room });
+  io.to('global').emit('rooms:updated', { rooms: listOpenRooms() });
   res.json({ room: result.room });
 });
 
@@ -479,6 +511,93 @@ io.on('connection', async (socket) => {
     if (clean) socket.join(`room:${clean}`);
   });
 
+  // ==================== 12-PLAYER OPEN-WORLD LIVE SERVER CHANNELS ====================
+  socket.on(
+    'world:join',
+    async (payload?: {
+      mapKey?: string;
+      x?: number;
+      y?: number;
+      facing?: 'up' | 'down' | 'left' | 'right';
+      outfitId?: string;
+      level?: number;
+      displayName?: string;
+      starterChosen?: boolean;
+    }) => {
+      const latestUser = (await getUserById(user.id)) ?? user;
+      const save = (latestUser.save as Record<string, unknown>) ?? {};
+
+      // Leave any old world channel socket room
+      for (const rm of socket.rooms) {
+        if (rm.startsWith('world:')) socket.leave(rm);
+      }
+
+      const joined = joinWorldServer(socket.id, {
+        userId: latestUser.id,
+        displayName: String(payload?.displayName || save.displayName || latestUser.username),
+        playerCode: latestUser.playerCode,
+        outfitId: String(payload?.outfitId || save.outfitId || 'dlicom_blue'),
+        level: Number(payload?.level || save.level || 1),
+        mapKey: payload?.mapKey,
+        x: payload?.x,
+        y: payload?.y,
+        facing: payload?.facing,
+        starterChosen: payload?.starterChosen ?? Boolean(save.starterChosen),
+      });
+
+      socket.join(`world:${joined.serverId}`);
+      socket.emit('world:joined', joined);
+      io.to(`world:${joined.serverId}`).emit('world:players', {
+        serverId: joined.serverId,
+        serverName: joined.serverName,
+        count: joined.count,
+        maxPlayers: joined.maxPlayers,
+        players: joined.players,
+      });
+    }
+  );
+
+  socket.on(
+    'world:move',
+    (payload: {
+      mapKey?: string;
+      x?: number;
+      y?: number;
+      facing?: 'up' | 'down' | 'left' | 'right';
+      moving?: boolean;
+      running?: boolean;
+      outfitId?: string;
+      level?: number;
+      displayName?: string;
+    }) => {
+      const res = updateWorldPlayer(socket.id, payload ?? {});
+      if (!res) return;
+      if (res.mapChanged) {
+        io.to(`world:${res.serverId}`).emit('world:players', {
+          serverId: res.serverId,
+          count: getWorldServerPlayers(res.serverId).length,
+          maxPlayers: MAX_PLAYERS_PER_WORLD_SERVER,
+          players: getWorldServerPlayers(res.serverId),
+        });
+      } else {
+        socket.to(`world:${res.serverId}`).emit('world:player_moved', res.player);
+      }
+    }
+  );
+
+  socket.on('world:leave', () => {
+    const left = leaveWorldServer(socket.id);
+    if (left) {
+      socket.leave(`world:${left.serverId}`);
+      io.to(`world:${left.serverId}`).emit('world:players', {
+        serverId: left.serverId,
+        count: left.count,
+        maxPlayers: MAX_PLAYERS_PER_WORLD_SERVER,
+        players: left.players,
+      });
+    }
+  });
+
   socket.on(
     'chat:send',
     async (payload: { body?: string; sharedLocation?: ChatMessageRecord['sharedLocation'] }) => {
@@ -530,6 +649,15 @@ io.on('connection', async (socket) => {
   );
 
   socket.on('disconnect', () => {
+    const left = leaveWorldServer(socket.id);
+    if (left) {
+      io.to(`world:${left.serverId}`).emit('world:players', {
+        serverId: left.serverId,
+        count: left.count,
+        maxPlayers: MAX_PLAYERS_PER_WORLD_SERVER,
+        players: left.players,
+      });
+    }
     onlineSockets.delete(socket.id);
     broadcastOnlineCount();
   });
