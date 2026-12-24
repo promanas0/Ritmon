@@ -66,13 +66,17 @@ export interface VfxSheetMeta {
 
 export type TypeChart = Record<string, { strong: string[]; weak: string[] }>;
 
+export type ItemCategory = 'heal' | 'capture' | 'boost' | 'revive' | 'stone' | 'special';
+
 export interface ItemDef {
   id: string;
   name: string;
-  category: 'heal' | 'capture';
+  category: ItemCategory;
+  rarity?: 'common' | 'rare' | 'epic' | 'legendary';
   price: number;
   healAmount?: number;
   catchBonus?: number;
+  boostStat?: 'atk' | 'def' | 'spe';
   icon: string;
   color: string;
   description: string;
@@ -178,7 +182,7 @@ export interface ActiveDialogueState {
 export interface InteractableTarget {
   id: string;
   label: string;
-  kind: 'door' | 'sign' | 'landmark' | 'exit' | 'npc' | 'shop' | 'heal' | 'starter' | 'trainer' | 'quest_father' | 'quest_girl';
+  kind: 'door' | 'sign' | 'landmark' | 'exit' | 'npc' | 'shop' | 'heal' | 'starter' | 'trainer' | 'quest_father' | 'quest_girl' | 'pvp_player';
   title: string;
   body: string;
   portrait?: string;

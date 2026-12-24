@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { ItemDef, PlayerSave, RitmonSpecies } from '../../types/game';
+import type { ItemCategory, ItemDef, PlayerSave, RitmonSpecies } from '../../types/game';
 import { soundFx } from '../../game/audio/soundFx';
 
 interface ItemShopOverlayProps {
@@ -13,6 +13,16 @@ interface ItemShopOverlayProps {
   onClose: () => void;
 }
 
+const CATEGORY_TABS: { key: 'all' | ItemCategory; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'heal', label: '🧪 Heal' },
+  { key: 'capture', label: '🟣 Orbs' },
+  { key: 'boost', label: '⚡ Boost' },
+  { key: 'revive', label: '💖 Revive' },
+  { key: 'stone', label: '💎 Stones' },
+  { key: 'special', label: '✨ Special' },
+];
+
 export function ItemShopOverlay({
   save,
   items,
@@ -23,30 +33,44 @@ export function ItemShopOverlay({
   onClose,
 }: ItemShopOverlayProps) {
   const [notice, setNotice] = useState<string>(
-    mode === 'bag'
-      ? 'Use your Heal Bottles to restore Ritmon HP! Visit an Item Shop NPC in the village to buy more.'
-      : 'Welcome to the Ritmon Item Shop! Buy Heal Bottles (100 / 500 coins) & Rit Orbs.'
+    mode === 'bag' ? 'Select an item to use on your active team.' : 'Welcome to the Ritmon Item Shop!'
   );
   const [tab, setTab] = useState<'buy' | 'bag'>(mode === 'bag' ? 'bag' : 'buy');
+  const [catFilter, setCatFilter] = useState<'all' | ItemCategory>('all');
   const spMap = useMemo(() => new Map(ritmons.map((r) => [r.id, r])), [ritmons]);
 
   const activeTeam = save.activeTeamIds
     .map((id) => save.collection.find((c) => c.instanceId === id))
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
 
+  const presentCategories = useMemo(() => {
+    const s = new Set(items.map((i) => i.category));
+    return CATEGORY_TABS.filter((c) => c.key === 'all' || s.has(c.key));
+  }, [items]);
+
+  const filteredItems = useMemo(
+    () => (catFilter === 'all' ? items : items.filter((i) => i.category === catFilter)),
+    [catFilter, items]
+  );
+
   const showingShop = mode === 'shop' && tab === 'buy';
 
   return (
-    <div className="overlay-backdrop" role="dialog" aria-modal="true" aria-label={mode === 'bag' ? 'Adventurer Bag' : 'Ritmon Item Shop'}>
+    <div
+      className="overlay-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={mode === 'bag' ? 'Adventurer Bag' : 'Ritmon Item Shop'}
+    >
       <section className="overlay-card overlay-card--wide">
         <div className="overlay-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
             <img src="/sprites/icons/bag.png" alt="" width={40} height={40} className="pixel-art" />
             <div>
-              <h2 className="dialog-title">
-                {mode === 'bag' ? 'Adventurer Bag' : 'Merchant Kael · Item Shop'}
-              </h2>
-              <p className="hud-sub" style={{ margin: '0.2rem 0 0' }}>{notice}</p>
+              <h2 className="dialog-title">{mode === 'bag' ? 'Adventurer Bag' : 'Merchant Kael · Item Shop'}</h2>
+              <p className="hud-sub" style={{ margin: '0.2rem 0 0' }}>
+                {notice}
+              </p>
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
@@ -72,9 +96,23 @@ export function ItemShopOverlay({
           </div>
         )}
 
+        {/* Scalable Item Category Filter Bar (ready for 50+ future items!) */}
+        <div className="item-cat-pills">
+          {presentCategories.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              className={`item-cat-pill ${catFilter === c.key ? 'is-active' : ''}`}
+              onClick={() => setCatFilter(c.key)}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+
         {showingShop ? (
-          <div className="shop-list">
-            {items.map((item) => {
+          <div className="shop-list" style={{ maxBlockSize: '420px', overflowY: 'auto' }}>
+            {filteredItems.map((item) => {
               const owned = save.inventory[item.id] ?? 0;
               const canAfford = save.coins >= item.price;
               return (
@@ -85,9 +123,14 @@ export function ItemShopOverlay({
                   <div className="shop-info">
                     <strong>
                       {item.name} {item.healAmount ? `(+${item.healAmount} HP)` : ''}
+                      {item.rarity && (
+                        <span className="type-chip" style={{ marginInlineStart: '0.4rem' }}>
+                          {item.rarity.toUpperCase()}
+                        </span>
+                      )}
                     </strong>
                     <small>{item.description}</small>
-                    <span className="hud-sub">In Bag: {owned}</span>
+                    <span className="hud-sub">In Bag: x{owned}</span>
                   </div>
                   <button
                     type="button"
@@ -108,10 +151,10 @@ export function ItemShopOverlay({
           </div>
         ) : (
           <div className="shop-list">
-            {/* Bag Inventory Summary (View Only — No Buy button inside Bag!) */}
-            <div className="bag-items-strip">
-              {items.map((item) => (
-                <div key={item.id} className="bag-item-chip">
+            {/* Scalable Grid of Owned Items (View Only — No Buy button inside Bag!) */}
+            <div className="bag-items-strip" style={{ maxBlockSize: '190px', overflowY: 'auto' }}>
+              {filteredItems.map((item) => (
+                <div key={item.id} className="bag-item-chip" style={{ borderColor: item.color }}>
                   <img src={item.icon} alt={item.name} width={28} height={28} className="pixel-art" />
                   <div>
                     <div style={{ fontWeight: 800, fontSize: '0.8rem' }}>{item.name}</div>
@@ -176,12 +219,6 @@ export function ItemShopOverlay({
                   </div>
                 );
               })
-            )}
-
-            {mode === 'bag' && (
-              <div className="phase-note" style={{ fontSize: '0.78rem' }}>
-                🛒 Items khareedne ke liye gaon ke <strong>Item Trader / Item Shop</strong> NPC se baat karo!
-              </div>
             )}
           </div>
         )}

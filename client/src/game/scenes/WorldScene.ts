@@ -24,6 +24,8 @@ import type { LiveWorldPlayer } from '../../state/useGlobalChat';
 
 export interface WorldSceneBridge {
   myUserId: string;
+  arenaTeam?: 'A' | 'B' | null;
+  arenaSlot?: number | null;
   getSave: () => PlayerSave;
   ritmons: RitmonSpecies[];
   virtualInput: VirtualInputState;
@@ -39,8 +41,11 @@ export interface WorldSceneBridge {
     outfitId: string;
     level: number;
     displayName: string;
+    team?: 'A' | 'B' | null;
   }) => void;
   onHealPadUsed?: () => void;
+  onAutoArenaFight?: (opponent: LiveWorldPlayer) => void;
+  onChallengeOverworldPvp?: (opponent: LiveWorldPlayer) => void;
   onHudUpdate: (state: WorldHudState) => void;
   onSaveLocation: (mapKey: string, regionName: string, x: number, y: number, facing: Direction) => void;
   onOpenStarterPicker: () => void;
@@ -228,6 +233,8 @@ export class WorldScene extends Phaser.Scene {
   >();
   private lastMoveEmitAt = 0;
   private wasMovingLastEmit = false;
+  private pvpCooldownUntil = 0;
+  private nearbyPvpPlayer: LiveWorldPlayer | null = null;
 
   constructor() {
     super({ key: 'WorldScene' });
@@ -273,6 +280,8 @@ export class WorldScene extends Phaser.Scene {
     this.remoteSprites.clear();
     this.lastMoveEmitAt = 0;
     this.wasMovingLastEmit = false;
+    this.pvpCooldownUntil = 0;
+    this.nearbyPvpPlayer = null;
     this.grassStepDist = 0;
     this.nextEncounterThreshold = this.rollThreshold();
     this.lastRustleAt = 0;
@@ -303,10 +312,22 @@ export class WorldScene extends Phaser.Scene {
     this.events.off('trigger-interact', this.handleInteract, this);
     this.events.off('dismiss-dialogue', this.dismissDialogue, this);
     this.events.off('dialogue-action', this.handleDialogueAction, this);
+    this.events.off('teleport-map', this.handleTeleportMap, this);
     this.events.on('trigger-interact', this.handleInteract, this);
     this.events.on('dismiss-dialogue', this.dismissDialogue, this);
     this.events.on('dialogue-action', this.handleDialogueAction, this);
+    this.events.on('teleport-map', this.handleTeleportMap, this);
     this.ensureMapLoadedAndBuild();
+  }
+
+  private handleTeleportMap(target: { mapKey: string; x: number; y: number; facing?: Direction }): void {
+    if (this.sceneShutdown || !target?.mapKey) return;
+    this.scene.restart({
+      mapKey: target.mapKey,
+      spawnX: target.x,
+      spawnY: target.y,
+      facing: target.facing ?? 'down',
+    });
   }
 
   /** Pure JS fetch & cache for map JSON (all 9 tileset PNGs are ALREADY preloaded in BootScene!). */
@@ -821,9 +842,28 @@ export class WorldScene extends Phaser.Scene {
       });
     }
 
-    // Spawn Player
-    const safeX = Phaser.Math.Clamp(this.initData.spawnX, 24, map.widthInPixels - 24);
-    const safeY = Phaser.Math.Clamp(this.initData.spawnY, 24, map.heightInPixels - 24);
+    // Spawn Player (for Battle Arenas, place each player at their EXACT distinct Team/Slot spawn from Tiled Spawns layer!)
+    let spawnX = this.initData.spawnX;
+    let spawnY = this.initData.spawnY;
+    if (this.descriptor.key.startsWith('arena_')) {
+      const spawnsLayer = mapJson.layers.find((l) => l.type === 'objectgroup' && l.name === 'Spawns');
+      const objs = spawnsLayer?.objects ?? [];
+      if (objs.length > 0) {
+        const wantTeam = bridge.arenaTeam ?? 'A';
+        const wantSlot = Math.max(1, bridge.arenaSlot ?? 1);
+        const exactName = `Team${wantTeam}_${wantSlot}`;
+        const picked =
+          objs.find((o) => (o.name ?? '').toLowerCase() === exactName.toLowerCase()) ??
+          objs[(wantSlot - 1 + (wantTeam === 'B' ? 1 : 0)) % objs.length];
+        if (picked && typeof picked.x === 'number' && typeof picked.y === 'number') {
+          spawnX = picked.x;
+          spawnY = picked.y;
+          this.facing = wantTeam === 'B' ? 'left' : 'right';
+        }
+      }
+    }
+    const safeX = Phaser.Math.Clamp(spawnX, 24, map.widthInPixels - 24);
+    const safeY = Phaser.Math.Clamp(spawnY, 24, map.heightInPixels - 24);
     this.prevPlayerX = safeX;
     this.prevPlayerY = safeY;
     this.followTrail = [{ x: safeX, y: safeY }];
@@ -1445,6 +1485,11 @@ export class WorldScene extends Phaser.Scene {
 
     const save = bridge.getSave();
 
+    if (this.nearby.kind === 'pvp_player' && this.nearbyPvpPlayer) {
+      soundFx.playUiConfirm();
+      bridge.onChallengeOverworldPvp?.(this.nearbyPvpPlayer);
+      return;
+    }
     if (this.nearby.kind === 'exit' && this.nearby.targetMap) {
       const matched = this.portals.find((p) => p.targetMap === this.nearby?.targetMap);
       if (matched) {
@@ -1604,9 +1649,40 @@ export class WorldScene extends Phaser.Scene {
         outfitId: this.outfitId,
         level: save.level,
         displayName: save.displayName,
+        team: bridge.arenaTeam ?? null,
       });
     }
     this.syncRemotePlayers();
+
+    // 0-ARENA-PVP: Inside any Battle Arena, walking close to an opposing player AUTO-STARTS a PvP Duel!
+    if (this.descriptor.key.startsWith('arena_') && time >= this.pvpCooldownUntil && save.collection.length > 0) {
+      const remotes = bridge.getRemotePlayers?.() ?? [];
+      for (const rp of remotes) {
+        if (!rp.userId || rp.userId === bridge.myUserId || rp.mapKey !== this.descriptor.key) continue;
+        if (bridge.arenaTeam && rp.team && rp.team === bridge.arenaTeam) continue;
+        const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, rp.x, rp.y);
+        if (d <= 62) {
+          this.pvpCooldownUntil = time + 9000;
+          this.player.setVelocity(0, 0);
+          soundFx.playAmbush(true);
+          this.cameras.main.flash(220, 255, 255, 255, false);
+          const duelTxt = this.add
+            .text(this.player.x, this.player.y - 38, `⚔ AUTO DUEL vs ${rp.displayName}!`, {
+              fontFamily: 'Segoe UI, sans-serif',
+              fontSize: '12px',
+              fontStyle: 'bold',
+              color: '#fda4af',
+              backgroundColor: '#4c0519',
+              padding: { x: 6, y: 3 },
+            })
+            .setOrigin(0.5)
+            .setDepth(26);
+          this.time.delayedCall(900, () => duelTxt.destroy());
+          bridge.onAutoArenaFight?.(rp);
+          return;
+        }
+      }
+    }
 
     // 0-HEAL. ARENA SIDE HEAL PLATFORMS (step on any green Heal Pad to restore entire Ritmon team to 100% HP!)
     if (this.healPads.length > 0 && time >= this.healPadCooldownUntil) {
@@ -1772,8 +1848,8 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
-    // 3. Proximity Interactables
-    let closest: WorldInteractable | null = null;
+    // 3. Proximity Interactables + Main-Map Online Player PvP Option!
+    let closest: InteractableTarget | null = null;
     let bestDist = Infinity;
     for (const item of this.interactables) {
       const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, item.x, item.y);
@@ -1783,11 +1859,34 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
+    this.nearbyPvpPlayer = null;
+    if (!this.descriptor.key.startsWith('arena_') && !this.descriptor.isInterior) {
+      const remotes = bridge.getRemotePlayers?.() ?? [];
+      for (const rp of remotes) {
+        if (!rp.userId || rp.userId === bridge.myUserId || rp.mapKey !== this.descriptor.key) continue;
+        const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, rp.x, rp.y);
+        if (d <= 76 && d < bestDist) {
+          bestDist = d;
+          this.nearbyPvpPlayer = rp;
+          closest = {
+            id: `pvp_${rp.userId}`,
+            label: `⚔ PvP Challenge: ${rp.displayName}`,
+            kind: 'pvp_player',
+            title: rp.displayName,
+            body: '',
+          };
+        }
+      }
+    }
+
     const prevId = this.nearby?.id ?? null;
     this.nearby = closest;
     if (this.highlightRing) {
-      if (closest) {
-        this.highlightRing.setPosition(closest.x, closest.y);
+      if (closest && this.nearbyPvpPlayer) {
+        this.highlightRing.setPosition(this.nearbyPvpPlayer.x, this.nearbyPvpPlayer.y);
+        this.highlightRing.setVisible(true);
+      } else if (closest && 'x' in closest && 'y' in closest) {
+        this.highlightRing.setPosition((closest as WorldInteractable).x, (closest as WorldInteractable).y);
         this.highlightRing.setVisible(true);
       } else {
         this.highlightRing.setVisible(false);
@@ -1866,8 +1965,11 @@ export class WorldScene extends Phaser.Scene {
       const ny = Phaser.Math.Linear(entry.sprite.y, p.y, 0.24);
       entry.sprite.setPosition(nx, ny);
       entry.shadow.setPosition(nx, ny + 13);
+      const teamPrefix = p.team ? `[${p.team}] ` : '';
+      const tagColor = p.team === 'A' ? '#38bdf8' : p.team === 'B' ? '#fb7185' : '#7dd3fc';
       entry.label.setPosition(nx, ny - 24);
-      entry.label.setText(`${p.displayName} Lv.${p.level}`);
+      entry.label.setColor(tagColor);
+      entry.label.setText(`${teamPrefix}${p.displayName} Lv.${p.level}`);
 
       const animKey = `${safeOutfit}_${p.moving ? (p.running ? 'run' : 'walk') : 'idle'}_${p.facing || 'down'}`;
       if (this.anims.exists(animKey)) {

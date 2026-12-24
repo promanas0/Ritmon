@@ -6,12 +6,14 @@ interface WorldHUDProps {
   outfit: CharacterOutfit;
   hudState: WorldHudState;
   worldServerInfo?: { serverName: string; count: number; maxPlayers: number } | null;
+  inArenaRoom?: boolean;
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
   onInteract: () => void;
   onDismissDialogue: () => void;
   onDialogueAction: (actionId: string) => void;
   onOpenBag: () => void;
   onOpenChat: () => void;
+  onOpenInvite: () => void;
   unreadChatCount: number;
   onReturnToLobby: () => void;
 }
@@ -21,12 +23,14 @@ export function WorldHUD({
   outfit,
   hudState,
   worldServerInfo,
+  inArenaRoom,
   virtualInputRef,
   onInteract,
   onDismissDialogue,
   onDialogueAction,
   onOpenBag,
   onOpenChat,
+  onOpenInvite,
   unreadChatCount,
   onReturnToLobby,
 }: WorldHUDProps) {
@@ -107,6 +111,9 @@ export function WorldHUD({
               </div>
             </div>
           )}
+          <button type="button" className="rpg-btn" onClick={onOpenInvite}>
+            <span>📨 Invite</span>
+          </button>
           <button type="button" className="rpg-btn chat-hud-btn" onClick={onOpenChat}>
             <span>💬 Chat</span>
             {unreadChatCount > 0 && <span className="chat-unread-badge">{unreadChatCount}</span>}
@@ -116,7 +123,7 @@ export function WorldHUD({
             <span>Bag</span>
           </button>
           <button type="button" className="rpg-btn rpg-btn--gold" onClick={onReturnToLobby}>
-            Lobby
+            {inArenaRoom ? '← Room' : 'Lobby'}
           </button>
         </div>
       </div>
@@ -194,11 +201,8 @@ export function WorldHUD({
             <div className="emu-dpad-center" />
           </div>
 
-          {save.hud.showControlsHint && !save.hud.compactMode && (
-            <div className="hud-box emu-hint-pill">
-              WASD / D-Pad: Move · Shift / ○: Sprint · E / ✕: Interact · △: Bag
-            </div>
-          )}
+          {/* Clean professional bottom bar — control-hint text pill removed! */}
+          <div />
 
           {/* Bottom-Right: PS5 / Emulator 4-Button Face Diamond */}
           <div className="emu-diamond" aria-label="PlayStation style action buttons">

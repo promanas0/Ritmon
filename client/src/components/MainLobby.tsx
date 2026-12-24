@@ -75,7 +75,7 @@ export function MainLobby({
               <span>{save.coins}</span>
             </div>
             <button type="button" className="stumble-icon-btn chat-hud-btn" onClick={onOpenChat}>
-              💬 Global Chat
+              💬 Chat
               {unreadChatCount > 0 && <span className="chat-unread-badge">{unreadChatCount}</span>}
             </button>
             <button type="button" className="stumble-icon-btn" onClick={() => onNavigate('settings')}>
@@ -175,13 +175,7 @@ export function MainLobby({
         </div>
 
         {/* Bottom Floating Footer with Massive Stumble PLAY Button */}
-        <footer className="stumble-bottom">
-          <div className="stumble-status-tag">
-            <strong>{save.displayName}</strong> ·{' '}
-            <span style={{ color: currentOutfit.accentHex }}>{currentOutfit.name}</span>
-            {!save.starterChosen && ' · Press PLAY to pick your first Ritmon in the Lab!'}
-          </div>
-
+        <footer className="stumble-bottom" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="stumble-play-btn" onClick={onPlay}>
             PLAY ▶
           </button>

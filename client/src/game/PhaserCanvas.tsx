@@ -15,6 +15,8 @@ import { WorldScene, type WorldSceneBridge } from './scenes/WorldScene';
 
 interface PhaserCanvasProps {
   myUserId: string;
+  arenaTeam?: 'A' | 'B' | null;
+  arenaSlot?: number | null;
   save: PlayerSave;
   ritmons: RitmonSpecies[];
   overlayActive: boolean;
@@ -30,8 +32,11 @@ interface PhaserCanvasProps {
     outfitId: string;
     level: number;
     displayName: string;
+    team?: 'A' | 'B' | null;
   }) => void;
   onHealPadUsed: () => void;
+  onAutoArenaFight: (opponent: LiveWorldPlayer) => void;
+  onChallengeOverworldPvp: (opponent: LiveWorldPlayer) => void;
   onHudUpdate: (state: WorldHudState) => void;
   onSaveLocation: (mapKey: string, regionName: string, x: number, y: number, facing: Direction) => void;
   onOpenStarterPicker: () => void;
@@ -43,11 +48,14 @@ interface PhaserCanvasProps {
     interact: () => void;
     dismissDialogue: () => void;
     dialogueAction: (actionId: string) => void;
+    teleportToMap: (mapKey: string, x: number, y: number, facing?: Direction) => void;
   }) => void;
 }
 
 export function PhaserCanvas({
   myUserId,
+  arenaTeam,
+  arenaSlot,
   save,
   ritmons,
   overlayActive,
@@ -55,6 +63,8 @@ export function PhaserCanvas({
   remotePlayersRef,
   onWorldMove,
   onHealPadUsed,
+  onAutoArenaFight,
+  onChallengeOverworldPvp,
   onHudUpdate,
   onSaveLocation,
   onOpenStarterPicker,
@@ -78,6 +88,8 @@ export function PhaserCanvas({
 
     const bridge: WorldSceneBridge = {
       myUserId,
+      arenaTeam,
+      arenaSlot,
       getSave: () => saveRef.current,
       ritmons: ritmonsRef.current,
       virtualInput: virtualInputRef.current,
@@ -85,6 +97,8 @@ export function PhaserCanvas({
       getRemotePlayers: () => remotePlayersRef.current,
       onWorldMove,
       onHealPadUsed,
+      onAutoArenaFight,
+      onChallengeOverworldPvp,
       onHudUpdate,
       onSaveLocation,
       onOpenStarterPicker,
@@ -133,13 +147,21 @@ export function PhaserCanvas({
         const scene = game.scene.getScene('WorldScene');
         if (scene?.scene.isActive()) scene.events.emit('dialogue-action', actionId);
       },
+      teleportToMap: (mapKey: string, x: number, y: number, facing?: Direction) => {
+        const scene = game.scene.getScene('WorldScene');
+        if (scene?.scene.isActive()) scene.events.emit('teleport-map', { mapKey, x, y, facing });
+      },
     });
 
     return () => {
       game.destroy(true);
     };
   }, [
+    arenaSlot,
+    arenaTeam,
     myUserId,
+    onAutoArenaFight,
+    onChallengeOverworldPvp,
     onGameReady,
     onHealPadUsed,
     onHudUpdate,

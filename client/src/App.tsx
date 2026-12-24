@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AppScreen, BattleRequest, BattleResult, VirtualInputState, WorldHudState } from './types/game';
+import type { AppScreen, BattleRequest, BattleResult, Direction, VirtualInputState, WorldHudState } from './types/game';
 import { useGameStore } from './state/useGameStore';
 import { AuthScreen } from './components/AuthScreen';
 import { MainLobby } from './components/MainLobby';
 import { CharactersPage } from './components/pages/CharactersPage';
 import { RitmonsPage } from './components/pages/RitmonsPage';
 import { BattleRoomsPage, FriendsPage, SettingsPage } from './components/pages/LobbySubPages';
+import type { ArenaLaunchPayload } from './components/pages/BattleRoomsPage';
 import { PhaserCanvas } from './game/PhaserCanvas';
 import { markTrainerDefeatedSync } from './game/scenes/WorldScene';
 import { WorldHUD } from './components/WorldHUD';
@@ -15,7 +16,15 @@ import { HealCenterOverlay } from './components/world/HealCenterOverlay';
 import { BattleOverlay } from './components/world/BattleOverlay';
 import { MoveLearnOverlay } from './components/world/MoveLearnOverlay';
 import { GlobalChatPanel } from './components/world/GlobalChatPanel';
-import { useGlobalChat } from './state/useGlobalChat';
+import { NotificationsOverlay } from './components/world/NotificationsOverlay';
+import { InvitePlayersModal } from './components/world/InvitePlayersModal';
+import {
+  useGlobalChat,
+  type IncomingPvpStart,
+  type LiveNotification,
+  type LiveWorldPlayer,
+} from './state/useGlobalChat';
+import { apiUrl } from './config/api';
 
 const INITIAL_HUD: WorldHudState = {
   mapKey: 'pehla_lab',
@@ -30,18 +39,23 @@ const INITIAL_HUD: WorldHudState = {
 };
 
 export function App() {
-  // Removed startup loading screen — opens directly to Auth or Lobby!
   const [screen, setScreen] = useState<AppScreen>('auth');
   const [hudState, setHudState] = useState<WorldHudState>(INITIAL_HUD);
   const [activeArenaOverride, setActiveArenaOverride] = useState<{
+    roomCode: string;
     mapKey: 'arena_1v1' | 'arena_2v2' | 'arena_4v4' | 'arena_20p';
+    team: 'A' | 'B';
+    slot: number;
     x: number;
     y: number;
-    facing: 'up' | 'down' | 'left' | 'right';
+    facing: Direction;
   } | null>(null);
+  const [returnRoomCode, setReturnRoomCode] = useState<string | null>(null);
   const [starterOpen, setStarterOpen] = useState(false);
   const [shopMode, setShopMode] = useState<'shop' | 'bag' | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
+  const [chatDefaultTab, setChatDefaultTab] = useState<'global' | 'server' | 'dm'>('global');
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [healNurseTitle, setHealNurseTitle] = useState<string | null>(null);
   const [activeBattle, setActiveBattle] = useState<BattleRequest | null>(null);
 
@@ -50,10 +64,12 @@ export function App() {
     interact: () => void;
     dismissDialogue: () => void;
     dialogueAction: (actionId: string) => void;
+    teleportToMap: (mapKey: string, x: number, y: number, facing?: Direction) => void;
   }>({
     interact: () => {},
     dismissDialogue: () => {},
     dialogueAction: () => {},
+    teleportToMap: () => {},
   });
 
   const {
@@ -88,7 +104,30 @@ export function App() {
     saveWorldLocation,
   } = useGameStore();
 
-  const chat = useGlobalChat(token, chatOpen);
+  const myActiveBattleEnemies = useCallback(() => {
+    const team = save.activeTeamIds
+      .map((id) => save.collection.find((c) => c.instanceId === id))
+      .filter((x): x is NonNullable<typeof x> => Boolean(x))
+      .map((c) => ({ speciesId: c.speciesId, level: c.level }));
+    return team.length ? team : [{ speciesId: 'lilbloom', level: Math.max(5, save.level) }];
+  }, [save.activeTeamIds, save.collection, save.level]);
+
+  const handleIncomingPvpStart = useCallback((pvp: IncomingPvpStart) => {
+    setActiveBattle({
+      kind: 'trainer',
+      mapKey: pvp.mapKey,
+      opponentName: pvp.opponentName,
+      opponentTitle: pvp.mode === 'arena' ? 'ARENA PVP DUEL' : 'LIVE PVP DUEL',
+      introLine: `⚔ Live PvP Duel against ${pvp.opponentName} has begun!`,
+      enemies: pvp.enemies.length ? pvp.enemies : [{ speciesId: 'firebud', level: 5 }],
+      rewardCoins: 180,
+      rewardPlayerXp: 90,
+      canRun: pvp.mode !== 'arena',
+      canCapture: false,
+    });
+  }, []);
+
+  const chat = useGlobalChat(token, chatOpen, handleIncomingPvpStart);
 
   const leadPartner = useMemo(() => {
     const firstId = save.activeTeamIds[0];
@@ -96,7 +135,6 @@ export function App() {
     return owned ? ritmons.find((r) => r.id === owned.speciesId) : undefined;
   }, [save.activeTeamIds, save.collection, ritmons]);
 
-  // Auto-enter Lobby immediately once existing session token is verified (no loading screen!)
   useEffect(() => {
     if (authChecked && user && screen === 'auth') {
       setScreen('lobby');
@@ -109,9 +147,11 @@ export function App() {
     chat.leaveWorld();
     logout();
     setActiveArenaOverride(null);
+    setReturnRoomCode(null);
     setStarterOpen(false);
     setShopMode(null);
     setChatOpen(false);
+    setInviteOpen(false);
     setHealNurseTitle(null);
     setActiveBattle(null);
     setScreen('auth');
@@ -123,7 +163,6 @@ export function App() {
   );
 
   const handlePlay = useCallback(() => {
-    // Main PLAY button ALWAYS enters the Main Open-World Map (NEVER a temporary Battle Arena!)
     setActiveArenaOverride(null);
     const baseMap = save.currentMap.startsWith('arena_')
       ? save.starterChosen
@@ -156,6 +195,7 @@ export function App() {
         level: save.level,
         displayName: save.displayName,
         starterChosen: save.starterChosen,
+        activeTeam: myActiveBattleEnemies(),
       },
       (info) => {
         if (inVillage1 && save.starterChosen && info.assignedSpawn) {
@@ -173,22 +213,43 @@ export function App() {
     window.setTimeout(() => {
       setScreen((prev) => (prev === 'lobby' ? 'world' : prev));
     }, 450);
-  }, [VILLAGE1_MAPS, chat, save, saveWorldLocation]);
+  }, [VILLAGE1_MAPS, chat, myActiveBattleEnemies, save, saveWorldLocation]);
 
-  const handleReturnToLobby = useCallback(() => {
+  // Return cleanly to Room Page if leaving an Arena match; otherwise return to Lobby!
+  const handleExitWorld = useCallback(async () => {
     chat.leaveWorld();
-    setActiveArenaOverride(null);
     virtualInputRef.current = { dx: 0, dy: 0, running: false };
     setStarterOpen(false);
     setShopMode(null);
     setChatOpen(false);
+    setInviteOpen(false);
     setHealNurseTitle(null);
     setActiveBattle(null);
+
+    if (activeArenaOverride) {
+      const code = activeArenaOverride.roomCode;
+      setActiveArenaOverride(null);
+      if (token) {
+        await fetch(apiUrl(`/api/rooms/${encodeURIComponent(code)}/reset`), {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        }).catch(() => {});
+      }
+      setReturnRoomCode(code);
+      setScreen('battle_rooms');
+      return;
+    }
+
     setScreen('lobby');
-  }, [chat]);
+  }, [activeArenaOverride, chat, token]);
 
   const handleGameReady = useCallback(
-    (api: { interact: () => void; dismissDialogue: () => void; dialogueAction: (actionId: string) => void }) => {
+    (api: {
+      interact: () => void;
+      dismissDialogue: () => void;
+      dialogueAction: (actionId: string) => void;
+      teleportToMap: (mapKey: string, x: number, y: number, facing?: Direction) => void;
+    }) => {
       gameApiRef.current = api;
     },
     []
@@ -207,43 +268,144 @@ export function App() {
       }
       applyBattleResult(result);
       setActiveBattle(null);
+
+      // After finishing a 1v1 Battle Arena duel, return cleanly back to the Room Page!
+      if (activeArenaOverride && activeArenaOverride.mapKey === 'arena_1v1') {
+        void handleExitWorld();
+      }
     },
-    [applyBattleResult]
+    [activeArenaOverride, applyBattleResult, handleExitWorld]
   );
 
   const handleEnterArena = useCallback(
-    (arenaMapKey: 'arena_1v1' | 'arena_2v2' | 'arena_4v4' | 'arena_20p') => {
-      const spawns: Record<typeof arenaMapKey, { x: number; y: number; name: string }> = {
-        arena_1v1: { x: 10 * 32 + 16, y: 12 * 32 + 16, name: '1v1 Duel Stadium' },
-        arena_2v2: { x: 7 * 32 + 16, y: 17 * 32 + 16, name: '2v2 River Colosseum' },
-        arena_4v4: { x: 6 * 32 + 16, y: 23 * 32 + 16, name: '4v4 Grand Colosseum' },
-        arena_20p: { x: 48 * 32 + 16, y: 36 * 32 + 16, name: '20P Grand Emperor Colosseum' },
+    (payload: ArenaLaunchPayload) => {
+      const fallbackSpawns: Record<ArenaLaunchPayload['arenaMapKey'], { x: number; y: number }> = {
+        arena_1v1: { x: 336, y: 432 },
+        arena_2v2: { x: 336, y: 496 },
+        arena_4v4: { x: 240, y: 592 },
+        arena_20p: { x: 208, y: 720 },
       };
-      const sp = spawns[arenaMapKey];
-      // Do NOT overwrite saved main-world map! Use temporary arena override so main PLAY always returns to open world!
-      setActiveArenaOverride({ mapKey: arenaMapKey, x: sp.x, y: sp.y, facing: 'right' });
-      chat.joinWorld({
-        mapKey: arenaMapKey,
+      const sp = fallbackSpawns[payload.arenaMapKey];
+      setActiveArenaOverride({
+        roomCode: payload.roomCode,
+        mapKey: payload.arenaMapKey,
+        team: payload.team,
+        slot: payload.slot,
         x: sp.x,
         y: sp.y,
-        facing: 'right',
+        facing: payload.team === 'B' ? 'left' : 'right',
+      });
+      chat.joinWorld({
+        arenaRoomCode: payload.roomCode,
+        mapKey: payload.arenaMapKey,
+        x: sp.x,
+        y: sp.y,
+        facing: payload.team === 'B' ? 'left' : 'right',
         outfitId: save.outfitId,
         level: save.level,
         displayName: save.displayName,
         starterChosen: save.starterChosen,
+        team: payload.team,
+        activeTeam: myActiveBattleEnemies(),
       });
       setScreen('world');
     },
-    [chat, save.displayName, save.level, save.outfitId, save.starterChosen]
+    [chat, myActiveBattleEnemies, save.displayName, save.level, save.outfitId, save.starterChosen]
   );
 
   const handleSaveWorldLocationSafe = useCallback(
-    (mapKey: string, regionName: string, x: number, y: number, facing: 'up' | 'down' | 'left' | 'right') => {
-      // Never persist temporary Battle Arena coordinates into the player's main open-world save!
+    (mapKey: string, regionName: string, x: number, y: number, facing: Direction) => {
       if (mapKey.startsWith('arena_')) return;
       saveWorldLocation(mapKey, regionName, x, y, facing);
     },
     [saveWorldLocation]
+  );
+
+  // Arena Proximity Auto-Fight & Main-Map Interactive PvP
+  const handleAutoArenaFight = useCallback(
+    (opponent: LiveWorldPlayer) => {
+      chat.sendPvpChallenge({
+        targetUserId: opponent.userId,
+        mode: 'arena',
+        mapKey: activeArenaOverride?.mapKey || hudState.mapKey,
+        enemies: myActiveBattleEnemies(),
+      });
+    },
+    [activeArenaOverride?.mapKey, chat, hudState.mapKey, myActiveBattleEnemies]
+  );
+
+  const handleChallengeOverworldPvp = useCallback(
+    (opponent: LiveWorldPlayer) => {
+      chat.sendPvpChallenge({
+        targetUserId: opponent.userId,
+        mode: 'overworld',
+        mapKey: hudState.mapKey,
+        enemies: myActiveBattleEnemies(),
+      });
+      chat.pushNotification({
+        id: `sent_pvp_${Date.now()}`,
+        kind: 'info',
+        text: `⚔ PvP Challenge sent to ${opponent.displayName}! Waiting for them to accept...`,
+      });
+    },
+    [chat, hudState.mapKey, myActiveBattleEnemies]
+  );
+
+  // Notification Actions (Accept/Decline Friend Request, Join Map Invite, Accept/Decline PvP)
+  const handleRespondFriend = useCallback(
+    async (requestId: string, notifId: string, accept: boolean) => {
+      chat.dismissNotification(notifId);
+      if (!token) return;
+      await fetch(apiUrl('/api/friends/respond'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ requestId, action: accept ? 'accept' : 'decline' }),
+      }).catch(() => {});
+    },
+    [chat, token]
+  );
+
+  const handleJoinMapInvite = useCallback(
+    (inv: Extract<LiveNotification, { kind: 'map_invite' }>) => {
+      chat.dismissNotification(inv.id);
+      setActiveArenaOverride(null);
+      const spawnX = Math.max(64, inv.x + 36);
+      const spawnY = Math.max(64, inv.y);
+      saveWorldLocation(inv.mapKey, inv.areaName, spawnX, spawnY, 'down');
+      chat.joinWorld({
+        preferredServerId: inv.serverId,
+        mapKey: inv.mapKey,
+        x: spawnX,
+        y: spawnY,
+        facing: 'down',
+        outfitId: save.outfitId,
+        level: save.level,
+        displayName: save.displayName,
+        starterChosen: save.starterChosen,
+        activeTeam: myActiveBattleEnemies(),
+      });
+      if (screen === 'world') {
+        gameApiRef.current.teleportToMap(inv.mapKey, spawnX, spawnY, 'down');
+      } else {
+        setScreen('world');
+      }
+    },
+    [chat, myActiveBattleEnemies, save.displayName, save.level, save.outfitId, save.starterChosen, saveWorldLocation, screen]
+  );
+
+  const handleRespondPvp = useCallback(
+    (n: Extract<LiveNotification, { kind: 'pvp_challenge' }>, accept: boolean) => {
+      chat.dismissNotification(n.id);
+      chat.respondPvpChallenge({
+        challengerId: n.fromUserId,
+        challengerName: n.fromName,
+        challengerEnemies: n.enemies,
+        myEnemies: myActiveBattleEnemies(),
+        mapKey: n.mapKey,
+        accept,
+      });
+    },
+    [chat, myActiveBattleEnemies]
   );
 
   const activeMoveLearn = pendingMoveLearns[0] ?? null;
@@ -252,105 +414,169 @@ export function App() {
     : undefined;
   const activeMoveLearnSp = activeMoveLearn ? ritmons.find((r) => r.id === activeMoveLearn.speciesId) : undefined;
 
-  const overlayActive = Boolean(starterOpen || shopMode || chatOpen || healNurseTitle || activeBattle || activeMoveLearn);
+  const overlayActive = Boolean(
+    starterOpen || shopMode || chatOpen || inviteOpen || healNurseTitle || activeBattle || activeMoveLearn
+  );
 
   if (!user || screen === 'auth') {
     return <AuthScreen onSubmit={authSubmit} onSuccess={handleAuthSuccess} />;
   }
 
+  const globalNotifications = (
+    <NotificationsOverlay
+      notifications={chat.notifications}
+      onAcceptFriend={(reqId, nid) => void handleRespondFriend(reqId, nid, true)}
+      onDeclineFriend={(reqId, nid) => void handleRespondFriend(reqId, nid, false)}
+      onJoinInvite={handleJoinMapInvite}
+      onRespondPvp={handleRespondPvp}
+      onDismiss={chat.dismissNotification}
+    />
+  );
+
+  const chatModal = chatOpen ? (
+    <GlobalChatPanel
+      token={token}
+      myUserId={user.id}
+      myPlayerCode={save.playerCode}
+      messages={chat.messages}
+      serverMessages={chat.serverMessages}
+      dmMessages={chat.dmMessages}
+      worldServerInfo={chat.worldServerInfo}
+      onlineCount={chat.onlineCount}
+      connected={chat.connected}
+      errorMsg={chat.errorMsg}
+      defaultTab={chatDefaultTab}
+      currentLocation={
+        screen === 'world'
+          ? {
+              mapKey: hudState.mapKey,
+              areaName: hudState.areaName,
+              tileX: hudState.tileX,
+              tileY: hudState.tileY,
+            }
+          : null
+      }
+      onSendGlobal={chat.sendMessage}
+      onSendServer={chat.sendServerMessage}
+      onLoadDm={chat.loadDirectThread}
+      onSendDm={chat.sendDirectMessage}
+      onClose={() => setChatOpen(false)}
+    />
+  ) : null;
+
   if (screen === 'characters') {
     return (
-      <CharactersPage
-        save={save}
-        outfits={outfits}
-        currentOutfit={currentOutfit}
-        partnerRitmon={leadPartner}
-        onSelectOutfit={setOutfit}
-        onChangeName={setDisplayName}
-        onBack={() => setScreen('lobby')}
-      />
+      <>
+        {globalNotifications}
+        <CharactersPage
+          save={save}
+          outfits={outfits}
+          currentOutfit={currentOutfit}
+          partnerRitmon={leadPartner}
+          onSelectOutfit={setOutfit}
+          onChangeName={setDisplayName}
+          onBack={() => setScreen('lobby')}
+        />
+      </>
     );
   }
 
   if (screen === 'ritmons') {
     return (
-      <RitmonsPage
-        save={save}
-        ritmons={ritmons}
-        moves={moves}
-        onToggleTeam={toggleActiveTeam}
-        onBack={() => setScreen('lobby')}
-      />
+      <>
+        {globalNotifications}
+        <RitmonsPage
+          save={save}
+          ritmons={ritmons}
+          moves={moves}
+          onToggleTeam={toggleActiveTeam}
+          onBack={() => setScreen('lobby')}
+        />
+      </>
     );
   }
 
   if (screen === 'battle_rooms') {
     return (
-      <BattleRoomsPage
-        user={user}
-        token={token}
-        save={save}
-        onEnterArena={handleEnterArena}
-        onBack={() => setScreen('lobby')}
-      />
+      <>
+        {globalNotifications}
+        <BattleRoomsPage
+          user={user}
+          token={token}
+          save={save}
+          initialRoomCode={returnRoomCode}
+          onClearInitialRoom={() => setReturnRoomCode(null)}
+          onEnterArena={handleEnterArena}
+          onBack={() => setScreen('lobby')}
+        />
+      </>
     );
   }
 
   if (screen === 'friends') {
-    return <FriendsPage user={user} token={token} onBack={() => setScreen('lobby')} />;
+    return (
+      <>
+        {globalNotifications}
+        <FriendsPage
+          user={user}
+          token={token}
+          onOpenDmChat={() => {
+            setChatDefaultTab('dm');
+            setChatOpen(true);
+          }}
+          onBack={() => setScreen('lobby')}
+        />
+        {chatModal}
+      </>
+    );
   }
 
   if (screen === 'settings') {
     return (
-      <SettingsPage
-        user={user}
-        save={save}
-        onUpdateHud={updateHud}
-        onResetHud={resetHud}
-        onLogout={handleLogout}
-        onBack={() => setScreen('lobby')}
-      />
+      <>
+        {globalNotifications}
+        <SettingsPage
+          user={user}
+          save={save}
+          onUpdateHud={updateHud}
+          onResetHud={resetHud}
+          onLogout={handleLogout}
+          onBack={() => setScreen('lobby')}
+        />
+      </>
     );
   }
 
   if (screen === 'lobby') {
     return (
       <>
+        {globalNotifications}
         <MainLobby
           user={user}
           save={save}
           currentOutfit={currentOutfit}
           ritmons={ritmons}
           onNavigate={setScreen}
-          onOpenChat={() => setChatOpen(true)}
+          onOpenChat={() => {
+            setChatDefaultTab('dm');
+            setChatOpen(true);
+          }}
           unreadChatCount={chat.unreadCount}
           onLogout={handleLogout}
           onPlay={handlePlay}
         />
-        {chatOpen && (
-          <GlobalChatPanel
-            token={token}
-            myUserId={user.id}
-            myPlayerCode={save.playerCode}
-            messages={chat.messages}
-            dmMessages={chat.dmMessages}
-            onlineCount={chat.onlineCount}
-            connected={chat.connected}
-            errorMsg={chat.errorMsg}
-            onSendGlobal={chat.sendMessage}
-            onLoadDm={chat.loadDirectThread}
-            onSendDm={chat.sendDirectMessage}
-            onClose={() => setChatOpen(false)}
-          />
-        )}
+        {chatModal}
       </>
     );
   }
 
   return (
     <main className="world-container">
+      {globalNotifications}
       <PhaserCanvas
         myUserId={user.id}
+        arenaTeam={activeArenaOverride?.team ?? null}
+        arenaSlot={activeArenaOverride?.slot ?? null}
         save={
           activeArenaOverride
             ? {
@@ -368,6 +594,8 @@ export function App() {
         remotePlayersRef={chat.remotePlayersRef}
         onWorldMove={chat.emitWorldMove}
         onHealPadUsed={healAllRitmons}
+        onAutoArenaFight={handleAutoArenaFight}
+        onChallengeOverworldPvp={handleChallengeOverworldPvp}
         onHudUpdate={setHudState}
         onSaveLocation={handleSaveWorldLocationSafe}
         onOpenStarterPicker={handleOpenStarterPicker}
@@ -384,14 +612,19 @@ export function App() {
           outfit={currentOutfit}
           hudState={hudState}
           worldServerInfo={chat.worldServerInfo}
+          inArenaRoom={Boolean(activeArenaOverride)}
           virtualInputRef={virtualInputRef}
           onInteract={() => gameApiRef.current.interact()}
           onDismissDialogue={() => gameApiRef.current.dismissDialogue()}
           onDialogueAction={(actionId) => gameApiRef.current.dialogueAction(actionId)}
           onOpenBag={handleOpenBag}
-          onOpenChat={() => setChatOpen(true)}
+          onOpenChat={() => {
+            setChatDefaultTab('global');
+            setChatOpen(true);
+          }}
+          onOpenInvite={() => setInviteOpen(true)}
           unreadChatCount={chat.unreadCount}
-          onReturnToLobby={handleReturnToLobby}
+          onReturnToLobby={() => void handleExitWorld()}
         />
       )}
 
@@ -418,28 +651,29 @@ export function App() {
         />
       )}
 
-      {chatOpen && (
-        <GlobalChatPanel
+      {inviteOpen && (
+        <InvitePlayersModal
           token={token}
-          myUserId={user.id}
-          myPlayerCode={save.playerCode}
-          messages={chat.messages}
-          dmMessages={chat.dmMessages}
-          onlineCount={chat.onlineCount}
-          connected={chat.connected}
-          errorMsg={chat.errorMsg}
-          currentLocation={{
-            mapKey: hudState.mapKey,
-            areaName: hudState.areaName,
-            tileX: hudState.tileX,
-            tileY: hudState.tileY,
+          areaName={hudState.areaName}
+          onInvite={(targetUserId, displayName) => {
+            chat.sendWorldInvite({
+              targetUserId,
+              mapKey: hudState.mapKey,
+              areaName: hudState.areaName,
+              x: hudState.tileX * 32 + 16,
+              y: hudState.tileY * 32 + 16,
+            });
+            chat.pushNotification({
+              id: `inv_sent_${Date.now()}`,
+              kind: 'info',
+              text: `📨 Invited ${displayName} to ${hudState.areaName}!`,
+            });
           }}
-          onSendGlobal={chat.sendMessage}
-          onLoadDm={chat.loadDirectThread}
-          onSendDm={chat.sendDirectMessage}
-          onClose={() => setChatOpen(false)}
+          onClose={() => setInviteOpen(false)}
         />
       )}
+
+      {chatModal}
 
       {healNurseTitle && (
         <HealCenterOverlay

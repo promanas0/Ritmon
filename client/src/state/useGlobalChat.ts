@@ -5,7 +5,7 @@ import type { Direction } from '../types/game';
 
 export interface GlobalChatMessage {
   id: string;
-  channel: 'global' | 'private';
+  channel: 'global' | 'private' | 'server';
   senderId: string;
   senderName: string;
   senderCode: string;
@@ -33,6 +33,8 @@ export interface LiveWorldPlayer {
   outfitId: string;
   level: number;
   slotIndex: number;
+  team?: 'A' | 'B' | null;
+  activeTeam?: { speciesId: string; level: number }[];
   mapKey: string;
   x: number;
   y: number;
@@ -50,8 +52,63 @@ export interface WorldServerInfo {
   assignedSpawn?: VillageSpawnPoint;
 }
 
-export function useGlobalChat(token: string | null, isOpen: boolean) {
+export type LiveNotification =
+  | {
+      id: string;
+      kind: 'friend_request';
+      requestId: string;
+      fromUserId: string;
+      fromName: string;
+      fromCode: string;
+      level: number;
+    }
+  | {
+      id: string;
+      kind: 'map_invite';
+      inviteId: string;
+      fromUserId: string;
+      fromName: string;
+      fromCode: string;
+      serverId: string;
+      serverName: string;
+      mapKey: string;
+      areaName: string;
+      x: number;
+      y: number;
+    }
+  | {
+      id: string;
+      kind: 'pvp_challenge';
+      challengeId: string;
+      fromUserId: string;
+      fromName: string;
+      fromCode: string;
+      level: number;
+      mapKey: string;
+      enemies: { speciesId: string; level: number }[];
+    }
+  | {
+      id: string;
+      kind: 'info';
+      text: string;
+    };
+
+export interface IncomingPvpStart {
+  duelId: string;
+  mode: 'arena' | 'overworld';
+  mapKey: string;
+  opponentUserId: string;
+  opponentName: string;
+  enemies: { speciesId: string; level: number }[];
+}
+
+export function useGlobalChat(
+  token: string | null,
+  isOpen: boolean,
+  onPvpStart?: (payload: IncomingPvpStart) => void
+) {
   const [messages, setMessages] = useState<GlobalChatMessage[]>([]);
+  const [serverMessages, setServerMessages] = useState<GlobalChatMessage[]>([]);
   const [dmMessages, setDmMessages] = useState<Record<string, GlobalChatMessage[]>>({});
   const [onlineCount, setOnlineCount] = useState(1);
   const [connected, setConnected] = useState(false);
@@ -59,12 +116,28 @@ export function useGlobalChat(token: string | null, isOpen: boolean) {
   const [unreadDmCount, setUnreadDmCount] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [worldServerInfo, setWorldServerInfo] = useState<WorldServerInfo | null>(null);
+  const [notifications, setNotifications] = useState<LiveNotification[]>([]);
 
   const socketRef = useRef<Socket | null>(null);
   const remotePlayersRef = useRef<LiveWorldPlayer[]>([]);
   const onWorldJoinedCbRef = useRef<((info: WorldServerInfo) => void) | null>(null);
+  const onPvpStartRef = useRef(onPvpStart);
+  onPvpStartRef.current = onPvpStart;
   const isOpenRef = useRef(isOpen);
   isOpenRef.current = isOpen;
+
+  const pushNotification = useCallback((n: LiveNotification) => {
+    setNotifications((prev) => [...prev.filter((x) => x.id !== n.id).slice(-5), n]);
+    if (n.kind === 'info') {
+      window.setTimeout(() => {
+        setNotifications((prev) => prev.filter((x) => x.id !== n.id));
+      }, 4200);
+    }
+  }, []);
+
+  const dismissNotification = useCallback((id: string) => {
+    setNotifications((prev) => prev.filter((x) => x.id !== id));
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
@@ -81,11 +154,12 @@ export function useGlobalChat(token: string | null, isOpen: boolean) {
       setWorldServerInfo(null);
       setConnected(false);
       setMessages([]);
+      setServerMessages([]);
       setDmMessages({});
+      setNotifications([]);
       return;
     }
 
-    // Immediate REST load of all 7-day global messages so nothing is missed while socket handshakes!
     fetch(apiUrl('/api/chat/global'), { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { messages?: GlobalChatMessage[]; onlineCount?: number } | null) => {
@@ -125,9 +199,15 @@ export function useGlobalChat(token: string | null, isOpen: boolean) {
         if (prev.some((m) => m.id === msg.id)) return prev;
         return [...prev.slice(-199), msg];
       });
-      if (!isOpenRef.current) {
-        setUnreadCount((c) => Math.min(99, c + 1));
-      }
+      if (!isOpenRef.current) setUnreadCount((c) => Math.min(99, c + 1));
+    });
+
+    socket.on('server_chat:message', (msg: GlobalChatMessage) => {
+      setServerMessages((prev) => {
+        if (prev.some((m) => m.id === msg.id)) return prev;
+        return [...prev.slice(-79), { ...msg, channel: 'server' }];
+      });
+      if (!isOpenRef.current) setUnreadCount((c) => Math.min(99, c + 1));
     });
 
     socket.on('dm:message', (msg: GlobalChatMessage) => {
@@ -141,9 +221,7 @@ export function useGlobalChat(token: string | null, isOpen: boolean) {
         }
         return next;
       });
-      if (!isOpenRef.current) {
-        setUnreadDmCount((c) => Math.min(99, c + 1));
-      }
+      if (!isOpenRef.current) setUnreadDmCount((c) => Math.min(99, c + 1));
     });
 
     socket.on('chat:error', (payload: { error?: string }) => {
@@ -153,33 +231,104 @@ export function useGlobalChat(token: string | null, isOpen: boolean) {
       }
     });
 
-    // ==================== 12-PLAYER OPEN-WORLD LIVE SERVER EVENTS ====================
-    socket.on('world:joined', (payload: WorldServerInfo & { players?: LiveWorldPlayer[] }) => {
-      const info: WorldServerInfo = {
-        serverId: payload.serverId,
-        serverName: payload.serverName,
-        count: payload.count,
-        maxPlayers: payload.maxPlayers,
-        slotIndex: payload.slotIndex,
-        assignedSpawn: payload.assignedSpawn,
-      };
-      setWorldServerInfo(info);
-      if (Array.isArray(payload.players)) {
-        remotePlayersRef.current = payload.players;
+    // ==================== LIVE NOTIFICATIONS & PVP ====================
+    socket.on(
+      'notify:friend_request',
+      (p: { requestId: string; fromUserId: string; fromName: string; fromCode: string; level: number }) => {
+        pushNotification({
+          id: `fr_${p.requestId}`,
+          kind: 'friend_request',
+          ...p,
+        });
       }
-      if (onWorldJoinedCbRef.current) {
-        const cb = onWorldJoinedCbRef.current;
-        onWorldJoinedCbRef.current = null;
-        cb(info);
-      }
+    );
+
+    socket.on('notify:friend_accepted', (p: { fromName: string }) => {
+      pushNotification({
+        id: `fa_${Date.now()}`,
+        kind: 'info',
+        text: `👥 ${p.fromName} accepted your Friend Request!`,
+      });
     });
+
+    socket.on(
+      'notify:map_invite',
+      (p: {
+        inviteId: string;
+        fromUserId: string;
+        fromName: string;
+        fromCode: string;
+        serverId: string;
+        serverName: string;
+        mapKey: string;
+        areaName: string;
+        x: number;
+        y: number;
+      }) => {
+        pushNotification({
+          id: `inv_${p.inviteId}`,
+          kind: 'map_invite',
+          ...p,
+        });
+      }
+    );
+
+    socket.on(
+      'notify:pvp_challenge',
+      (p: {
+        challengeId: string;
+        fromUserId: string;
+        fromName: string;
+        fromCode: string;
+        level: number;
+        mapKey: string;
+        enemies: { speciesId: string; level: number }[];
+      }) => {
+        pushNotification({
+          id: `pvp_${p.challengeId}`,
+          kind: 'pvp_challenge',
+          ...p,
+        });
+      }
+    );
+
+    socket.on('notify:info', (p: { text?: string }) => {
+      if (p?.text) pushNotification({ id: `info_${Date.now()}`, kind: 'info', text: p.text });
+    });
+
+    socket.on('pvp:start', (payload: IncomingPvpStart) => {
+      onPvpStartRef.current?.(payload);
+    });
+
+    // ==================== 12-PLAYER OPEN-WORLD LIVE SERVER EVENTS ====================
+    socket.on(
+      'world:joined',
+      (payload: WorldServerInfo & { players?: LiveWorldPlayer[]; serverChatHistory?: GlobalChatMessage[] }) => {
+        const info: WorldServerInfo = {
+          serverId: payload.serverId,
+          serverName: payload.serverName,
+          count: payload.count,
+          maxPlayers: payload.maxPlayers,
+          slotIndex: payload.slotIndex,
+          assignedSpawn: payload.assignedSpawn,
+        };
+        setWorldServerInfo(info);
+        if (Array.isArray(payload.players)) remotePlayersRef.current = payload.players;
+        if (Array.isArray(payload.serverChatHistory)) {
+          setServerMessages(payload.serverChatHistory.map((m) => ({ ...m, channel: 'server' as const })));
+        }
+        if (onWorldJoinedCbRef.current) {
+          const cb = onWorldJoinedCbRef.current;
+          onWorldJoinedCbRef.current = null;
+          cb(info);
+        }
+      }
+    );
 
     socket.on(
       'world:players',
       (payload: { serverId?: string; serverName?: string; count?: number; maxPlayers?: number; players?: LiveWorldPlayer[] }) => {
-        if (Array.isArray(payload.players)) {
-          remotePlayersRef.current = payload.players;
-        }
+        if (Array.isArray(payload.players)) remotePlayersRef.current = payload.players;
         setWorldServerInfo((prev) => {
           if (!prev && !payload.serverId) return prev;
           return {
@@ -198,11 +347,8 @@ export function useGlobalChat(token: string | null, isOpen: boolean) {
       if (!moved?.userId) return;
       const list = remotePlayersRef.current;
       const idx = list.findIndex((p) => p.userId === moved.userId);
-      if (idx >= 0) {
-        list[idx] = moved;
-      } else {
-        list.push(moved);
-      }
+      if (idx >= 0) list[idx] = moved;
+      else list.push(moved);
     });
 
     return () => {
@@ -210,7 +356,7 @@ export function useGlobalChat(token: string | null, isOpen: boolean) {
       socketRef.current = null;
       remotePlayersRef.current = [];
     };
-  }, [token]);
+  }, [pushNotification, token]);
 
   const joinWorld = useCallback(
     (
@@ -223,16 +369,17 @@ export function useGlobalChat(token: string | null, isOpen: boolean) {
         level?: number;
         displayName?: string;
         starterChosen?: boolean;
+        preferredServerId?: string;
+        arenaRoomCode?: string;
+        team?: 'A' | 'B' | null;
+        activeTeam?: { speciesId: string; level: number }[];
       },
       onJoined?: (info: WorldServerInfo) => void
     ) => {
       if (onJoined) onWorldJoinedCbRef.current = onJoined;
       const sock = socketRef.current;
-      if (sock?.connected) {
-        sock.emit('world:join', payload);
-      } else if (sock) {
-        sock.once('connect', () => sock.emit('world:join', payload));
-      }
+      if (sock?.connected) sock.emit('world:join', payload);
+      else if (sock) sock.once('connect', () => sock.emit('world:join', payload));
     },
     []
   );
@@ -248,20 +395,19 @@ export function useGlobalChat(token: string | null, isOpen: boolean) {
       outfitId: string;
       level: number;
       displayName: string;
+      team?: 'A' | 'B' | null;
+      activeTeam?: { speciesId: string; level: number }[];
     }) => {
-      if (socketRef.current?.connected) {
-        socketRef.current.emit('world:move', payload);
-      }
+      if (socketRef.current?.connected) socketRef.current.emit('world:move', payload);
     },
     []
   );
 
   const leaveWorld = useCallback(() => {
-    if (socketRef.current?.connected) {
-      socketRef.current.emit('world:leave');
-    }
+    if (socketRef.current?.connected) socketRef.current.emit('world:leave');
     remotePlayersRef.current = [];
     setWorldServerInfo(null);
+    setServerMessages([]);
   }, []);
 
   const sendMessage = useCallback(
@@ -294,6 +440,56 @@ export function useGlobalChat(token: string | null, isOpen: boolean) {
       }
     },
     [token]
+  );
+
+  const sendServerMessage = useCallback(
+    (body: string, sharedLocation?: { mapKey: string; areaName: string; tileX: number; tileY: number } | null) => {
+      const text = body.trim().slice(0, 240);
+      if (!text) return;
+      if (socketRef.current?.connected) {
+        socketRef.current.emit('server_chat:send', { body: text, sharedLocation: sharedLocation ?? null });
+      }
+    },
+    []
+  );
+
+  const sendWorldInvite = useCallback(
+    (payload: { targetUserId: string; mapKey: string; areaName: string; x: number; y: number }) => {
+      if (socketRef.current?.connected) {
+        socketRef.current.emit('world:invite', payload);
+      }
+    },
+    []
+  );
+
+  const sendPvpChallenge = useCallback(
+    (payload: {
+      targetUserId: string;
+      mode: 'overworld' | 'arena';
+      mapKey: string;
+      enemies: { speciesId: string; level: number }[];
+    }) => {
+      if (socketRef.current?.connected) {
+        socketRef.current.emit('pvp:challenge', payload);
+      }
+    },
+    []
+  );
+
+  const respondPvpChallenge = useCallback(
+    (payload: {
+      challengerId: string;
+      challengerName: string;
+      challengerEnemies: { speciesId: string; level: number }[];
+      myEnemies: { speciesId: string; level: number }[];
+      mapKey: string;
+      accept: boolean;
+    }) => {
+      if (socketRef.current?.connected) {
+        socketRef.current.emit('pvp:respond', payload);
+      }
+    },
+    []
   );
 
   const loadDirectThread = useCallback(
@@ -356,6 +552,7 @@ export function useGlobalChat(token: string | null, isOpen: boolean) {
 
   return {
     messages,
+    serverMessages,
     dmMessages,
     onlineCount,
     connected,
@@ -363,10 +560,17 @@ export function useGlobalChat(token: string | null, isOpen: boolean) {
     errorMsg,
     worldServerInfo,
     remotePlayersRef,
+    notifications,
+    pushNotification,
+    dismissNotification,
     joinWorld,
     emitWorldMove,
     leaveWorld,
     sendMessage,
+    sendServerMessage,
+    sendWorldInvite,
+    sendPvpChallenge,
+    respondPvpChallenge,
     loadDirectThread,
     sendDirectMessage,
   };

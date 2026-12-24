@@ -10,16 +10,21 @@ import {
   getRecentGlobalChat,
   getStorageMode,
   getUserById,
+  listFriendData,
   loginUser,
   pruneExpiredChatMessages,
   registerUser,
+  removeFriend,
+  respondFriendRequest,
   searchPlayers,
+  sendFriendRequest,
   signToken,
   updateUserSave,
   verifyToken,
   type ChatMessageRecord,
 } from './store.js';
 import {
+  cancelBattleRoom,
   createBattleRoom,
   getRoomByCode,
   joinBattleRoom,
@@ -27,11 +32,14 @@ import {
   leaveBattleRoom,
   listOpenRooms,
   moveRoomSlot,
+  returnRoomToLobby,
   startBattleRoom,
   switchRoomTeam,
   toggleRoomReady,
 } from './battleRooms.js';
 import {
+  addServerChatMessage,
+  getSocketServerInfo,
   getWorldServerPlayers,
   joinWorldServer,
   leaveWorldServer,
@@ -194,8 +202,95 @@ app.get('/api/players/search', async (req: Request, res: Response) => {
     return;
   }
   const q = String(req.query.q ?? '');
-  const players = await searchPlayers(q, uid);
+  const onlineSet = new Set(onlineSockets.values());
+  const players = (await searchPlayers(q, uid)).map((p) => ({
+    ...p,
+    online: onlineSet.has(p.id),
+  }));
   res.json({ players });
+});
+
+// ==================== REAL FRIEND REQUESTS & ONLINE STATUS ====================
+app.get('/api/friends', async (req: Request, res: Response) => {
+  const uid = extractUserId(req);
+  if (!uid) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+  const onlineSet = new Set(onlineSockets.values());
+  const data = await listFriendData(uid);
+  res.json({
+    friends: data.friends.map((f) => ({ ...f, online: onlineSet.has(f.userId) })),
+    incomingRequests: data.incomingRequests.map((f) => ({ ...f, online: onlineSet.has(f.userId) })),
+    outgoingRequests: data.outgoingRequests.map((f) => ({ ...f, online: onlineSet.has(f.userId) })),
+  });
+});
+
+app.post('/api/friends/request', async (req: Request, res: Response) => {
+  const uid = extractUserId(req);
+  if (!uid) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+  const targetUserId = String(req.body?.targetUserId ?? '').trim();
+  const result = await sendFriendRequest(uid, targetUserId);
+  if (result.error) {
+    res.status(400).json({ error: result.error });
+    return;
+  }
+  const me = await getUserById(uid);
+  const myName = String((me?.save as Record<string, unknown>)?.displayName || me?.username || 'Trainer');
+  if (result.autoAccepted) {
+    io.to(`user:${targetUserId}`).emit('notify:friend_accepted', {
+      fromUserId: uid,
+      fromName: myName,
+      fromCode: me?.playerCode || '',
+    });
+  } else {
+    io.to(`user:${targetUserId}`).emit('notify:friend_request', {
+      requestId: result.requestId,
+      fromUserId: uid,
+      fromName: myName,
+      fromCode: me?.playerCode || '',
+      level: Number((me?.save as Record<string, unknown>)?.level || 1),
+    });
+  }
+  res.status(201).json({ ok: true, requestId: result.requestId, autoAccepted: Boolean(result.autoAccepted) });
+});
+
+app.post('/api/friends/respond', async (req: Request, res: Response) => {
+  const uid = extractUserId(req);
+  if (!uid) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+  const requestId = String(req.body?.requestId ?? '').trim();
+  const accept = req.body?.action === 'accept' || req.body?.accept === true;
+  const result = await respondFriendRequest(requestId, uid, accept);
+  if (result.error) {
+    res.status(400).json({ error: result.error });
+    return;
+  }
+  if (result.accepted && result.requesterId) {
+    const me = await getUserById(uid);
+    const myName = String((me?.save as Record<string, unknown>)?.displayName || me?.username || 'Trainer');
+    io.to(`user:${result.requesterId}`).emit('notify:friend_accepted', {
+      fromUserId: uid,
+      fromName: myName,
+      fromCode: me?.playerCode || '',
+    });
+  }
+  res.json({ ok: true, accepted: Boolean(result.accepted) });
+});
+
+app.delete('/api/friends/:friendId', async (req: Request, res: Response) => {
+  const uid = extractUserId(req);
+  if (!uid) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+  await removeFriend(uid, String(req.params.friendId));
+  res.json({ ok: true });
 });
 
 // ==================== 7-DAY GLOBAL CHAT & DIRECT PRIVATE CHAT ====================
@@ -451,6 +546,39 @@ app.post('/api/rooms/:code/start', async (req: Request, res: Response) => {
   res.json({ room: result.room });
 });
 
+app.post('/api/rooms/:code/cancel', async (req: Request, res: Response) => {
+  const uid = extractUserId(req);
+  if (!uid) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+  const code = String(req.params.code).trim().toUpperCase();
+  const result = await cancelBattleRoom(code, uid);
+  if (result.error) {
+    res.status(400).json({ error: result.error });
+    return;
+  }
+  io.to(`room:${code}`).emit('room:cancelled', { code });
+  io.to('global').emit('rooms:updated', { rooms: listOpenRooms() });
+  res.json({ ok: true, cancelled: true });
+});
+
+app.post('/api/rooms/:code/reset', async (req: Request, res: Response) => {
+  const uid = extractUserId(req);
+  if (!uid) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+  const result = await returnRoomToLobby(String(req.params.code), uid);
+  if (result.error || !result.room) {
+    res.status(400).json({ error: result.error ?? 'Cannot return to room.' });
+    return;
+  }
+  io.to(`room:${result.room.code}`).emit('room:state', { room: result.room });
+  io.to('global').emit('rooms:updated', { rooms: listOpenRooms() });
+  res.json({ room: result.room });
+});
+
 app.get('/api/rooms/:code', async (req: Request, res: Response) => {
   const uid = extractUserId(req);
   if (!uid) {
@@ -523,11 +651,14 @@ io.on('connection', async (socket) => {
       level?: number;
       displayName?: string;
       starterChosen?: boolean;
+      preferredServerId?: string;
+      arenaRoomCode?: string;
+      team?: 'A' | 'B' | null;
+      activeTeam?: { speciesId: string; level: number }[];
     }) => {
       const latestUser = (await getUserById(user.id)) ?? user;
       const save = (latestUser.save as Record<string, unknown>) ?? {};
 
-      // Leave any old world channel socket room
       for (const rm of socket.rooms) {
         if (rm.startsWith('world:')) socket.leave(rm);
       }
@@ -538,11 +669,15 @@ io.on('connection', async (socket) => {
         playerCode: latestUser.playerCode,
         outfitId: String(payload?.outfitId || save.outfitId || 'dlicom_blue'),
         level: Number(payload?.level || save.level || 1),
+        team: payload?.team ?? null,
+        activeTeam: payload?.activeTeam,
         mapKey: payload?.mapKey,
         x: payload?.x,
         y: payload?.y,
         facing: payload?.facing,
         starterChosen: payload?.starterChosen ?? Boolean(save.starterChosen),
+        preferredServerId: payload?.preferredServerId,
+        arenaRoomCode: payload?.arenaRoomCode,
       });
 
       socket.join(`world:${joined.serverId}`);
@@ -569,6 +704,8 @@ io.on('connection', async (socket) => {
       outfitId?: string;
       level?: number;
       displayName?: string;
+      team?: 'A' | 'B' | null;
+      activeTeam?: { speciesId: string; level: number }[];
     }) => {
       const res = updateWorldPlayer(socket.id, payload ?? {});
       if (!res) return;
@@ -576,12 +713,174 @@ io.on('connection', async (socket) => {
         io.to(`world:${res.serverId}`).emit('world:players', {
           serverId: res.serverId,
           count: getWorldServerPlayers(res.serverId).length,
-          maxPlayers: MAX_PLAYERS_PER_WORLD_SERVER,
+          maxPlayers: res.maxPlayers,
           players: getWorldServerPlayers(res.serverId),
         });
       } else {
         socket.to(`world:${res.serverId}`).emit('world:player_moved', res.player);
       }
+    }
+  );
+
+  // ==================== SERVER CHAT (ONLY PLAYERS IN THIS 12P SERVER CHANNEL) ====================
+  socket.on(
+    'server_chat:send',
+    async (payload: { body?: string; sharedLocation?: ChatMessageRecord['sharedLocation'] }) => {
+      const body = String(payload?.body ?? '').trim().slice(0, 240);
+      if (!body) return;
+      const latestUser = (await getUserById(user.id)) ?? user;
+      const displayName = String((latestUser.save as Record<string, unknown>)?.displayName || latestUser.username);
+      const msg = addServerChatMessage(socket.id, {
+        senderId: latestUser.id,
+        senderName: displayName,
+        senderCode: latestUser.playerCode,
+        body,
+        sharedLocation: payload?.sharedLocation ?? null,
+      });
+      if (!msg) {
+        socket.emit('chat:error', { error: 'Enter the world first to use Server Chat!' });
+        return;
+      }
+      io.to(`world:${msg.serverId}`).emit('server_chat:message', msg);
+    }
+  );
+
+  // ==================== IN-GAME MAP INVITE (SENDS LIVE NOTIFICATION -> ONE-CLICK JOIN MAP!) ====================
+  socket.on(
+    'world:invite',
+    async (payload: { targetUserId?: string; mapKey?: string; areaName?: string; x?: number; y?: number }) => {
+      const targetUserId = String(payload?.targetUserId ?? '').trim();
+      if (!targetUserId || targetUserId === user.id) return;
+      const srv = getSocketServerInfo(socket.id);
+      const latestUser = (await getUserById(user.id)) ?? user;
+      const displayName = String((latestUser.save as Record<string, unknown>)?.displayName || latestUser.username);
+      io.to(`user:${targetUserId}`).emit('notify:map_invite', {
+        inviteId: `inv_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        fromUserId: latestUser.id,
+        fromName: displayName,
+        fromCode: latestUser.playerCode,
+        serverId: srv?.serverId || 'srv-1',
+        serverName: srv?.serverName || 'Server #1',
+        mapKey: String(payload?.mapKey || 'pehla'),
+        areaName: String(payload?.areaName || 'Green Valley'),
+        x: Number(payload?.x || 32 * 32 + 16),
+        y: Number(payload?.y || 21 * 32 + 16),
+      });
+    }
+  );
+
+  // ==================== LIVE PVP CHALLENGES (MAIN-MAP OPT-IN & ARENA AUTO-FIGHT) ====================
+  socket.on(
+    'pvp:challenge',
+    async (payload: {
+      targetUserId?: string;
+      mode?: 'overworld' | 'arena';
+      mapKey?: string;
+      enemies?: { speciesId: string; level: number }[];
+    }) => {
+      const targetUserId = String(payload?.targetUserId ?? '').trim();
+      if (!targetUserId || targetUserId === user.id) return;
+      const latestUser = (await getUserById(user.id)) ?? user;
+      const save = (latestUser.save as Record<string, unknown>) ?? {};
+      const displayName = String(save.displayName || latestUser.username);
+      const myEnemies =
+        Array.isArray(payload?.enemies) && payload.enemies.length > 0
+          ? payload.enemies.slice(0, 3)
+          : [{ speciesId: 'lilbloom', level: Math.max(5, Number(save.level || 5)) }];
+
+      if (payload?.mode === 'arena') {
+        const targetUser = await getUserById(targetUserId);
+        const tSave = (targetUser?.save as Record<string, unknown>) ?? {};
+        const tName = String(tSave.displayName || targetUser?.username || 'Opponent');
+        const tCol = Array.isArray(tSave.collection) ? (tSave.collection as { instanceId: string; speciesId: string; level: number }[]) : [];
+        const tIds = Array.isArray(tSave.activeTeamIds) ? (tSave.activeTeamIds as string[]) : [];
+        const tTeam = tIds
+          .map((id) => tCol.find((c) => c.instanceId === id))
+          .filter((x): x is NonNullable<typeof x> => Boolean(x))
+          .map((c) => ({ speciesId: c.speciesId, level: c.level }));
+        const targetEnemies = tTeam.length ? tTeam : [{ speciesId: 'firebud', level: Math.max(5, Number(tSave.level || 5)) }];
+
+        const duelId = `duel_${Date.now()}`;
+        io.to(`user:${latestUser.id}`).emit('pvp:start', {
+          duelId,
+          mode: 'arena',
+          mapKey: payload?.mapKey || 'arena_1v1',
+          opponentUserId: targetUserId,
+          opponentName: tName,
+          enemies: targetEnemies,
+        });
+        io.to(`user:${targetUserId}`).emit('pvp:start', {
+          duelId,
+          mode: 'arena',
+          mapKey: payload?.mapKey || 'arena_1v1',
+          opponentUserId: latestUser.id,
+          opponentName: displayName,
+          enemies: myEnemies,
+        });
+        return;
+      }
+
+      io.to(`user:${targetUserId}`).emit('notify:pvp_challenge', {
+        challengeId: `pvp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        fromUserId: latestUser.id,
+        fromName: displayName,
+        fromCode: latestUser.playerCode,
+        level: Number(save.level || 1),
+        mapKey: String(payload?.mapKey || 'pehla'),
+        enemies: myEnemies,
+      });
+    }
+  );
+
+  socket.on(
+    'pvp:respond',
+    async (payload: {
+      challengerId?: string;
+      challengerName?: string;
+      challengerEnemies?: { speciesId: string; level: number }[];
+      myEnemies?: { speciesId: string; level: number }[];
+      mapKey?: string;
+      accept?: boolean;
+    }) => {
+      const challengerId = String(payload?.challengerId ?? '').trim();
+      if (!challengerId) return;
+      const latestUser = (await getUserById(user.id)) ?? user;
+      const save = (latestUser.save as Record<string, unknown>) ?? {};
+      const myName = String(save.displayName || latestUser.username);
+
+      if (!payload?.accept) {
+        io.to(`user:${challengerId}`).emit('notify:info', {
+          text: `${myName} declined your PvP challenge.`,
+        });
+        return;
+      }
+
+      const myEnemies =
+        Array.isArray(payload?.myEnemies) && payload.myEnemies.length > 0
+          ? payload.myEnemies.slice(0, 3)
+          : [{ speciesId: 'aquapup', level: Math.max(5, Number(save.level || 5)) }];
+      const challengerEnemies =
+        Array.isArray(payload?.challengerEnemies) && payload.challengerEnemies.length > 0
+          ? payload.challengerEnemies.slice(0, 3)
+          : [{ speciesId: 'firebud', level: 5 }];
+
+      const duelId = `pvp_${Date.now()}`;
+      io.to(`user:${challengerId}`).emit('pvp:start', {
+        duelId,
+        mode: 'overworld',
+        mapKey: payload?.mapKey || 'pehla',
+        opponentUserId: latestUser.id,
+        opponentName: myName,
+        enemies: myEnemies,
+      });
+      io.to(`user:${latestUser.id}`).emit('pvp:start', {
+        duelId,
+        mode: 'overworld',
+        mapKey: payload?.mapKey || 'pehla',
+        opponentUserId: challengerId,
+        opponentName: payload?.challengerName || 'Challenger',
+        enemies: challengerEnemies,
+      });
     }
   );
 
@@ -592,7 +891,7 @@ io.on('connection', async (socket) => {
       io.to(`world:${left.serverId}`).emit('world:players', {
         serverId: left.serverId,
         count: left.count,
-        maxPlayers: MAX_PLAYERS_PER_WORLD_SERVER,
+        maxPlayers: left.maxPlayers,
         players: left.players,
       });
     }

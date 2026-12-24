@@ -34,11 +34,20 @@ export interface BattleRoomState {
   createdAt: string;
 }
 
+export interface ArenaLaunchPayload {
+  roomCode: string;
+  arenaMapKey: 'arena_1v1' | 'arena_2v2' | 'arena_4v4' | 'arena_20p';
+  team: 'A' | 'B';
+  slot: number;
+}
+
 interface BattleRoomsPageProps {
   user: AuthUser;
   token: string | null;
   save: PlayerSave;
-  onEnterArena: (arenaMapKey: 'arena_1v1' | 'arena_2v2' | 'arena_4v4' | 'arena_20p') => void;
+  initialRoomCode?: string | null;
+  onClearInitialRoom?: () => void;
+  onEnterArena: (payload: ArenaLaunchPayload) => void;
   onBack: () => void;
 }
 
@@ -49,45 +58,63 @@ const MODE_INFO: Record<
   '1v1': {
     label: '1v1 DUEL',
     players: 2,
-    desc: 'Championship Duel Stadium (36×26) — 2 Players + 2 Side Heal Platforms.',
+    desc: 'Championship Duel Stadium (36×26) — 2 Players + Side Heal Platforms.',
     arena: 'arena_1v1',
   },
   '2v2': {
     label: '2v2 ARENA',
     players: 4,
-    desc: 'Twin-Bridge River Colosseum (50×36) — 4 Players + 4 Side Heal Platforms.',
+    desc: 'Twin-Bridge River Colosseum (50×36) — 4 Players + Side Heal Platforms.',
     arena: 'arena_2v2',
   },
   '4v4': {
     label: '4v4 SQUAD',
     players: 8,
-    desc: 'Grand Four-Pillar Colosseum (66×48) — 8 Players + 4 Corner Heal Platforms.',
+    desc: 'Grand Four-Pillar Colosseum (66×48) — 8 Players + Corner Heal Platforms.',
     arena: 'arena_4v4',
   },
   '20p': {
     label: '20 PLAYERS MATCH',
     players: 20,
-    desc: 'Emperor 20-Player Colosseum (96×72) — 10v10 + 6 Side Sanctuary Heal Platforms!',
+    desc: 'Emperor 20-Player Colosseum (96×72) — 10v10 + 6 Sanctuary Heal Platforms.',
     arena: 'arena_20p',
   },
 };
 
-export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: BattleRoomsPageProps) {
+export function BattleRoomsPage({
+  user,
+  token,
+  save,
+  initialRoomCode,
+  onClearInitialRoom,
+  onEnterArena,
+  onBack,
+}: BattleRoomsPageProps) {
   const [view, setView] = useState<'browse' | 'create' | 'room'>('browse');
   const [rooms, setRooms] = useState<BattleRoomState[]>([]);
   const [activeRoom, setActiveRoom] = useState<BattleRoomState | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
-  // Separate Create Room Page State (Passwordless — join strictly by Room Code!)
   const [roomName, setRoomName] = useState(`${save.displayName}'s Battle Room`);
   const [mode, setMode] = useState<BattleRoomMode>('1v1');
   const [useMainLevel, setUseMainLevel] = useState(true);
   const [hpMode, setHpMode] = useState<RoomHpMode>('default');
   const [maxRitmons, setMaxRitmons] = useState<1 | 2 | 3 | 6>(3);
   const [allowItems, setAllowItems] = useState(true);
-
-  // Code-Only Join Field
   const [joinCode, setJoinCode] = useState('');
+
+  const launchIntoArena = useCallback(
+    (room: BattleRoomState) => {
+      const me = room.participants.find((p) => p.userId === user.id);
+      onEnterArena({
+        roomCode: room.code,
+        arenaMapKey: room.arenaMapKey,
+        team: me?.team ?? 'A',
+        slot: me?.slot ?? 1,
+      });
+    },
+    [onEnterArena, user.id]
+  );
 
   const fetchRooms = useCallback(async () => {
     if (!token) return;
@@ -102,6 +129,33 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
     }
   }, [token]);
 
+  // Auto-restore the player's Room Page immediately when returning from an Arena match!
+  useEffect(() => {
+    if (!initialRoomCode || !token) return;
+    let alive = true;
+    fetch(apiUrl(`/api/rooms/${encodeURIComponent(initialRoomCode)}`), {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { room?: BattleRoomState } | null) => {
+        if (!alive) return;
+        if (data?.room) {
+          setActiveRoom(data.room);
+          setView('room');
+        } else {
+          setActiveRoom(null);
+          setView('browse');
+        }
+        onClearInitialRoom?.();
+      })
+      .catch(() => {
+        if (alive) onClearInitialRoom?.();
+      });
+    return () => {
+      alive = false;
+    };
+  }, [initialRoomCode, onClearInitialRoom, token]);
+
   useEffect(() => {
     void fetchRooms();
     const timer = window.setInterval(() => {
@@ -109,22 +163,39 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
         fetch(apiUrl(`/api/rooms/${encodeURIComponent(activeRoom.code)}`), {
           headers: { Authorization: `Bearer ${token}` },
         })
-          .then((r) => (r.ok ? r.json() : null))
+          .then((r) => {
+            if (r.status === 404) {
+              // Host cancelled the room — drop back to Browse Rooms & clear!
+              setActiveRoom(null);
+              setView('browse');
+              setStatusMsg('Room was cancelled by the host.');
+              void fetchRooms();
+              return null;
+            }
+            return r.ok ? r.json() : null;
+          })
           .then((data: { room?: BattleRoomState } | null) => {
-            if (data?.room) {
-              setActiveRoom(data.room);
-              if (data.room.status === 'in_progress') {
-                onEnterArena(data.room.arenaMapKey);
-              }
+            if (!data?.room) return;
+            const stillIn = data.room.participants.some((p) => p.userId === user.id);
+            if (!stillIn) {
+              setActiveRoom(null);
+              setView('browse');
+              setStatusMsg('You were removed from the room.');
+              void fetchRooms();
+              return;
+            }
+            setActiveRoom(data.room);
+            if (data.room.status === 'in_progress') {
+              launchIntoArena(data.room);
             }
           })
           .catch(() => {});
       } else {
         void fetchRooms();
       }
-    }, 2000);
+    }, 1800);
     return () => window.clearInterval(timer);
-  }, [activeRoom, fetchRooms, onEnterArena, token]);
+  }, [activeRoom, fetchRooms, launchIntoArena, token, user.id]);
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,14 +204,7 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
     const res = await fetch(apiUrl('/api/rooms'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({
-        roomName,
-        mode,
-        useMainLevel,
-        hpMode,
-        maxRitmons,
-        allowItems,
-      }),
+      body: JSON.stringify({ roomName, mode, useMainLevel, hpMode, maxRitmons, allowItems }),
     });
     const data = (await res.json()) as { room?: BattleRoomState; error?: string };
     if (!res.ok || !data.room) {
@@ -178,12 +242,12 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(body ?? {}),
     });
-    const data = (await res.json()) as { room?: BattleRoomState; error?: string; closed?: boolean };
+    const data = (await res.json()) as { room?: BattleRoomState; error?: string; closed?: boolean; cancelled?: boolean };
     if (!res.ok) {
       setStatusMsg(data.error || 'Action failed.');
       return;
     }
-    if (endpoint === 'leave') {
+    if (endpoint === 'leave' || endpoint === 'cancel') {
       setActiveRoom(null);
       setView('browse');
       void fetchRooms();
@@ -196,7 +260,7 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
       }
       if (endpoint === 'start') {
         soundFx.playVictory();
-        onEnterArena(data.room.arenaMapKey);
+        launchIntoArena(data.room);
       }
     }
   };
@@ -220,7 +284,7 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
             ← Back to Rooms
           </button>
           <h1 className="subpage-title">✚ CREATE CUSTOM BATTLE ROOM</h1>
-          <span className="panel-badge">CODE JOIN ONLY · NO PASSWORD</span>
+          <span className="panel-badge">CODE JOIN</span>
         </header>
 
         <main
@@ -238,13 +302,12 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
                   required
                   value={roomName}
                   onChange={(e) => setRoomName(e.target.value)}
-                  placeholder="e.g. Champions 1v1 / 2v2 / 20P Arena"
+                  placeholder="Room Name"
                 />
               </label>
 
-              {/* Match Mode Selection: 1v1, 2v2, 4v4, 20 Players */}
               <div className="form-field">
-                <span>Select Battle Match Mode</span>
+                <span>Battle Match Mode</span>
                 <div className="ff-pill-row">
                   {(['1v1', '2v2', '4v4', '20p'] as const).map((m) => (
                     <button
@@ -263,9 +326,8 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
                 </div>
               </div>
 
-              {/* Rule 1: Use Player Main Levels? */}
               <div className="form-field">
-                <span>Use Player&apos;s Main Ritmon Level?</span>
+                <span>Ritmon Level Rule</span>
                 <div className="ff-pill-row">
                   <button
                     type="button"
@@ -286,7 +348,6 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
                 </div>
               </div>
 
-              {/* Rule 2: Starting HP */}
               <div className="form-field">
                 <span>Ritmon HP Rule</span>
                 <div className="ff-pill-row">
@@ -311,7 +372,6 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
                 </div>
               </div>
 
-              {/* Rule 3 & 4: Allowed Ritmons & Items ON/OFF */}
               <div className="ff-field-grid">
                 <div className="form-field">
                   <span>Allowed Ritmons per Player</span>
@@ -330,7 +390,7 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
                 </div>
 
                 <div className="form-field">
-                  <span>Allow Heal Bottles / Items?</span>
+                  <span>Allow Items?</span>
                   <div className="ff-pill-row">
                     <button
                       type="button"
@@ -379,7 +439,7 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
         <span className="panel-badge">TEAM: {save.activeTeamIds.length}/3 READY</span>
       </header>
 
-      {/* ==================== INSIDE ACTIVE ROOM LOBBY WITH CLICKABLE SLOT SWITCHING ==================== */}
+      {/* ==================== INSIDE ACTIVE ROOM LOBBY ==================== */}
       {view === 'room' && activeRoom ? (
         <main
           className="subpage-grid"
@@ -392,23 +452,23 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
                   {activeRoom.settings.roomName}
                 </h2>
                 <div className="hud-sub" style={{ marginTop: '0.25rem' }}>
-                  Share Room Code:{' '}
+                  Room Code:{' '}
                   <strong style={{ color: '#fde047', fontSize: '1.05rem', letterSpacing: '0.06em' }}>
                     {activeRoom.code}
                   </strong>{' '}
-                  · Mode: <strong>{MODE_INFO[activeRoom.settings.mode].label}</strong> (
-                  {activeRoom.participants.length}/{activeRoom.maxPlayers})
+                  · {MODE_INFO[activeRoom.settings.mode].label} ({activeRoom.participants.length}/
+                  {activeRoom.maxPlayers})
                 </div>
               </div>
 
               <div className="room-rules-chips">
                 <span className="type-chip">
-                  {activeRoom.settings.useMainLevel ? '📈 Main Levels ON' : '⚖ Fair Lv.50'}
+                  {activeRoom.settings.useMainLevel ? '📈 Main Levels' : '⚖ Fair Lv.50'}
                 </span>
                 <span className="type-chip">
                   ❤️ HP: {activeRoom.settings.hpMode === 'default' ? 'Stat HP' : activeRoom.settings.hpMode.toUpperCase()}
                 </span>
-                <span className="type-chip">🐾 Max {activeRoom.settings.maxRitmons} Ritmons</span>
+                <span className="type-chip">🐾 Max {activeRoom.settings.maxRitmons}</span>
                 <span className="type-chip">
                   {activeRoom.settings.allowItems ? '🧪 Items ON' : '🚫 Items OFF'}
                 </span>
@@ -417,7 +477,7 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
 
             {statusMsg && <div className="auth-error">{statusMsg}</div>}
 
-            {/* Team A vs Team B Interactive Slot Grid (1v1 -> 10v10 = 20 Players) */}
+            {/* Team A vs Team B Interactive Slot Grid */}
             <div className="room-teams-grid">
               {(['A', 'B'] as const).map((teamKey) => {
                 const perTeam = activeRoom.maxPlayers / 2;
@@ -434,7 +494,7 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
                           className="rpg-btn"
                           onClick={() => void roomAction('team', { team: teamKey })}
                         >
-                          Quick Switch → Team {teamKey}
+                          Switch → Team {teamKey}
                         </button>
                       )}
                     </div>
@@ -447,10 +507,7 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
 
                         if (member) {
                           return (
-                            <div
-                              key={slotNum}
-                              className={`room-slot-row is-filled ${isMe ? 'is-me' : ''}`}
-                            >
+                            <div key={slotNum} className={`room-slot-row is-filled ${isMe ? 'is-me' : ''}`}>
                               <span style={{ fontWeight: 800 }}>
                                 <span className="slot-num-badge">#{slotNum}</span>{' '}
                                 {member.userId === activeRoom.hostId ? '👑 ' : ''}
@@ -491,7 +548,7 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
                             <span>
                               <span className="slot-num-badge">#{slotNum}</span> Open Slot
                             </span>
-                            <span className="slot-move-hint">⇄ Click to Move Here</span>
+                            <span className="slot-move-hint">⇄ Move Here</span>
                           </button>
                         );
                       })}
@@ -501,46 +558,55 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
               })}
             </div>
 
-            {/* Room Footer Controls */}
+            {/* Room Footer Controls:
+                - Joined non-host players ONLY see READY + Leave Room!
+                - Host sees CANCEL ROOM + START ARENA! */}
             <div className="room-footer-actions">
-              <button
-                type="button"
-                className="rpg-btn rpg-btn--danger"
-                onClick={() => void roomAction('leave')}
-              >
-                Leave Room
-              </button>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                {isHost ? (
+                  <button
+                    type="button"
+                    className="rpg-btn rpg-btn--danger"
+                    onClick={() => void roomAction('cancel')}
+                  >
+                    ✖ Cancel Room
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="rpg-btn rpg-btn--danger"
+                    onClick={() => void roomAction('leave')}
+                  >
+                    Leave Room
+                  </button>
+                )}
+              </div>
 
               <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className={`rpg-action-btn ${myMember?.ready ? 'rpg-action-btn--neutral' : 'rpg-action-btn--gold'}`}
-                  onClick={() => void roomAction('ready')}
-                >
-                  {myMember?.ready ? '✔ READY (Cancel)' : '⚡ PRESS READY'}
-                </button>
-
-                <button
-                  type="button"
-                  className="rpg-action-btn rpg-action-btn--accept"
-                  onClick={() => {
-                    if (isHost) {
-                      void roomAction('start');
-                    } else {
-                      onEnterArena(activeRoom.arenaMapKey);
-                    }
-                  }}
-                >
-                  {isHost ? `⚔ START ${activeRoom.settings.mode.toUpperCase()} ARENA ▶` : '🏟 Enter Arena'}
-                </button>
+                {!isHost ? (
+                  <button
+                    type="button"
+                    className={`rpg-action-btn ${myMember?.ready ? 'rpg-action-btn--neutral' : 'rpg-action-btn--gold'}`}
+                    onClick={() => void roomAction('ready')}
+                  >
+                    {myMember?.ready ? '✔ READY (Cancel)' : '⚡ PRESS READY'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="rpg-action-btn rpg-action-btn--accept"
+                    onClick={() => void roomAction('start')}
+                  >
+                    ⚔ START {activeRoom.settings.mode.toUpperCase()} ARENA ▶
+                  </button>
+                )}
               </div>
             </div>
           </section>
         </main>
       ) : (
-        /* ==================== MAIN BATTLE ROOMS HUB (CREATE BUTTON + LIVE ROOMS + CODE JOIN) ==================== */
+        /* ==================== MAIN BATTLE ROOMS HUB ==================== */
         <main className="subpage-grid subpage-grid--2col">
-          {/* Left: Big Create Room Button + Live Rooms List */}
           <section className="lobby-panel">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
               <h2 className="panel-heading" style={{ margin: 0 }}>
@@ -577,8 +643,7 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
                       </strong>
                       <small>
                         {MODE_INFO[r.settings.mode].label} · {r.participants.length}/{r.maxPlayers} Players ·{' '}
-                        {r.settings.useMainLevel ? 'Main Lv' : 'Fair Lv.50'} · HP {r.settings.hpMode} · Max{' '}
-                        {r.settings.maxRitmons} Ritmons · Items {r.settings.allowItems ? 'ON' : 'OFF'}
+                        {r.settings.useMainLevel ? 'Main Lv' : 'Fair Lv.50'} · HP {r.settings.hpMode}
                       </small>
                     </div>
                     <button
@@ -594,10 +659,9 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
             </div>
           </section>
 
-          {/* Right: Join by Code ONLY (No Password!) + All 4 Tiled Battle Arenas with Side Heal Pads */}
           <section className="lobby-panel">
             <h2 className="panel-heading">
-              Join Room by Code <span className="panel-badge">NO PASSWORD NEEDED</span>
+              Join Room by Code <span className="panel-badge">CODE ONLY</span>
             </h2>
             <form
               className="ff-room-form"
@@ -615,14 +679,14 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
               />
               <button type="submit" className="rpg-btn rpg-btn--gold">
-                Join Room with Code ▶
+                Join Room ▶
               </button>
             </form>
 
             {statusMsg && <div className="auth-error">{statusMsg}</div>}
 
             <h2 className="panel-heading" style={{ marginTop: '0.6rem' }}>
-              Arena Modes <span className="panel-badge">START FROM ROOM</span>
+              Arena Modes <span className="panel-badge">AUTO-FIGHT</span>
             </h2>
             <div className="arena-preview-grid">
               {(['1v1', '2v2', '4v4', '20p'] as const).map((m) => (

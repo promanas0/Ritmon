@@ -309,3 +309,38 @@ export async function startBattleRoom(
   await persistRoomToSupabase(room);
   return { room };
 }
+
+
+export async function cancelBattleRoom(
+  rawCode: string,
+  hostId: string
+): Promise<{ ok?: boolean; error?: string }> {
+  const code = rawCode.trim().toUpperCase();
+  const room = rooms.get(code);
+  if (!room) return { ok: true };
+  if (room.hostId !== hostId) return { error: 'Only the host can cancel this room.' };
+  rooms.delete(code);
+  if (supabase) {
+    await supabase.from('ritmon_battle_rooms').update({ status: 'closed' }).eq('room_code', code);
+  }
+  return { ok: true };
+}
+
+export async function returnRoomToLobby(
+  rawCode: string,
+  userId: string
+): Promise<{ room?: BattleRoomState; error?: string }> {
+  const code = rawCode.trim().toUpperCase();
+  const room = rooms.get(code);
+  if (!room) return { error: 'Room has been closed.' };
+  const inRoom = room.participants.some((p) => p.userId === userId);
+  if (!inRoom) return { error: 'You are not in this room.' };
+  if (room.status === 'in_progress') {
+    room.status = 'lobby';
+    for (const p of room.participants) {
+      p.ready = p.userId === room.hostId;
+    }
+    await persistRoomToSupabase(room);
+  }
+  return { room };
+}

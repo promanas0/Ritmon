@@ -1,44 +1,132 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { AuthUser, HudSettings, PlayerSave } from '../../types/game';
 import { apiUrl } from '../../config/api';
+import { soundFx } from '../../game/audio/soundFx';
 export { BattleRoomsPage } from './BattleRoomsPage';
 
-interface FriendsPageProps {
-  user: AuthUser;
-  token: string | null;
-  onBack: () => void;
+interface FriendEntry {
+  requestId: string;
+  userId: string;
+  username: string;
+  displayName: string;
+  playerCode: string;
+  level: number;
+  outfitId: string;
+  regionName: string;
+  online?: boolean;
 }
 
 interface PlayerSearchResult {
+  id: string;
   playerCode: string;
   username: string;
   displayName: string;
   level: number;
   outfitId: string;
   regionName: string;
+  online?: boolean;
 }
 
-export function FriendsPage({ user, token, onBack }: FriendsPageProps) {
+interface FriendsPageProps {
+  user: AuthUser;
+  token: string | null;
+  onOpenDmChat?: () => void;
+  onBack: () => void;
+}
+
+export function FriendsPage({ user, token, onOpenDmChat, onBack }: FriendsPageProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<PlayerSearchResult[]>([]);
-  const [searched, setSearched] = useState(false);
+  const [friends, setFriends] = useState<FriendEntry[]>([]);
+  const [incoming, setIncoming] = useState<FriendEntry[]>([]);
+  const [outgoing, setOutgoing] = useState<FriendEntry[]>([]);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!query.trim() || !token) return;
+  const loadFriends = useCallback(async () => {
+    if (!token) return;
     try {
-      const res = await fetch(apiUrl(`/api/players/search?q=${encodeURIComponent(query.trim())}`), {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await fetch(apiUrl('/api/friends'), { headers: { Authorization: `Bearer ${token}` } });
       if (res.ok) {
-        const data = (await res.json()) as { players: PlayerSearchResult[] };
-        setResults(data.players ?? []);
+        const data = (await res.json()) as {
+          friends?: FriendEntry[];
+          incomingRequests?: FriendEntry[];
+          outgoingRequests?: FriendEntry[];
+        };
+        setFriends(data.friends ?? []);
+        setIncoming(data.incomingRequests ?? []);
+        setOutgoing(data.outgoingRequests ?? []);
       }
-    } finally {
-      setSearched(true);
+    } catch {
+      // ignore transient errors
+    }
+  }, [token]);
+
+  const runSearch = useCallback(
+    async (q: string) => {
+      if (!token) return;
+      try {
+        const res = await fetch(apiUrl(`/api/players/search?q=${encodeURIComponent(q.trim())}`), {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { players?: PlayerSearchResult[] };
+          setResults(data.players ?? []);
+        }
+      } catch {
+        // ignore
+      }
+    },
+    [token]
+  );
+
+  useEffect(() => {
+    void loadFriends();
+    void runSearch('');
+  }, [loadFriends, runSearch]);
+
+  const handleSendRequest = async (targetUserId: string, name: string) => {
+    if (!token) return;
+    setStatusMsg(null);
+    const res = await fetch(apiUrl('/api/friends/request'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ targetUserId }),
+    });
+    const data = (await res.json()) as { ok?: boolean; autoAccepted?: boolean; error?: string };
+    if (!res.ok) {
+      setStatusMsg(data.error || 'Could not send request.');
+      return;
+    }
+    soundFx.playUiConfirm();
+    setStatusMsg(data.autoAccepted ? `You and ${name} are now friends!` : `Friend request sent to ${name}!`);
+    void loadFriends();
+  };
+
+  const handleRespond = async (requestId: string, accept: boolean) => {
+    if (!token) return;
+    const res = await fetch(apiUrl('/api/friends/respond'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ requestId, action: accept ? 'accept' : 'decline' }),
+    });
+    if (res.ok) {
+      soundFx.playUiConfirm();
+      void loadFriends();
     }
   };
+
+  const handleRemove = async (friendUserId: string) => {
+    if (!token) return;
+    await fetch(apiUrl(`/api/friends/${encodeURIComponent(friendUserId)}`), {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    void loadFriends();
+  };
+
+  const friendIds = new Set(friends.map((f) => f.userId));
+  const pendingIds = new Set([...incoming.map((f) => f.userId), ...outgoing.map((f) => f.userId)]);
 
   return (
     <div className="subpage-shell">
@@ -46,18 +134,17 @@ export function FriendsPage({ user, token, onBack }: FriendsPageProps) {
         <button type="button" className="rpg-btn rpg-btn--gold" onClick={onBack}>
           ← Back to Lobby
         </button>
-        <h1 className="subpage-title">Friends &amp; Player Lookup</h1>
+        <h1 className="subpage-title">👥 FRIENDS &amp; REQUESTS</h1>
         <span className="player-code">YOUR ID: {user.playerCode}</span>
       </header>
 
       <main className="subpage-grid subpage-grid--2col">
+        {/* Left: Friends List + Incoming Requests */}
         <section className="lobby-panel">
-          <h2 className="panel-heading">Your Permanent Player ID</h2>
-          <div className="phase-note" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
-            <div>
-              <strong style={{ fontSize: '1.15rem', color: '#fde047' }}>{user.playerCode}</strong>
-              <div className="hud-sub">Username: @{user.username}</div>
-            </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+            <h2 className="panel-heading" style={{ margin: 0 }}>
+              My Friends ({friends.length})
+            </h2>
             <button
               type="button"
               className="rpg-btn"
@@ -67,18 +154,92 @@ export function FriendsPage({ user, token, onBack }: FriendsPageProps) {
                 window.setTimeout(() => setCopied(false), 1500);
               }}
             >
-              {copied ? 'Copied!' : 'Copy ID'}
+              {copied ? '✔ Copied ID' : `📋 ${user.playerCode}`}
             </button>
           </div>
-          <div className="phase-note">
-            Friend requests, accept/decline, online status, and private chat unlock in <strong>Phase 4</strong>. Live
-            player search by RTM ID or username is already active on the right!
+
+          {incoming.length > 0 && (
+            <div className="shop-list">
+              <div className="inspector-subhead">🔔 Incoming Friend Requests ({incoming.length})</div>
+              {incoming.map((req) => (
+                <div key={req.requestId} className="shop-row" style={{ justifyContent: 'space-between', borderColor: '#facc15' }}>
+                  <div className="shop-info">
+                    <strong>
+                      {req.displayName} <span className="level-badge">LV.{req.level}</span>
+                    </strong>
+                    <small>
+                      @{req.username} · {req.playerCode}
+                    </small>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.35rem' }}>
+                    <button
+                      type="button"
+                      className="rpg-action-btn rpg-action-btn--accept"
+                      style={{ padding: '0.35rem 0.65rem', fontSize: '0.72rem' }}
+                      onClick={() => void handleRespond(req.requestId, true)}
+                    >
+                      ✔ Accept
+                    </button>
+                    <button
+                      type="button"
+                      className="rpg-btn rpg-btn--danger"
+                      onClick={() => void handleRespond(req.requestId, false)}
+                    >
+                      ✖
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="shop-list">
+            {friends.length === 0 ? (
+              <div className="phase-note" style={{ textAlign: 'center' }}>
+                No friends added yet. Send a friend request from the player search!
+              </div>
+            ) : (
+              friends.map((f) => (
+                <div key={f.userId} className="shop-row" style={{ justifyContent: 'space-between' }}>
+                  <div className="shop-info">
+                    <strong style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                      <span className={`chat-dot ${f.online ? 'chat-dot--live' : ''}`} />
+                      {f.displayName} <span className="level-badge">LV.{f.level}</span>
+                    </strong>
+                    <small>
+                      {f.playerCode} · {f.online ? 'Online' : 'Offline'} · {f.regionName}
+                    </small>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.35rem' }}>
+                    {onOpenDmChat && (
+                      <button type="button" className="rpg-btn" onClick={onOpenDmChat}>
+                        📩 Chat
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="rpg-btn rpg-btn--danger"
+                      onClick={() => void handleRemove(f.userId)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </section>
 
+        {/* Right: Search Registered Players & Send Friend Requests */}
         <section className="lobby-panel">
-          <h2 className="panel-heading">Search Registered Players</h2>
-          <form className="name-input-row" onSubmit={handleSearch}>
+          <h2 className="panel-heading">Add Friends (Search Player ID or Name)</h2>
+          <form
+            className="name-input-row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void runSearch(query);
+            }}
+          >
             <input
               type="search"
               className="name-input"
@@ -91,25 +252,47 @@ export function FriendsPage({ user, token, onBack }: FriendsPageProps) {
             </button>
           </form>
 
-          {searched && results.length === 0 && (
-            <div className="phase-note">No other registered players matched "{query}".</div>
-          )}
+          {statusMsg && <div className="phase-note" style={{ color: '#86efac' }}>{statusMsg}</div>}
 
-          <div className="moves-list">
-            {results.map((p) => (
-              <div key={p.playerCode} className="move-row">
-                <div className="move-row-top">
-                  <strong>
-                    {p.displayName} (@{p.username})
-                  </strong>
-                  <span className="level-badge">LV.{p.level}</span>
-                </div>
-                <div className="move-row-meta">
-                  <span>{p.playerCode}</span>
-                  <span>Region: {p.regionName}</span>
-                </div>
-              </div>
-            ))}
+          <div className="shop-list">
+            {results.length === 0 ? (
+              <div className="phase-note">No other players found.</div>
+            ) : (
+              results.map((p) => {
+                const isFriend = friendIds.has(p.id);
+                const isPending = pendingIds.has(p.id);
+                return (
+                  <div key={p.id} className="shop-row" style={{ justifyContent: 'space-between' }}>
+                    <div className="shop-info">
+                      <strong style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                        <span className={`chat-dot ${p.online ? 'chat-dot--live' : ''}`} />
+                        {p.displayName} <span className="level-badge">LV.{p.level}</span>
+                      </strong>
+                      <small>
+                        @{p.username} · {p.playerCode} · {p.online ? 'Online' : 'Offline'}
+                      </small>
+                    </div>
+                    {isFriend ? (
+                      <span className="type-chip" style={{ color: '#86efac' }}>
+                        ✔ Friend
+                      </span>
+                    ) : isPending ? (
+                      <span className="type-chip" style={{ color: '#fde047' }}>
+                        Pending
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="rpg-btn rpg-btn--gold"
+                        onClick={() => void handleSendRequest(p.id, p.displayName)}
+                      >
+                        + Add Friend
+                      </button>
+                    )}
+                  </div>
+                );
+              })
+            )}
           </div>
         </section>
       </main>
@@ -151,14 +334,6 @@ export function SettingsPage({ user, save, onUpdateHud, onResetHud, onLogout, on
           <label className="setting-row">
             <input
               type="checkbox"
-              checked={save.hud.showControlsHint}
-              onChange={(e) => onUpdateHud({ showControlsHint: e.target.checked })}
-            />
-            Show controls helper bar
-          </label>
-          <label className="setting-row">
-            <input
-              type="checkbox"
               checked={save.hud.compactMode}
               onChange={(e) => onUpdateHud({ compactMode: e.target.checked })}
             />
@@ -172,16 +347,12 @@ export function SettingsPage({ user, save, onUpdateHud, onResetHud, onLogout, on
         </section>
 
         <section className="lobby-panel">
-          <h2 className="panel-heading">Account &amp; Controls</h2>
+          <h2 className="panel-heading">Account &amp; Profile</h2>
           <div className="phase-note">
             <strong>Account:</strong> @{user.username} ({user.playerCode})
             <br />
             <strong>Saved Location:</strong> <code>{save.currentMap}</code> · Tile ({Math.floor(save.posX / 32)},{' '}
             {Math.floor(save.posY / 32)})
-            <br />
-            <strong>PC Controls:</strong> WASD / Arrow Keys to move, Shift to sprint, E / Space to interact.
-            <br />
-            <strong>Mobile Controls:</strong> On-screen joystick + RUN / ACT touch buttons.
           </div>
           <div>
             <button type="button" className="rpg-btn rpg-btn--danger" onClick={onLogout}>

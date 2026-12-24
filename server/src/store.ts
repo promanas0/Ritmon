@@ -52,21 +52,31 @@ export interface ChatMessageRecord {
   createdAt: string;
 }
 
+interface FriendshipRecord {
+  id: string;
+  requesterId: string;
+  addresseeId: string;
+  status: 'pending' | 'accepted' | 'blocked';
+  createdAt: string;
+}
+
 interface LocalDbSchema {
   users: StoredUser[];
   chatMessages: ChatMessageRecord[];
+  friendships?: FriendshipRecord[];
 }
 
 function readLocalDb(): LocalDbSchema {
   try {
-    if (!fs.existsSync(DB_PATH)) return { users: [], chatMessages: [] };
+    if (!fs.existsSync(DB_PATH)) return { users: [], chatMessages: [], friendships: [] };
     const parsed = JSON.parse(fs.readFileSync(DB_PATH, 'utf8')) as Partial<LocalDbSchema>;
     return {
       users: Array.isArray(parsed.users) ? parsed.users : [],
       chatMessages: Array.isArray(parsed.chatMessages) ? parsed.chatMessages : [],
+      friendships: Array.isArray(parsed.friendships) ? parsed.friendships : [],
     };
   } catch {
-    return { users: [], chatMessages: [] };
+    return { users: [], chatMessages: [], friendships: [] };
   }
 }
 
@@ -518,4 +528,213 @@ export async function addDirectMessage(input: {
   db.chatMessages.push(msg);
   writeLocalDb(db);
   return msg;
+}
+
+
+// ==================== FRIENDS & FRIEND REQUESTS (SUPABASE + LOCAL FALLBACK) ====================
+export interface EnrichedFriendEntry {
+  requestId: string;
+  userId: string;
+  username: string;
+  displayName: string;
+  playerCode: string;
+  level: number;
+  outfitId: string;
+  regionName: string;
+  status: 'pending' | 'accepted';
+  createdAt: string;
+}
+
+function summarizeUser(u: StoredUser) {
+  return {
+    userId: u.id,
+    username: u.username,
+    displayName: String(u.save?.displayName || u.username),
+    playerCode: u.playerCode,
+    level: Number(u.save?.level || 1),
+    outfitId: String(u.save?.outfitId || 'dlicom_blue'),
+    regionName: String(u.save?.regionName || 'Green Valley'),
+  };
+}
+
+export async function listFriendData(userId: string): Promise<{
+  friends: EnrichedFriendEntry[];
+  incomingRequests: EnrichedFriendEntry[];
+  outgoingRequests: EnrichedFriendEntry[];
+}> {
+  let rows: FriendshipRecord[] = [];
+  if (supabase) {
+    const { data } = await supabase
+      .from('ritmon_friendships')
+      .select('*')
+      .or(`requester_id.eq.${userId},addressee_id.eq.${userId}`)
+      .order('created_at', { ascending: false });
+    rows = (data ?? []).map((r: Record<string, unknown>) => ({
+      id: String(r.id),
+      requesterId: String(r.requester_id),
+      addresseeId: String(r.addressee_id),
+      status: (r.status === 'accepted' ? 'accepted' : r.status === 'blocked' ? 'blocked' : 'pending') as
+        | 'pending'
+        | 'accepted'
+        | 'blocked',
+      createdAt: String(r.created_at),
+    }));
+  } else {
+    const db = readLocalDb();
+    rows = (db.friendships ?? []).filter((f) => f.requesterId === userId || f.addresseeId === userId);
+  }
+
+  const friends: EnrichedFriendEntry[] = [];
+  const incomingRequests: EnrichedFriendEntry[] = [];
+  const outgoingRequests: EnrichedFriendEntry[] = [];
+
+  for (const row of rows) {
+    if (row.status === 'blocked') continue;
+    const otherId = row.requesterId === userId ? row.addresseeId : row.requesterId;
+    const other = await getUserById(otherId);
+    if (!other) continue;
+    const entry: EnrichedFriendEntry = {
+      requestId: row.id,
+      ...summarizeUser(other),
+      status: row.status,
+      createdAt: row.createdAt,
+    };
+    if (row.status === 'accepted') {
+      friends.push(entry);
+    } else if (row.addresseeId === userId) {
+      incomingRequests.push(entry);
+    } else {
+      outgoingRequests.push(entry);
+    }
+  }
+
+  return { friends, incomingRequests, outgoingRequests };
+}
+
+export async function sendFriendRequest(
+  requesterId: string,
+  targetUserId: string
+): Promise<{ requestId?: string; autoAccepted?: boolean; error?: string }> {
+  if (!targetUserId || requesterId === targetUserId) {
+    return { error: 'Cannot send a friend request to yourself.' };
+  }
+  const target = await getUserById(targetUserId);
+  if (!target) return { error: 'Player not found.' };
+
+  if (supabase) {
+    const { data: existing } = await supabase
+      .from('ritmon_friendships')
+      .select('*')
+      .or(
+        `and(requester_id.eq.${requesterId},addressee_id.eq.${targetUserId}),and(requester_id.eq.${targetUserId},addressee_id.eq.${requesterId})`
+      )
+      .maybeSingle();
+
+    if (existing) {
+      if (existing.status === 'accepted') return { error: 'You are already friends!' };
+      // If they already sent us a request, accept it automatically!
+      if (String(existing.requester_id) === targetUserId) {
+        await supabase.from('ritmon_friendships').update({ status: 'accepted' }).eq('id', existing.id);
+        return { requestId: String(existing.id), autoAccepted: true };
+      }
+      return { error: 'Friend request already sent!' };
+    }
+
+    const { data, error } = await supabase
+      .from('ritmon_friendships')
+      .insert({ requester_id: requesterId, addressee_id: targetUserId, status: 'pending' })
+      .select()
+      .single();
+    if (error || !data) return { error: error?.message || 'Could not send friend request.' };
+    return { requestId: String(data.id) };
+  }
+
+  const db = readLocalDb();
+  const list = db.friendships ?? [];
+  const dup = list.find(
+    (f) =>
+      (f.requesterId === requesterId && f.addresseeId === targetUserId) ||
+      (f.requesterId === targetUserId && f.addresseeId === requesterId)
+  );
+  if (dup) {
+    if (dup.status === 'accepted') return { error: 'You are already friends!' };
+    if (dup.requesterId === targetUserId) {
+      dup.status = 'accepted';
+      db.friendships = list;
+      writeLocalDb(db);
+      return { requestId: dup.id, autoAccepted: true };
+    }
+    return { error: 'Friend request already sent!' };
+  }
+  const rec: FriendshipRecord = {
+    id: crypto.randomUUID(),
+    requesterId,
+    addresseeId: targetUserId,
+    status: 'pending',
+    createdAt: new Date().toISOString(),
+  };
+  list.push(rec);
+  db.friendships = list;
+  writeLocalDb(db);
+  return { requestId: rec.id };
+}
+
+export async function respondFriendRequest(
+  requestId: string,
+  addresseeId: string,
+  accept: boolean
+): Promise<{ requesterId?: string; accepted?: boolean; error?: string }> {
+  if (supabase) {
+    const { data: row } = await supabase
+      .from('ritmon_friendships')
+      .select('*')
+      .eq('id', requestId)
+      .maybeSingle();
+    if (!row || String(row.addressee_id) !== addresseeId) {
+      return { error: 'Friend request not found.' };
+    }
+    const requesterId = String(row.requester_id);
+    if (accept) {
+      await supabase.from('ritmon_friendships').update({ status: 'accepted' }).eq('id', requestId);
+      return { requesterId, accepted: true };
+    }
+    await supabase.from('ritmon_friendships').delete().eq('id', requestId);
+    return { requesterId, accepted: false };
+  }
+
+  const db = readLocalDb();
+  const list = db.friendships ?? [];
+  const idx = list.findIndex((f) => f.id === requestId && f.addresseeId === addresseeId);
+  if (idx === -1) return { error: 'Friend request not found.' };
+  const requesterId = list[idx].requesterId;
+  if (accept) {
+    list[idx].status = 'accepted';
+  } else {
+    list.splice(idx, 1);
+  }
+  db.friendships = list;
+  writeLocalDb(db);
+  return { requesterId, accepted: accept };
+}
+
+export async function removeFriend(userId: string, friendUserId: string): Promise<boolean> {
+  if (supabase) {
+    await supabase
+      .from('ritmon_friendships')
+      .delete()
+      .or(
+        `and(requester_id.eq.${userId},addressee_id.eq.${friendUserId}),and(requester_id.eq.${friendUserId},addressee_id.eq.${userId})`
+      );
+    return true;
+  }
+  const db = readLocalDb();
+  db.friendships = (db.friendships ?? []).filter(
+    (f) =>
+      !(
+        (f.requesterId === userId && f.addresseeId === friendUserId) ||
+        (f.requesterId === friendUserId && f.addresseeId === userId)
+      )
+  );
+  writeLocalDb(db);
+  return true;
 }
