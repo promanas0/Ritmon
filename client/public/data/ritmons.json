@@ -77,7 +77,7 @@
       },
       "heightCm": 72,
       "weightKg": 29,
-      "description": "Lilbloom is a spirited Grass Ritmon spotted hiding in tall grass across pehla_lab, pehla2. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Plantbeast!"
+      "description": "Lilbloom is an agile Grass Ritmon found in Green Valley Research Lab & Mystic Forest Maze. It channels forest sunlight through living leaves and roots. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Plantbeast!"
     },
     {
       "dex": 2,
@@ -140,7 +140,7 @@
       },
       "heightCm": 89,
       "weightKg": 12,
-      "description": "Firebud is a spirited Fire Ritmon spotted hiding in tall grass across pehla_lab, pehla4. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Flamekong!"
+      "description": "Firebud is an agile Fire Ritmon found in Green Valley Research Lab & Frost Mountain Pass. It radiates intense inner embers that flare brighter in tough duels. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Flamekong!"
     },
     {
       "dex": 3,
@@ -203,7 +203,7 @@
       },
       "heightCm": 106,
       "weightKg": 29,
-      "description": "Aquapup is a spirited Water Ritmon spotted hiding in tall grass across pehla_lab, pehla2. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Oceanlurker!"
+      "description": "Aquapup is an agile Water Ritmon found in Green Valley Research Lab & Mystic Forest Maze. It glides effortlessly across streams while shaping pressurized waves. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Oceanlurker!"
     },
     {
       "dex": 4,
@@ -266,7 +266,7 @@
       },
       "heightCm": 65,
       "weightKg": 12,
-      "description": "Rocky is a spirited Rock Ritmon spotted hiding in tall grass across pehla4, pehla6. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Ogrebrute!"
+      "description": "Rocky is an agile Rock Ritmon found in Frost Mountain Pass & Crystal Caverns. It armors itself in dense mineral plates forged deep under mountain cliffs. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Ogrebrute!"
     },
     {
       "dex": 5,
@@ -329,7 +329,7 @@
       },
       "heightCm": 82,
       "weightKg": 29,
-      "description": "Shadowy is a spirited Shadow Ritmon spotted hiding in tall grass across pehla6, pehla7. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Nightbeast!"
+      "description": "Shadowy is an agile Shadow Ritmon found in Crystal Caverns & Ancient Ruins & Lost Temple. It blends into twilight shadows before striking with spectral force. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Nightbeast!"
     },
     {
       "dex": 6,
@@ -392,7 +392,7 @@
       },
       "heightCm": 99,
       "weightKg": 12,
-      "description": "Electro is a spirited Electric Ritmon spotted hiding in tall grass across pehla2, pehla4. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Stormfang!"
+      "description": "Electro is an agile Electric Ritmon found in Mystic Forest Maze & Frost Mountain Pass. It stores crackling static sparks that surge whenever it sprints. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Stormfang!"
     },
     {
       "dex": 7,
@@ -455,7 +455,7 @@
       },
       "heightCm": 58,
       "weightKg": 29,
-      "description": "Plantoo is a spirited Grass Ritmon spotted hiding in tall grass across pehla2, pehla5. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Plantbeast!"
+      "description": "Plantoo is an agile Grass Ritmon found in Mystic Forest Maze & Dense Jungle & Mountain Gate. It channels forest sunlight through living leaves and roots. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Plantbeast!"
     },
     {
       "dex": 8,
@@ -518,7 +518,7 @@
       },
       "heightCm": 75,
       "weightKg": 12,
-      "description": "Icey is a spirited Ice Ritmon spotted hiding in tall grass across pehla4, pehla6. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Frosttusk!"
+      "description": "Icey is an agile Ice Ritmon found in Frost Mountain Pass & Crystal Caverns. It crystallizes freezing mist around its body to chill incoming blows. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Frosttusk!"
     },
     {
       "dex": 9,
@@ -582,7 +582,7 @@
       },
       "heightCm": 92,
       "weightKg": 29,
-      "description": "Lava is a spirited Fire/Rock Ritmon spotted hiding in tall grass across pehla4_hiddencave, pehla10. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Lavaguard!"
+      "description": "Lava is an agile Fire / Rock Ritmon found in pehla4_hiddencave & Deep Underground Cavern. It radiates intense inner embers that flare brighter in tough duels. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Lavaguard!"
     },
     {
       "dex": 10,
@@ -645,7 +645,7 @@
       },
       "heightCm": 109,
       "weightKg": 12,
-      "description": "Skully is a spirited Undead Ritmon spotted hiding in tall grass across pehla6, pehla7. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Bonearcher!"
+      "description": "Skully is an agile Undead Ritmon found in Crystal Caverns & Ancient Ruins & Lost Temple. It carries ancient spirit energy awakened from forgotten ruins. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Bonearcher!"
     },
     {
       "dex": 11,
@@ -710,7 +710,7 @@
       },
       "heightCm": 68,
       "weightKg": 29,
-      "description": "Mushy is a spirited Poison/Grass Ritmon spotted hiding in tall grass across pehla5, pehla6, pehla10. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Mushroomer!"
+      "description": "Mushy is an agile Poison / Grass Ritmon found in Dense Jungle & Mountain Gate & Crystal Caverns & Deep Underground Cavern. It brews potent jungle toxins that weaken even armored rivals. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Mushroomer!"
     },
     {
       "dex": 12,
@@ -774,7 +774,7 @@
       },
       "heightCm": 85,
       "weightKg": 12,
-      "description": "Drago is a spirited Fire/Dragon Ritmon spotted hiding in tall grass across pehla4_hiddencave, pehla11. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Dracor!"
+      "description": "Drago is an agile Fire / Dragon Ritmon found in pehla4_hiddencave & Abyssal Crystal Heart. It radiates intense inner embers that flare brighter in tough duels. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Dracor!"
     },
     {
       "dex": 13,
@@ -838,7 +838,7 @@
       },
       "heightCm": 102,
       "weightKg": 29,
-      "description": "Jelly is a spirited Water Ritmon spotted hiding in tall grass across pehla2, pehla6, pehla10. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Nagaqueen!"
+      "description": "Jelly is an agile Water Ritmon found in Mystic Forest Maze & Crystal Caverns & Deep Underground Cavern. It glides effortlessly across streams while shaping pressurized waves. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Nagaqueen!"
     },
     {
       "dex": 14,
@@ -902,7 +902,7 @@
       },
       "heightCm": 61,
       "weightKg": 12,
-      "description": "Bonez is a spirited Undead/Rock Ritmon spotted hiding in tall grass across pehla7, pehla10. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Necroknight!"
+      "description": "Bonez is an agile Undead / Rock Ritmon found in Ancient Ruins & Lost Temple & Deep Underground Cavern. It carries ancient spirit energy awakened from forgotten ruins. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Necroknight!"
     },
     {
       "dex": 15,
@@ -965,7 +965,7 @@
       },
       "heightCm": 78,
       "weightKg": 29,
-      "description": "Toxic is a spirited Poison Ritmon spotted hiding in tall grass across pehla2, pehla5. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Toxicrog!"
+      "description": "Toxic is an agile Poison Ritmon found in Mystic Forest Maze & Dense Jungle & Mountain Gate. It brews potent jungle toxins that weaken even armored rivals. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Toxicrog!"
     },
     {
       "dex": 16,
@@ -1028,7 +1028,7 @@
       },
       "heightCm": 95,
       "weightKg": 12,
-      "description": "Candy is a spirited Fairy Ritmon spotted hiding in tall grass across pehla2, pehla9. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Spritewing!"
+      "description": "Candy is an agile Fairy Ritmon found in Mystic Forest Maze & Giant Jungle Temple. It weaves shimmering starlight charms that dazzle wild opponents. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Spritewing!"
     },
     {
       "dex": 17,
@@ -1091,7 +1091,7 @@
       },
       "heightCm": 112,
       "weightKg": 29,
-      "description": "Clocky is a spirited Steel Ritmon spotted hiding in tall grass across pehla7, pehla7_temple. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Clockwork!"
+      "description": "Clocky is an agile Steel Ritmon found in Ancient Ruins & Lost Temple & pehla7_temple. It reinforces its frame with gleaming alloy capable of deflecting heavy strikes. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Clockwork!"
     },
     {
       "dex": 18,
@@ -1155,7 +1155,7 @@
       },
       "heightCm": 71,
       "weightKg": 12,
-      "description": "Frosty is a spirited Ice/Water Ritmon spotted hiding in tall grass across pehla4, pehla11. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Frosttusk!"
+      "description": "Frosty is an agile Ice / Water Ritmon found in Frost Mountain Pass & Abyssal Crystal Heart. It crystallizes freezing mist around its body to chill incoming blows. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Frosttusk!"
     },
     {
       "dex": 19,
@@ -1219,7 +1219,7 @@
       },
       "heightCm": 88,
       "weightKg": 29,
-      "description": "Volcano is a spirited Fire/Rock Ritmon spotted hiding in tall grass across pehla4_hiddencave, pehla11. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Lavaguard!"
+      "description": "Volcano is an agile Fire / Rock Ritmon found in pehla4_hiddencave & Abyssal Crystal Heart. It radiates intense inner embers that flare brighter in tough duels. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Lavaguard!"
     },
     {
       "dex": 20,
@@ -1282,7 +1282,7 @@
       },
       "heightCm": 105,
       "weightKg": 12,
-      "description": "Wingy is a spirited Wind Ritmon spotted hiding in tall grass across pehla2, pehla4. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Phoenixblaze!"
+      "description": "Wingy is an agile Wind Ritmon found in Mystic Forest Maze & Frost Mountain Pass. It rides high mountain updrafts with razor-sharp wing gusts. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Phoenixblaze!"
     },
     {
       "dex": 21,
@@ -1347,7 +1347,7 @@
       },
       "heightCm": 64,
       "weightKg": 29,
-      "description": "Goofy is a spirited Poison/Water Ritmon spotted hiding in tall grass across pehla2, pehla5, pehla6. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Slimewiz!"
+      "description": "Goofy is an agile Poison / Water Ritmon found in Mystic Forest Maze & Dense Jungle & Mountain Gate & Crystal Caverns. It brews potent jungle toxins that weaken even armored rivals. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Slimewiz!"
     },
     {
       "dex": 22,
@@ -1411,7 +1411,7 @@
       },
       "heightCm": 81,
       "weightKg": 12,
-      "description": "Tentak is a spirited Water/Shadow Ritmon spotted hiding in tall grass across pehla6, pehla10. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Tentakra!"
+      "description": "Tentak is an agile Water / Shadow Ritmon found in Crystal Caverns & Deep Underground Cavern. It glides effortlessly across streams while shaping pressurized waves. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Tentakra!"
     },
     {
       "dex": 23,
@@ -1475,7 +1475,7 @@
       },
       "heightCm": 98,
       "weightKg": 29,
-      "description": "Crown is a spirited Normal/Fairy Ritmon spotted hiding in tall grass across pehla7, pehla9. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Shieldguard!"
+      "description": "Crown is an agile Normal / Fairy Ritmon found in Ancient Ruins & Lost Temple & Giant Jungle Temple. It adapts quickly to any terrain with fearless energy and loyal spirit. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Shieldguard!"
     },
     {
       "dex": 24,
@@ -1539,7 +1539,7 @@
       },
       "heightCm": 57,
       "weightKg": 12,
-      "description": "Wolfie is a spirited Shadow/Ice Ritmon spotted hiding in tall grass across pehla2, pehla4. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Stormfang!"
+      "description": "Wolfie is an agile Shadow / Ice Ritmon found in Mystic Forest Maze & Frost Mountain Pass. It blends into twilight shadows before striking with spectral force. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Stormfang!"
     },
     {
       "dex": 25,
@@ -1603,7 +1603,7 @@
       },
       "heightCm": 74,
       "weightKg": 29,
-      "description": "Pandro is a spirited Grass/Normal Ritmon spotted hiding in tall grass across pehla5, pehla9. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Ogrebrute!"
+      "description": "Pandro is an agile Grass / Normal Ritmon found in Dense Jungle & Mountain Gate & Giant Jungle Temple. It channels forest sunlight through living leaves and roots. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Ogrebrute!"
     },
     {
       "dex": 26,
@@ -1667,7 +1667,7 @@
       },
       "heightCm": 91,
       "weightKg": 12,
-      "description": "Zombie is a spirited Undead/Poison Ritmon spotted hiding in tall grass across pehla7, pehla10. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Zombiehulk!"
+      "description": "Zombie is an agile Undead / Poison Ritmon found in Ancient Ruins & Lost Temple & Deep Underground Cavern. It carries ancient spirit energy awakened from forgotten ruins. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Zombiehulk!"
     },
     {
       "dex": 27,
@@ -1731,7 +1731,7 @@
       },
       "heightCm": 108,
       "weightKg": 29,
-      "description": "Mummy is a spirited Undead/Rock Ritmon spotted hiding in tall grass across pehla7, pehla7_temple. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Mummyboss!"
+      "description": "Mummy is an agile Undead / Rock Ritmon found in Ancient Ruins & Lost Temple & pehla7_temple. It carries ancient spirit energy awakened from forgotten ruins. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Mummyboss!"
     },
     {
       "dex": 28,
@@ -1795,7 +1795,7 @@
       },
       "heightCm": 67,
       "weightKg": 12,
-      "description": "Ghosty is a spirited Shadow Ritmon spotted hiding in tall grass across pehla6, pehla7, pehla10. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Phantom Ghosty!"
+      "description": "Ghosty is an agile Shadow Ritmon found in Crystal Caverns & Ancient Ruins & Lost Temple & Deep Underground Cavern. It blends into twilight shadows before striking with spectral force. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Phantom Ghosty!"
     },
     {
       "dex": 29,
@@ -1859,7 +1859,7 @@
       },
       "heightCm": 84,
       "weightKg": 29,
-      "description": "Pengu is a spirited Water/Ice Ritmon spotted hiding in tall grass across pehla4, pehla6. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into King Pengu!"
+      "description": "Pengu is an agile Water / Ice Ritmon found in Frost Mountain Pass & Crystal Caverns. It glides effortlessly across streams while shaping pressurized waves. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty King Pengu!"
     },
     {
       "dex": 30,
@@ -1923,7 +1923,7 @@
       },
       "heightCm": 101,
       "weightKg": 12,
-      "description": "Beefy is a spirited Electric/Wind Ritmon spotted hiding in tall grass across pehla2, pehla5. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Hornet Beefy!"
+      "description": "Beefy is an agile Electric / Wind Ritmon found in Mystic Forest Maze & Dense Jungle & Mountain Gate. It stores crackling static sparks that surge whenever it sprints. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Hornet Beefy!"
     },
     {
       "dex": 31,
@@ -1988,7 +1988,7 @@
       },
       "heightCm": 60,
       "weightKg": 29,
-      "description": "Crabby is a spirited Water/Rock Ritmon spotted hiding in tall grass across pehla2, pehla4, pehla6. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Titan Crabby!"
+      "description": "Crabby is an agile Water / Rock Ritmon found in Mystic Forest Maze & Frost Mountain Pass & Crystal Caverns. It glides effortlessly across streams while shaping pressurized waves. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Titan Crabby!"
     },
     {
       "dex": 32,
@@ -2052,7 +2052,7 @@
       },
       "heightCm": 77,
       "weightKg": 12,
-      "description": "Spicy is a spirited Grass/Fire Ritmon spotted hiding in tall grass across pehla5, pehla7. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Blaze Spicy!"
+      "description": "Spicy is an agile Grass / Fire Ritmon found in Dense Jungle & Mountain Gate & Ancient Ruins & Lost Temple. It channels forest sunlight through living leaves and roots. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Blaze Spicy!"
     },
     {
       "dex": 33,
@@ -2116,7 +2116,7 @@
       },
       "heightCm": 94,
       "weightKg": 29,
-      "description": "Metal is a spirited Steel Ritmon spotted hiding in tall grass across pehla4, pehla6, pehla10. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Titan Metal!"
+      "description": "Metal is an agile Steel Ritmon found in Frost Mountain Pass & Crystal Caverns & Deep Underground Cavern. It reinforces its frame with gleaming alloy capable of deflecting heavy strikes. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Titan Metal!"
     },
     {
       "dex": 34,
@@ -2180,7 +2180,7 @@
       },
       "heightCm": 111,
       "weightKg": 12,
-      "description": "Void is a spirited Void/Shadow Ritmon spotted hiding in tall grass across pehla10, pehla11. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Abyssal Void!"
+      "description": "Void is an agile Void / Shadow Ritmon found in Deep Underground Cavern & Abyssal Crystal Heart. It bends arcane dimensional ripples from the deepest crystal caverns. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Abyssal Void!"
     },
     {
       "dex": 35,
@@ -2244,7 +2244,7 @@
       },
       "heightCm": 70,
       "weightKg": 29,
-      "description": "Rexx is a spirited Fire/Dragon Ritmon spotted hiding in tall grass across pehla5, pehla9. As it trains from Lv.1 to Lv.20 it unlocks devastating skills, and at Lv.50 it undergoes a massive Upgrade Evolution into Apex Rexx!"
+      "description": "Rexx is an agile Fire / Dragon Ritmon found in Dense Jungle & Mountain Gate & Giant Jungle Temple. It radiates intense inner embers that flare brighter in tough duels. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Apex Rexx!"
     },
     {
       "dex": 36,
@@ -2308,7 +2308,7 @@
       },
       "heightCm": 217,
       "weightKg": 120,
-      "description": "Spritewing is a towering, battle-hardened Fairy/Wind Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Spritewing is a formidable rare Fairy / Wind Ritmon sighted in Dense Jungle & Mountain Gate & Giant Jungle Temple. It weaves shimmering starlight charms that dazzle wild opponents, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 37,
@@ -2372,7 +2372,7 @@
       },
       "heightCm": 234,
       "weightKg": 137,
-      "description": "Slimewiz is a towering, battle-hardened Poison/Fairy Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Slimewiz is a formidable rare Poison / Fairy Ritmon sighted in Crystal Caverns & Deep Underground Cavern. It brews potent jungle toxins that weaken even armored rivals, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 38,
@@ -2436,7 +2436,7 @@
       },
       "heightCm": 251,
       "weightKg": 154,
-      "description": "Shieldguard is a towering, battle-hardened Steel/Normal Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Shieldguard is a formidable epic Steel / Normal Ritmon sighted in pehla7_temple & pehla9_temple. It reinforces its frame with gleaming alloy capable of deflecting heavy strikes, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 39,
@@ -2500,7 +2500,7 @@
       },
       "heightCm": 158,
       "weightKg": 171,
-      "description": "Nightbeast is a towering, battle-hardened Shadow Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Nightbeast is a formidable epic Shadow Ritmon sighted in Giant Jungle Temple & Deep Underground Cavern & Abyssal Crystal Heart. It blends into twilight shadows before striking with spectral force, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 40,
@@ -2563,7 +2563,7 @@
       },
       "heightCm": 175,
       "weightKg": 188,
-      "description": "Flamekong is a towering, battle-hardened Fire Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Flamekong is a formidable epic Fire Ritmon sighted in Giant Jungle Temple & Abyssal Crystal Heart. It radiates intense inner embers that flare brighter in tough duels, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 41,
@@ -2626,7 +2626,7 @@
       },
       "heightCm": 192,
       "weightKg": 205,
-      "description": "Dracor is a towering, battle-hardened Dragon/Fire Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Dracor is a formidable boss Dragon / Fire Ritmon sighted in Abyssal Crystal Heart. It commands fierce draconic power revered by veteran Ritmon masters, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 42,
@@ -2690,7 +2690,7 @@
       },
       "heightCm": 209,
       "weightKg": 82,
-      "description": "Necroknight is a towering, battle-hardened Undead/Steel Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Necroknight is a formidable epic Undead / Steel Ritmon sighted in pehla7_temple & Deep Underground Cavern. It carries ancient spirit energy awakened from forgotten ruins, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 43,
@@ -2754,7 +2754,7 @@
       },
       "heightCm": 226,
       "weightKg": 99,
-      "description": "Bonearcher is a towering, battle-hardened Undead/Ice Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Bonearcher is a formidable rare Undead / Ice Ritmon sighted in Ancient Ruins & Lost Temple & Deep Underground Cavern. It carries ancient spirit energy awakened from forgotten ruins, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 44,
@@ -2818,7 +2818,7 @@
       },
       "heightCm": 243,
       "weightKg": 116,
-      "description": "Deathserpent is a towering, battle-hardened Undead/Poison Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Deathserpent is a formidable epic Undead / Poison Ritmon sighted in pehla9_temple & Abyssal Crystal Heart. It carries ancient spirit energy awakened from forgotten ruins, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 45,
@@ -2882,7 +2882,7 @@
       },
       "heightCm": 260,
       "weightKg": 133,
-      "description": "Sandwarrior is a towering, battle-hardened Rock/Undead Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Sandwarrior is a formidable rare Rock / Undead Ritmon sighted in Ancient Ruins & Lost Temple & pehla7_temple. It armors itself in dense mineral plates forged deep under mountain cliffs, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 46,
@@ -2946,7 +2946,7 @@
       },
       "heightCm": 167,
       "weightKg": 150,
-      "description": "Toxicrog is a towering, battle-hardened Poison/Grass Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Toxicrog is a formidable rare Poison / Grass Ritmon sighted in Dense Jungle & Mountain Gate & Giant Jungle Temple. It brews potent jungle toxins that weaken even armored rivals, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 47,
@@ -3010,7 +3010,7 @@
       },
       "heightCm": 184,
       "weightKg": 167,
-      "description": "Ironclaw is a towering, battle-hardened Steel/Rock Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Ironclaw is a formidable epic Steel / Rock Ritmon sighted in Deep Underground Cavern & Abyssal Crystal Heart. It reinforces its frame with gleaming alloy capable of deflecting heavy strikes, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 48,
@@ -3073,7 +3073,7 @@
       },
       "heightCm": 201,
       "weightKg": 184,
-      "description": "Phoenixblaze is a towering, battle-hardened Fire/Wind Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Phoenixblaze is a formidable boss Fire / Wind Ritmon sighted in Abyssal Crystal Heart. It radiates intense inner embers that flare brighter in tough duels, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 49,
@@ -3137,7 +3137,7 @@
       },
       "heightCm": 218,
       "weightKg": 201,
-      "description": "Oceanlurker is a towering, battle-hardened Water Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Oceanlurker is a formidable epic Water Ritmon sighted in Crystal Caverns & Deep Underground Cavern & Abyssal Crystal Heart. It glides effortlessly across streams while shaping pressurized waves, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 50,
@@ -3201,7 +3201,7 @@
       },
       "heightCm": 235,
       "weightKg": 78,
-      "description": "Vampress is a towering, battle-hardened Shadow/Wind Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Vampress is a formidable epic Shadow / Wind Ritmon sighted in pehla7_temple & Deep Underground Cavern. It blends into twilight shadows before striking with spectral force, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 51,
@@ -3265,7 +3265,7 @@
       },
       "heightCm": 252,
       "weightKg": 95,
-      "description": "Ghostblade is a towering, battle-hardened Shadow/Ice Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Ghostblade is a formidable epic Shadow / Ice Ritmon sighted in Deep Underground Cavern & Abyssal Crystal Heart. It blends into twilight shadows before striking with spectral force, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 52,
@@ -3330,7 +3330,7 @@
       },
       "heightCm": 159,
       "weightKg": 112,
-      "description": "Ogrebrute is a towering, battle-hardened Rock/Normal Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Ogrebrute is a formidable rare Rock / Normal Ritmon sighted in Frost Mountain Pass & Dense Jungle & Mountain Gate & Deep Underground Cavern. It armors itself in dense mineral plates forged deep under mountain cliffs, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 53,
@@ -3394,7 +3394,7 @@
       },
       "heightCm": 176,
       "weightKg": 129,
-      "description": "Lavaguard is a towering, battle-hardened Fire/Rock Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Lavaguard is a formidable epic Fire / Rock Ritmon sighted in Deep Underground Cavern & Abyssal Crystal Heart. It radiates intense inner embers that flare brighter in tough duels, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 54,
@@ -3458,7 +3458,7 @@
       },
       "heightCm": 193,
       "weightKg": 146,
-      "description": "Plantbeast is a towering, battle-hardened Grass/Poison Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Plantbeast is a formidable epic Grass / Poison Ritmon sighted in Dense Jungle & Mountain Gate & Giant Jungle Temple. It channels forest sunlight through living leaves and roots, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 55,
@@ -3522,7 +3522,7 @@
       },
       "heightCm": 210,
       "weightKg": 163,
-      "description": "Nagaqueen is a towering, battle-hardened Water/Poison Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Nagaqueen is a formidable epic Water / Poison Ritmon sighted in Giant Jungle Temple & Abyssal Crystal Heart. It glides effortlessly across streams while shaping pressurized waves, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 56,
@@ -3586,7 +3586,7 @@
       },
       "heightCm": 227,
       "weightKg": 180,
-      "description": "Stormfang is a towering, battle-hardened Electric/Ice Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Stormfang is a formidable epic Electric / Ice Ritmon sighted in Frost Mountain Pass & Abyssal Crystal Heart. It stores crackling static sparks that surge whenever it sprints, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 57,
@@ -3651,7 +3651,7 @@
       },
       "heightCm": 244,
       "weightKg": 197,
-      "description": "Mushroomer is a towering, battle-hardened Poison/Grass Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Mushroomer is a formidable rare Poison / Grass Ritmon sighted in Crystal Caverns & Deep Underground Cavern & Abyssal Crystal Heart. It brews potent jungle toxins that weaken even armored rivals, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 58,
@@ -3715,7 +3715,7 @@
       },
       "heightCm": 261,
       "weightKg": 74,
-      "description": "Clockwork is a towering, battle-hardened Steel/Electric Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Clockwork is a formidable epic Steel / Electric Ritmon sighted in pehla7_temple & pehla9_temple. It reinforces its frame with gleaming alloy capable of deflecting heavy strikes, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 59,
@@ -3779,7 +3779,7 @@
       },
       "heightCm": 168,
       "weightKg": 91,
-      "description": "Tentakra is a towering, battle-hardened Water/Shadow Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Tentakra is a formidable epic Water / Shadow Ritmon sighted in Deep Underground Cavern & Abyssal Crystal Heart. It glides effortlessly across streams while shaping pressurized waves, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 60,
@@ -3843,7 +3843,7 @@
       },
       "heightCm": 185,
       "weightKg": 108,
-      "description": "Frosttusk is a towering, battle-hardened Ice/Rock Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Frosttusk is a formidable epic Ice / Rock Ritmon sighted in Frost Mountain Pass & Abyssal Crystal Heart. It crystallizes freezing mist around its body to chill incoming blows, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 61,
@@ -3907,7 +3907,7 @@
       },
       "heightCm": 202,
       "weightKg": 125,
-      "description": "Zombiehulk is a towering, battle-hardened Undead/Poison Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Zombiehulk is a formidable rare Undead / Poison Ritmon sighted in Ancient Ruins & Lost Temple & Deep Underground Cavern. It carries ancient spirit energy awakened from forgotten ruins, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 62,
@@ -3971,7 +3971,7 @@
       },
       "heightCm": 219,
       "weightKg": 142,
-      "description": "Mummyboss is a towering, battle-hardened Undead/Rock Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Mummyboss is a formidable boss Undead / Rock Ritmon sighted in pehla7_temple & pehla9_temple. It carries ancient spirit energy awakened from forgotten ruins, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 63,
@@ -4034,7 +4034,7 @@
       },
       "heightCm": 236,
       "weightKg": 159,
-      "description": "Phantom Ghosty is a towering, battle-hardened Shadow Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Phantom Ghosty is a formidable rare Shadow Ritmon sighted in Deep Underground Cavern & Abyssal Crystal Heart. It blends into twilight shadows before striking with spectral force, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 64,
@@ -4098,7 +4098,7 @@
       },
       "heightCm": 253,
       "weightKg": 176,
-      "description": "King Pengu is a towering, battle-hardened Water/Ice Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "King Pengu is a formidable rare Water / Ice Ritmon sighted in Crystal Caverns & Abyssal Crystal Heart. It glides effortlessly across streams while shaping pressurized waves, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 65,
@@ -4162,7 +4162,7 @@
       },
       "heightCm": 160,
       "weightKg": 193,
-      "description": "Hornet Beefy is a towering, battle-hardened Electric/Wind Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Hornet Beefy is a formidable rare Electric / Wind Ritmon sighted in Dense Jungle & Mountain Gate & Giant Jungle Temple. It stores crackling static sparks that surge whenever it sprints, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 66,
@@ -4226,7 +4226,7 @@
       },
       "heightCm": 177,
       "weightKg": 70,
-      "description": "Titan Crabby is a towering, battle-hardened Water/Rock Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Titan Crabby is a formidable rare Water / Rock Ritmon sighted in Crystal Caverns & Deep Underground Cavern. It glides effortlessly across streams while shaping pressurized waves, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 67,
@@ -4290,7 +4290,7 @@
       },
       "heightCm": 194,
       "weightKg": 87,
-      "description": "Blaze Spicy is a towering, battle-hardened Grass/Fire Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Blaze Spicy is a formidable rare Grass / Fire Ritmon sighted in Ancient Ruins & Lost Temple & Giant Jungle Temple. It channels forest sunlight through living leaves and roots, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 68,
@@ -4353,7 +4353,7 @@
       },
       "heightCm": 211,
       "weightKg": 104,
-      "description": "Titan Metal is a towering, battle-hardened Steel Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Titan Metal is a formidable epic Steel Ritmon sighted in Deep Underground Cavern & Abyssal Crystal Heart. It reinforces its frame with gleaming alloy capable of deflecting heavy strikes, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 69,
@@ -4416,7 +4416,7 @@
       },
       "heightCm": 228,
       "weightKg": 121,
-      "description": "Abyssal Void is a towering, battle-hardened Void/Shadow Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Abyssal Void is a formidable boss Void / Shadow Ritmon sighted in Abyssal Crystal Heart. It bends arcane dimensional ripples from the deepest crystal caverns, dominating arenas with high-tier mastery and fierce elemental blasts."
     },
     {
       "dex": 70,
@@ -4480,7 +4480,7 @@
       },
       "heightCm": 245,
       "weightKg": 138,
-      "description": "Apex Rexx is a towering, battle-hardened Dragon/Fire Upgrade Ritmon with immense HP and combat power. At Lv.50+ its Apex Aura awakens, enlarging its battle form and supercharging every elemental strike!"
+      "description": "Apex Rexx is a formidable boss Dragon / Fire Ritmon sighted in pehla9_temple & Abyssal Crystal Heart. It commands fierce draconic power revered by veteran Ritmon masters, dominating arenas with high-tier mastery and fierce elemental blasts."
     }
   ]
 }

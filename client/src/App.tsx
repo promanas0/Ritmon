@@ -33,6 +33,12 @@ export function App() {
   // Removed startup loading screen — opens directly to Auth or Lobby!
   const [screen, setScreen] = useState<AppScreen>('auth');
   const [hudState, setHudState] = useState<WorldHudState>(INITIAL_HUD);
+  const [activeArenaOverride, setActiveArenaOverride] = useState<{
+    mapKey: 'arena_1v1' | 'arena_2v2' | 'arena_4v4' | 'arena_20p';
+    x: number;
+    y: number;
+    facing: 'up' | 'down' | 'left' | 'right';
+  } | null>(null);
   const [starterOpen, setStarterOpen] = useState(false);
   const [shopMode, setShopMode] = useState<'shop' | 'bag' | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
@@ -102,6 +108,7 @@ export function App() {
   const handleLogout = useCallback(() => {
     chat.leaveWorld();
     logout();
+    setActiveArenaOverride(null);
     setStarterOpen(false);
     setShopMode(null);
     setChatOpen(false);
@@ -116,14 +123,34 @@ export function App() {
   );
 
   const handlePlay = useCallback(() => {
-    // Join an active 12-player Open-World Server Channel!
-    // Players in 1st Village get assigned DIFFERENT Village 1 houses based on their server slot (0..11)!
-    const inVillage1 = VILLAGE1_MAPS.has(save.currentMap) || save.currentMap.startsWith('arena_');
+    // Main PLAY button ALWAYS enters the Main Open-World Map (NEVER a temporary Battle Arena!)
+    setActiveArenaOverride(null);
+    const baseMap = save.currentMap.startsWith('arena_')
+      ? save.starterChosen
+        ? 'pehla'
+        : 'pehla_lab'
+      : save.currentMap;
+    const baseX = save.currentMap.startsWith('arena_')
+      ? save.starterChosen
+        ? 32 * 32 + 16
+        : 7 * 32 + 16
+      : save.posX;
+    const baseY = save.currentMap.startsWith('arena_')
+      ? save.starterChosen
+        ? 21 * 32 + 16
+        : 7 * 32 + 16
+      : save.posY;
+
+    if (save.currentMap.startsWith('arena_')) {
+      saveWorldLocation(baseMap, 'Green Valley', baseX, baseY, 'down');
+    }
+
+    const inVillage1 = VILLAGE1_MAPS.has(baseMap);
     chat.joinWorld(
       {
-        mapKey: save.currentMap,
-        x: save.posX,
-        y: save.posY,
+        mapKey: baseMap,
+        x: baseX,
+        y: baseY,
         facing: save.facing,
         outfitId: save.outfitId,
         level: save.level,
@@ -143,7 +170,6 @@ export function App() {
         setScreen('world');
       }
     );
-    // Fallback so PLAY still opens the world immediately even if socket is still connecting
     window.setTimeout(() => {
       setScreen((prev) => (prev === 'lobby' ? 'world' : prev));
     }, 450);
@@ -151,6 +177,7 @@ export function App() {
 
   const handleReturnToLobby = useCallback(() => {
     chat.leaveWorld();
+    setActiveArenaOverride(null);
     virtualInputRef.current = { dx: 0, dy: 0, running: false };
     setStarterOpen(false);
     setShopMode(null);
@@ -193,7 +220,8 @@ export function App() {
         arena_20p: { x: 48 * 32 + 16, y: 36 * 32 + 16, name: '20P Grand Emperor Colosseum' },
       };
       const sp = spawns[arenaMapKey];
-      saveWorldLocation(arenaMapKey, sp.name, sp.x, sp.y, 'right');
+      // Do NOT overwrite saved main-world map! Use temporary arena override so main PLAY always returns to open world!
+      setActiveArenaOverride({ mapKey: arenaMapKey, x: sp.x, y: sp.y, facing: 'right' });
       chat.joinWorld({
         mapKey: arenaMapKey,
         x: sp.x,
@@ -206,7 +234,16 @@ export function App() {
       });
       setScreen('world');
     },
-    [chat, save.displayName, save.level, save.outfitId, save.starterChosen, saveWorldLocation]
+    [chat, save.displayName, save.level, save.outfitId, save.starterChosen]
+  );
+
+  const handleSaveWorldLocationSafe = useCallback(
+    (mapKey: string, regionName: string, x: number, y: number, facing: 'up' | 'down' | 'left' | 'right') => {
+      // Never persist temporary Battle Arena coordinates into the player's main open-world save!
+      if (mapKey.startsWith('arena_')) return;
+      saveWorldLocation(mapKey, regionName, x, y, facing);
+    },
+    [saveWorldLocation]
   );
 
   const activeMoveLearn = pendingMoveLearns[0] ?? null;
@@ -314,7 +351,17 @@ export function App() {
     <main className="world-container">
       <PhaserCanvas
         myUserId={user.id}
-        save={save}
+        save={
+          activeArenaOverride
+            ? {
+                ...save,
+                currentMap: activeArenaOverride.mapKey,
+                posX: activeArenaOverride.x,
+                posY: activeArenaOverride.y,
+                facing: activeArenaOverride.facing,
+              }
+            : save
+        }
         ritmons={ritmons}
         overlayActive={overlayActive}
         virtualInputRef={virtualInputRef}
@@ -322,7 +369,7 @@ export function App() {
         onWorldMove={chat.emitWorldMove}
         onHealPadUsed={healAllRitmons}
         onHudUpdate={setHudState}
-        onSaveLocation={saveWorldLocation}
+        onSaveLocation={handleSaveWorldLocationSafe}
         onOpenStarterPicker={handleOpenStarterPicker}
         onOpenShop={handleOpenShop}
         onOpenHealCenter={handleOpenHealCenter}

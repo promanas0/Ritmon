@@ -154,9 +154,20 @@ function normalizeSave(raw?: Partial<PlayerSave>): PlayerSave {
   const col = Array.isArray(raw.collection) ? raw.collection : base.collection;
   const team = Array.isArray(raw.activeTeamIds) ? raw.activeTeamIds.slice(0, 3) : base.activeTeamIds;
   const starterChosen = raw.starterChosen !== undefined ? Boolean(raw.starterChosen) : col.length > 0;
+  // NEVER let a saved open-world account stay stuck on a temporary Battle Arena map!
+  const rawMap = typeof raw.currentMap === 'string' ? raw.currentMap : base.currentMap;
+  const stuckInArena = rawMap.startsWith('arena_');
+  const safeMap = stuckInArena ? (starterChosen ? 'pehla' : 'pehla_lab') : rawMap;
+  const safeRegion = stuckInArena ? 'Green Valley' : (raw.regionName || base.regionName);
+  const safePosX = stuckInArena ? (starterChosen ? 32 * 32 + 16 : 7 * 32 + 16) : (typeof raw.posX === 'number' ? raw.posX : base.posX);
+  const safePosY = stuckInArena ? (starterChosen ? 21 * 32 + 16 : 7 * 32 + 16) : (typeof raw.posY === 'number' ? raw.posY : base.posY);
   return {
     ...base,
     ...raw,
+    currentMap: safeMap,
+    regionName: safeRegion,
+    posX: safePosX,
+    posY: safePosY,
     coins: typeof raw.coins === 'number' ? raw.coins : base.coins,
     starterChosen,
     firstRivalDefeated: Boolean(raw.firstRivalDefeated),

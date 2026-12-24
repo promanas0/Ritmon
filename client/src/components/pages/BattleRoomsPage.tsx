@@ -261,9 +261,6 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
                     </button>
                   ))}
                 </div>
-                <div className="phase-note" style={{ marginTop: '0.2rem' }}>
-                  🏟 {MODE_INFO[mode].desc}
-                </div>
               </div>
 
               {/* Rule 1: Use Player Main Levels? */}
@@ -418,11 +415,6 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
               </div>
             </div>
 
-            <div className="phase-note" style={{ padding: '0.45rem 0.7rem' }}>
-              💡 <strong>Slot Switch:</strong> Kisi bhi khali <strong>Open Slot</strong> par click karo — turant us
-              slot ya Team A / Team B me shift ho jaoge!
-            </div>
-
             {statusMsg && <div className="auth-error">{statusMsg}</div>}
 
             {/* Team A vs Team B Interactive Slot Grid (1v1 -> 10v10 = 20 Players) */}
@@ -569,9 +561,8 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
 
             <div className="shop-list">
               {rooms.length === 0 ? (
-                <div className="phase-note" style={{ textAlign: 'center', padding: '1.2rem' }}>
-                  Abhi koi live room nahi hai — upar <strong>&quot;✚ CREATE ROOM&quot;</strong> button dabao! Alag page
-                  khulega jisme <strong>1v1, 2v2, 4v4, 20 Players</strong> sab options milenge.
+                <div className="phase-note" style={{ textAlign: 'center', padding: '1rem', color: 'var(--text-muted)' }}>
+                  No active rooms yet.
                 </div>
               ) : (
                 rooms.map((r) => (
@@ -631,25 +622,16 @@ export function BattleRoomsPage({ user, token, save, onEnterArena, onBack }: Bat
             {statusMsg && <div className="auth-error">{statusMsg}</div>}
 
             <h2 className="panel-heading" style={{ marginTop: '0.6rem' }}>
-              Explore Battle Arenas <span className="panel-badge">SIDE HEAL PADS</span>
+              Arena Modes <span className="panel-badge">START FROM ROOM</span>
             </h2>
             <div className="arena-preview-grid">
               {(['1v1', '2v2', '4v4', '20p'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  className="arena-preview-card"
-                  onClick={() => {
-                    soundFx.playUiConfirm();
-                    onEnterArena(MODE_INFO[m].arena);
-                  }}
-                >
+                <div key={m} className="arena-preview-card" style={{ cursor: 'default' }}>
                   <strong className="rpg-pixel-font" style={{ color: m === '20p' ? '#fde047' : '#38bdf8' }}>
                     {MODE_INFO[m].label}
                   </strong>
                   <small>{MODE_INFO[m].desc}</small>
-                  <span className="equip-pill equip-pill--active">🏟 Enter Arena Map ▶</span>
-                </button>
+                </div>
               ))}
             </div>
           </section>
