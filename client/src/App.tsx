@@ -23,6 +23,7 @@ import {
   type IncomingPvpStart,
   type LiveNotification,
   type LiveWorldPlayer,
+  type RoomRoundUpdatePayload,
 } from './state/useGlobalChat';
 import { apiUrl } from './config/api';
 import { isTouchDevice, requestMobileFullscreenLandscape } from './utils/mobileFullscreen';
@@ -45,6 +46,11 @@ export function App() {
   const [activeArenaOverride, setActiveArenaOverride] = useState<{
     roomCode: string;
     mapKey: 'arena_1v1' | 'arena_2v2' | 'arena_4v4' | 'arena_20p';
+    mode: '1v1' | '2v2' | '4v4' | '20p';
+    totalRounds: number;
+    currentRound: number;
+    teamAScore: number;
+    teamBScore: number;
     team: 'A' | 'B';
     slot: number;
     x: number;
@@ -52,6 +58,7 @@ export function App() {
     facing: Direction;
   } | null>(null);
   const [returnRoomCode, setReturnRoomCode] = useState<string | null>(null);
+  const [returnRoomView, setReturnRoomView] = useState<'room' | 'leaderboard'>('room');
   const [starterOpen, setStarterOpen] = useState(false);
   const [shopMode, setShopMode] = useState<'shop' | 'bag' | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
@@ -137,11 +144,36 @@ export function App() {
     });
   }, []);
 
+  const pendingRoundAdvanceRef = useRef<RoomRoundUpdatePayload | null>(null);
+
+  const handleRoomRoundUpdate = useCallback(
+    (payload: RoomRoundUpdatePayload) => {
+      const r = payload.room;
+      setActiveArenaOverride((prev) => {
+        if (!prev || prev.roomCode !== r.code) return prev;
+        const mySpawn = user ? r.spawnsByUserId?.[user.id] : undefined;
+        return {
+          ...prev,
+          currentRound: r.currentRound,
+          totalRounds: r.settings.totalRounds,
+          teamAScore: r.teamAScore,
+          teamBScore: r.teamBScore,
+          x: mySpawn?.x ?? prev.x,
+          y: mySpawn?.y ?? prev.y,
+          facing: mySpawn?.facing ?? prev.facing,
+        };
+      });
+      pendingRoundAdvanceRef.current = payload;
+    },
+    [user]
+  );
+
   const chat = useGlobalChat(
     token,
     chatOpen,
     handleIncomingPvpStart,
-    user ? { userId: user.id, displayName: save.displayName, playerCode: save.playerCode } : undefined
+    user ? { userId: user.id, displayName: save.displayName, playerCode: save.playerCode } : undefined,
+    handleRoomRoundUpdate
   );
 
   const leadPartner = useMemo(() => {
@@ -265,12 +297,25 @@ export function App() {
         }).catch(() => {});
       }
       setReturnRoomCode(code);
+      setReturnRoomView('room');
       setScreen('battle_rooms');
       return;
     }
 
     setScreen('lobby');
   }, [activeArenaOverride, chat, token]);
+
+  const handleOpenArenaLeaderboard = useCallback(() => {
+    if (!activeArenaOverride) return;
+    chat.leaveWorld();
+    virtualInputRef.current = { dx: 0, dy: 0, running: false };
+    setActiveBattle(null);
+    const code = activeArenaOverride.roomCode;
+    setActiveArenaOverride(null);
+    setReturnRoomCode(code);
+    setReturnRoomView('leaderboard');
+    setScreen('battle_rooms');
+  }, [activeArenaOverride, chat]);
 
   const handleGameReady = useCallback(
     (api: {
@@ -298,38 +343,78 @@ export function App() {
       applyBattleResult(result);
       setActiveBattle(null);
 
-      // After finishing a 1v1 Battle Arena duel, return cleanly back to the Room Page!
-      if (activeArenaOverride && activeArenaOverride.mapKey === 'arena_1v1') {
-        void handleExitWorld();
+      // Process multi-round Arena Match progression (swap spawns on new round OR show Leaderboard on match finish!)
+      const pending = pendingRoundAdvanceRef.current;
+      if (pending && activeArenaOverride && pending.room.code === activeArenaOverride.roomCode) {
+        pendingRoundAdvanceRef.current = null;
+        const r = pending.room;
+
+        if (pending.matchCompleted) {
+          const banner =
+            r.settings.mode === '20p'
+              ? `🏆 20P MATCH COMPLETE! #1: ${r.leaderboard[0]?.displayName ?? 'Champion'}!`
+              : `🏆 MATCH OVER! ${r.winnerTeam === 'DRAW' ? 'DRAW' : `TEAM ${r.winnerTeam} WINS`} (${r.teamAScore}-${r.teamBScore})!`;
+          chat.pushNotification({ id: `match_end_${Date.now()}`, kind: 'info', text: banner });
+          chat.leaveWorld();
+          const code = r.code;
+          setActiveArenaOverride(null);
+          setReturnRoomCode(code);
+          setReturnRoomView('leaderboard');
+          setScreen('battle_rooms');
+          return;
+        }
+
+        if (pending.roundAdvanced && user) {
+          healAllRitmons();
+          const nextSpawn = r.spawnsByUserId?.[user.id];
+          if (nextSpawn) {
+            gameApiRef.current.teleportToMap(r.arenaMapKey, nextSpawn.x, nextSpawn.y, nextSpawn.facing);
+          }
+          const roundMsg =
+            r.settings.mode === '20p'
+              ? `🔄 ROUND ${r.currentRound}/${r.settings.totalRounds}! All 20 spawns rotated & teams healed!`
+              : `🔄 ROUND ${r.currentRound}/${r.settings.totalRounds} · SIDES SWAPPED! (Team A ${r.teamAScore} - ${r.teamBScore} Team B)`;
+          chat.pushNotification({ id: `round_adv_${Date.now()}`, kind: 'info', text: roundMsg });
+        }
       }
     },
-    [activeArenaOverride, applyBattleResult, handleExitWorld]
+    [activeArenaOverride, applyBattleResult, chat, healAllRitmons, user]
   );
 
   const handleEnterArena = useCallback(
     (payload: ArenaLaunchPayload) => {
-      const fallbackSpawns: Record<ArenaLaunchPayload['arenaMapKey'], { x: number; y: number }> = {
-        arena_1v1: { x: 336, y: 432 },
-        arena_2v2: { x: 336, y: 496 },
-        arena_4v4: { x: 240, y: 592 },
-        arena_20p: { x: 208, y: 720 },
+      // Exact opposite-side fallback if server didn't attach spawnsByUserId
+      const sideFallbacks: Record<
+        ArenaLaunchPayload['arenaMapKey'],
+        { A: { x: number; y: number; facing: Direction }; B: { x: number; y: number; facing: Direction } }
+      > = {
+        arena_1v1: { A: { x: 336, y: 432, facing: 'right' }, B: { x: 848, y: 432, facing: 'left' } },
+        arena_2v2: { A: { x: 336, y: 496, facing: 'right' }, B: { x: 1296, y: 496, facing: 'left' } },
+        arena_4v4: { A: { x: 240, y: 592, facing: 'right' }, B: { x: 1872, y: 592, facing: 'left' } },
+        arena_20p: { A: { x: 208, y: 720, facing: 'right' }, B: { x: 2864, y: 720, facing: 'left' } },
       };
-      const sp = fallbackSpawns[payload.arenaMapKey];
+      const sp = payload.spawn ?? sideFallbacks[payload.arenaMapKey][payload.team];
+      pendingRoundAdvanceRef.current = null;
       setActiveArenaOverride({
         roomCode: payload.roomCode,
         mapKey: payload.arenaMapKey,
+        mode: payload.mode,
+        totalRounds: payload.totalRounds,
+        currentRound: payload.currentRound,
+        teamAScore: payload.teamAScore,
+        teamBScore: payload.teamBScore,
         team: payload.team,
         slot: payload.slot,
         x: sp.x,
         y: sp.y,
-        facing: payload.team === 'B' ? 'left' : 'right',
+        facing: sp.facing,
       });
       chat.joinWorld({
         arenaRoomCode: payload.roomCode,
         mapKey: payload.arenaMapKey,
         x: sp.x,
         y: sp.y,
-        facing: payload.team === 'B' ? 'left' : 'right',
+        facing: sp.facing,
         outfitId: save.outfitId,
         level: save.level,
         displayName: save.displayName,
@@ -536,7 +621,11 @@ export function App() {
           token={token}
           save={save}
           initialRoomCode={returnRoomCode}
-          onClearInitialRoom={() => setReturnRoomCode(null)}
+          initialRoomView={returnRoomView}
+          onClearInitialRoom={() => {
+            setReturnRoomCode(null);
+            setReturnRoomView('room');
+          }}
           onEnterArena={handleEnterArena}
           onBack={() => setScreen('lobby')}
         />
@@ -643,8 +732,15 @@ export function App() {
           save={save}
           outfit={currentOutfit}
           hudState={hudState}
-          worldServerInfo={chat.worldServerInfo}
           inArenaRoom={Boolean(activeArenaOverride)}
+          arenaRoundBanner={
+            activeArenaOverride
+              ? activeArenaOverride.mode === '20p'
+                ? `⚔ RD ${activeArenaOverride.currentRound}/${activeArenaOverride.totalRounds} · 20P`
+                : `⚔ RD ${activeArenaOverride.currentRound}/${activeArenaOverride.totalRounds} · A ${activeArenaOverride.teamAScore}-${activeArenaOverride.teamBScore} B`
+              : null
+          }
+          onOpenArenaLeaderboard={activeArenaOverride ? handleOpenArenaLeaderboard : undefined}
           virtualInputRef={virtualInputRef}
           onInteract={() => gameApiRef.current.interact()}
           onDismissDialogue={() => gameApiRef.current.dismissDialogue()}

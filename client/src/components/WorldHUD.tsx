@@ -6,8 +6,9 @@ interface WorldHUDProps {
   save: PlayerSave;
   outfit: CharacterOutfit;
   hudState: WorldHudState;
-  worldServerInfo?: { serverName: string; count: number; maxPlayers: number } | null;
   inArenaRoom?: boolean;
+  arenaRoundBanner?: string | null;
+  onOpenArenaLeaderboard?: () => void;
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
   onInteract: () => void;
   onDismissDialogue: () => void;
@@ -23,8 +24,9 @@ export function WorldHUD({
   save,
   outfit,
   hudState,
-  worldServerInfo,
   inArenaRoom,
+  arenaRoundBanner,
+  onOpenArenaLeaderboard,
   virtualInputRef,
   onInteract,
   onDismissDialogue,
@@ -109,11 +111,7 @@ export function WorldHUD({
               <img src="/sprites/icons/coin.png" alt="" width={16} height={16} className="pixel-art" />
               {save.coins}
             </span>
-            {worldServerInfo && (
-              <span className="server-channel-pill">
-                🌐 {worldServerInfo.serverName} · {worldServerInfo.count}/{worldServerInfo.maxPlayers}
-              </span>
-            )}
+            {arenaRoundBanner && <span className="server-channel-pill">{arenaRoundBanner}</span>}
           </div>
         </div>
 
@@ -126,6 +124,11 @@ export function WorldHUD({
                 LV.{save.level} · {save.activeTeamIds.length}/3 Team
               </div>
             </div>
+          )}
+          {inArenaRoom && onOpenArenaLeaderboard && (
+            <button type="button" className="rpg-btn rpg-btn--gold" onClick={onOpenArenaLeaderboard}>
+              🏆 Leaderboard
+            </button>
           )}
           <button type="button" className="rpg-btn" onClick={() => void toggleGameFullscreen()} title="Toggle 16:9 Fullscreen">
             <span>⛶</span>

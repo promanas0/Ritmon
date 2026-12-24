@@ -5,6 +5,18 @@ import { apiUrl } from '../../config/api';
 
 export type BattleRoomMode = '1v1' | '2v2' | '4v4' | '20p';
 export type RoomHpMode = 'default' | '100' | '200' | '500' | 'double';
+export type RoomTotalRounds = 5 | 7 | 9 | 11 | 14;
+
+export interface RoomLeaderboardEntry {
+  rank: number;
+  userId: string;
+  displayName: string;
+  playerCode: string;
+  team: 'A' | 'B';
+  wins: number;
+  losses: number;
+  points: number;
+}
 
 export interface BattleRoomState {
   code: string;
@@ -12,9 +24,15 @@ export interface BattleRoomState {
   status: 'lobby' | 'in_progress' | 'completed';
   arenaMapKey: 'arena_1v1' | 'arena_2v2' | 'arena_4v4' | 'arena_20p';
   maxPlayers: number;
+  currentRound: number;
+  teamAScore: number;
+  teamBScore: number;
+  winnerTeam: 'A' | 'B' | 'DRAW' | null;
+  winnerUserId: string | null;
   settings: {
     roomName: string;
     mode: BattleRoomMode;
+    totalRounds: RoomTotalRounds;
     useMainLevel: boolean;
     hpMode: RoomHpMode;
     maxRitmons: 1 | 2 | 3 | 6;
@@ -30,15 +48,25 @@ export interface BattleRoomState {
     team: 'A' | 'B';
     slot: number;
     ready: boolean;
+    wins?: number;
+    losses?: number;
   }[];
+  leaderboard?: RoomLeaderboardEntry[];
+  spawnsByUserId?: Record<string, { x: number; y: number; facing: 'left' | 'right' | 'up' | 'down' }>;
   createdAt: string;
 }
 
 export interface ArenaLaunchPayload {
   roomCode: string;
   arenaMapKey: 'arena_1v1' | 'arena_2v2' | 'arena_4v4' | 'arena_20p';
+  mode: BattleRoomMode;
+  totalRounds: RoomTotalRounds;
+  currentRound: number;
+  teamAScore: number;
+  teamBScore: number;
   team: 'A' | 'B';
   slot: number;
+  spawn?: { x: number; y: number; facing: 'left' | 'right' | 'up' | 'down' };
 }
 
 interface BattleRoomsPageProps {
@@ -46,6 +74,7 @@ interface BattleRoomsPageProps {
   token: string | null;
   save: PlayerSave;
   initialRoomCode?: string | null;
+  initialRoomView?: 'room' | 'leaderboard';
   onClearInitialRoom?: () => void;
   onEnterArena: (payload: ArenaLaunchPayload) => void;
   onBack: () => void;
@@ -86,17 +115,19 @@ export function BattleRoomsPage({
   token,
   save,
   initialRoomCode,
+  initialRoomView = 'room',
   onClearInitialRoom,
   onEnterArena,
   onBack,
 }: BattleRoomsPageProps) {
-  const [view, setView] = useState<'browse' | 'create' | 'room'>('browse');
+  const [view, setView] = useState<'browse' | 'create' | 'room' | 'leaderboard'>('browse');
   const [rooms, setRooms] = useState<BattleRoomState[]>([]);
   const [activeRoom, setActiveRoom] = useState<BattleRoomState | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const [roomName, setRoomName] = useState(`${save.displayName}'s Battle Room`);
   const [mode, setMode] = useState<BattleRoomMode>('1v1');
+  const [totalRounds, setTotalRounds] = useState<RoomTotalRounds>(5);
   const [useMainLevel, setUseMainLevel] = useState(true);
   const [hpMode, setHpMode] = useState<RoomHpMode>('default');
   const [maxRitmons, setMaxRitmons] = useState<1 | 2 | 3 | 6>(3);
@@ -106,11 +137,18 @@ export function BattleRoomsPage({
   const launchIntoArena = useCallback(
     (room: BattleRoomState) => {
       const me = room.participants.find((p) => p.userId === user.id);
+      const assignedSpawn = room.spawnsByUserId?.[user.id];
       onEnterArena({
         roomCode: room.code,
         arenaMapKey: room.arenaMapKey,
+        mode: room.settings.mode,
+        totalRounds: room.settings.totalRounds ?? 5,
+        currentRound: room.currentRound ?? 1,
+        teamAScore: room.teamAScore ?? 0,
+        teamBScore: room.teamBScore ?? 0,
         team: me?.team ?? 'A',
         slot: me?.slot ?? 1,
+        spawn: assignedSpawn,
       });
     },
     [onEnterArena, user.id]
@@ -141,7 +179,7 @@ export function BattleRoomsPage({
         if (!alive) return;
         if (data?.room) {
           setActiveRoom(data.room);
-          setView('room');
+          setView(initialRoomView === 'leaderboard' ? 'leaderboard' : 'room');
         } else {
           setActiveRoom(null);
           setView('browse');
@@ -154,7 +192,7 @@ export function BattleRoomsPage({
     return () => {
       alive = false;
     };
-  }, [initialRoomCode, onClearInitialRoom, token]);
+  }, [initialRoomCode, initialRoomView, onClearInitialRoom, token]);
 
   useEffect(() => {
     void fetchRooms();
@@ -185,7 +223,7 @@ export function BattleRoomsPage({
               return;
             }
             setActiveRoom(data.room);
-            if (data.room.status === 'in_progress') {
+            if (data.room.status === 'in_progress' && view !== 'leaderboard') {
               launchIntoArena(data.room);
             }
           })
@@ -195,7 +233,7 @@ export function BattleRoomsPage({
       }
     }, 1800);
     return () => window.clearInterval(timer);
-  }, [activeRoom, fetchRooms, launchIntoArena, token, user.id]);
+  }, [activeRoom, fetchRooms, launchIntoArena, token, user.id, view]);
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -204,7 +242,7 @@ export function BattleRoomsPage({
     const res = await fetch(apiUrl('/api/rooms'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ roomName, mode, useMainLevel, hpMode, maxRitmons, allowItems }),
+      body: JSON.stringify({ roomName, mode, totalRounds, useMainLevel, hpMode, maxRitmons, allowItems }),
     });
     const data = (await res.json()) as { room?: BattleRoomState; error?: string };
     if (!res.ok || !data.room) {
@@ -327,6 +365,26 @@ export function BattleRoomsPage({
               </div>
 
               <div className="form-field">
+                <span>Total Match Rounds (Auto-Swap Spawns Every Round!)</span>
+                <div className="ff-pill-row">
+                  {([5, 7, 9, 11, 14] as const).map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      className={`ff-option-pill ${totalRounds === r ? 'is-selected' : ''}`}
+                      onClick={() => {
+                        soundFx.playUiConfirm();
+                        setTotalRounds(r);
+                      }}
+                    >
+                      <strong>{r} ROUNDS</strong>
+                      <small>{mode === '20p' ? '20P Rank' : `First to ${Math.floor(r / 2) + 1}`}</small>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="form-field">
                 <span>Ritmon Level Rule</span>
                 <div className="ff-pill-row">
                   <button
@@ -422,6 +480,143 @@ export function BattleRoomsPage({
     );
   }
 
+  // ==================== DEDICATED SEPARATE ROOM LEADERBOARD PAGE ====================
+  if (view === 'leaderboard' && activeRoom) {
+    const entries: RoomLeaderboardEntry[] =
+      activeRoom.leaderboard && activeRoom.leaderboard.length > 0
+        ? activeRoom.leaderboard
+        : activeRoom.participants.map((p, idx) => ({
+            rank: idx + 1,
+            userId: p.userId,
+            displayName: p.displayName,
+            playerCode: p.playerCode,
+            team: p.team,
+            wins: p.wins ?? 0,
+            losses: p.losses ?? 0,
+            points: (p.wins ?? 0) * 100,
+          }));
+    const is20p = activeRoom.settings.mode === '20p';
+    const topWinner = entries[0];
+
+    return (
+      <div className="subpage-shell">
+        <header className="subpage-header">
+          <button
+            type="button"
+            className="rpg-btn rpg-btn--gold"
+            onClick={() => {
+              soundFx.playUiConfirm();
+              setView('room');
+            }}
+          >
+            ← Back to Room
+          </button>
+          <h1 className="subpage-title">🏆 ROOM LEADERBOARD</h1>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            {activeRoom.status === 'in_progress' && (
+              <button
+                type="button"
+                className="rpg-action-btn rpg-action-btn--accept"
+                style={{ padding: '0.35rem 0.75rem', fontSize: '0.72rem' }}
+                onClick={() => launchIntoArena(activeRoom)}
+              >
+                ⚔ Return to Arena ▶
+              </button>
+            )}
+            <span className="panel-badge">{activeRoom.code}</span>
+          </div>
+        </header>
+
+        <main
+          className="subpage-grid"
+          style={{ gridTemplateColumns: '1fr', maxInlineSize: '980px', marginInline: 'auto', inlineSize: '100%' }}
+        >
+          <section className="lobby-panel">
+            <div className="lb-score-banner">
+              <div>
+                <h2 className="dialog-title" style={{ margin: 0 }}>
+                  {activeRoom.settings.roomName}
+                </h2>
+                <div className="hud-sub" style={{ marginTop: '0.2rem' }}>
+                  {MODE_INFO[activeRoom.settings.mode].label} · Round {activeRoom.currentRound ?? 1} /{' '}
+                  {activeRoom.settings.totalRounds ?? 5}
+                </div>
+              </div>
+
+              {is20p ? (
+                <div className="lb-team-score-pill">
+                  <span>👑 #1 LEADER:</span>
+                  <strong style={{ color: '#fde047' }}>
+                    {topWinner ? `${topWinner.displayName} (${topWinner.wins} Defeats)` : 'Waiting for battles'}
+                  </strong>
+                </div>
+              ) : (
+                <div className="lb-team-score-pill">
+                  <span style={{ color: '#38bdf8', fontWeight: 900 }}>TEAM A: {activeRoom.teamAScore ?? 0}</span>
+                  <span>—</span>
+                  <span style={{ color: '#fb7185', fontWeight: 900 }}>TEAM B: {activeRoom.teamBScore ?? 0}</span>
+                  {activeRoom.winnerTeam && (
+                    <span className="order-pill order-pill--lead">
+                      🏆 {activeRoom.winnerTeam === 'DRAW' ? 'DRAW' : `TEAM ${activeRoom.winnerTeam} WINS!`}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="leaderboard-table">
+              <div className="lb-row lb-row--head">
+                <span>POS</span>
+                <span>PLAYER</span>
+                <span>{is20p ? 'STATUS' : 'TEAM'}</span>
+                <span>DEFEATED</span>
+                <span>LOSSES</span>
+                <span>POINTS</span>
+              </div>
+
+              {entries.map((row) => {
+                const isMe = row.userId === user.id;
+                const medal = row.rank === 1 ? '🥇 #1' : row.rank === 2 ? '🥈 #2' : row.rank === 3 ? '🥉 #3' : `#${row.rank}`;
+                return (
+                  <div
+                    key={row.userId}
+                    className={`lb-row ${row.rank <= 3 ? `lb-rank-${row.rank}` : ''} ${isMe ? 'lb-row--me' : ''}`}
+                  >
+                    <strong className="rpg-pixel-font">{medal}</strong>
+                    <div>
+                      <strong>
+                        {row.displayName}{' '}
+                        {isMe && <span className="type-chip" style={{ color: '#38bdf8' }}>YOU</span>}
+                      </strong>
+                      <div className="hud-sub">{row.playerCode}</div>
+                    </div>
+                    <span>
+                      {is20p ? (
+                        <span className="type-chip" style={{ color: row.rank === 1 ? '#fde047' : '#cbd5e1' }}>
+                          {row.rank === 1 ? '👑 Champion' : 'Fighter'}
+                        </span>
+                      ) : (
+                        <span
+                          className="type-chip"
+                          style={{ color: row.team === 'A' ? '#38bdf8' : '#fb7185' }}
+                        >
+                          TEAM {row.team}
+                        </span>
+                      )}
+                    </span>
+                    <strong style={{ color: '#4ade80' }}>{row.wins}</strong>
+                    <span style={{ color: '#fda4af' }}>{row.losses}</span>
+                    <strong style={{ color: '#fde047' }}>{row.points} PTS</strong>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="subpage-shell">
       <header className="subpage-header">
@@ -436,7 +631,22 @@ export function BattleRoomsPage({
           ← Back to Lobby
         </button>
         <h1 className="subpage-title">⚔ BATTLE ROOMS (1v1 · 2v2 · 4v4 · 20P)</h1>
-        <span className="panel-badge">TEAM: {save.activeTeamIds.length}/3 READY</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          {view === 'room' && activeRoom && (
+            <button
+              type="button"
+              className="rpg-action-btn rpg-action-btn--gold"
+              style={{ padding: '0.35rem 0.85rem', fontSize: '0.76rem' }}
+              onClick={() => {
+                soundFx.playUiConfirm();
+                setView('leaderboard');
+              }}
+            >
+              🏆 Leaderboard
+            </button>
+          )}
+          <span className="panel-badge">TEAM: {save.activeTeamIds.length}/3 READY</span>
+        </div>
       </header>
 
       {/* ==================== INSIDE ACTIVE ROOM LOBBY ==================== */}
@@ -462,6 +672,9 @@ export function BattleRoomsPage({
               </div>
 
               <div className="room-rules-chips">
+                <span className="type-chip" style={{ color: '#fde047' }}>
+                  🔄 {activeRoom.settings.totalRounds ?? 5} Rounds
+                </span>
                 <span className="type-chip">
                   {activeRoom.settings.useMainLevel ? '📈 Main Levels' : '⚖ Fair Lv.50'}
                 </span>

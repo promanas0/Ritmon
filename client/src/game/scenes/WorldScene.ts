@@ -1251,10 +1251,10 @@ export class WorldScene extends Phaser.Scene {
       });
     }
 
-    // Spawn Player (for Battle Arenas, place each player at their EXACT distinct Team/Slot spawn from Tiled Spawns layer!)
+    // Spawn Player: For Battle Arenas, ALWAYS respect exact server-assigned opposite/swapped spawn coordinates first!
     let spawnX = this.initData.spawnX;
     let spawnY = this.initData.spawnY;
-    if (this.descriptor.key.startsWith('arena_')) {
+    if (this.descriptor.key.startsWith('arena_') && (!spawnX || !spawnY)) {
       const spawnsLayer = mapJson.layers.find((l) => l.type === 'objectgroup' && l.name === 'Spawns');
       const objs = spawnsLayer?.objects ?? [];
       if (objs.length > 0) {
@@ -2605,11 +2605,13 @@ export class WorldScene extends Phaser.Scene {
     this.syncRemotePlayers();
 
     // 0-ARENA-PVP: Inside any Battle Arena, walking close to an opposing player AUTO-STARTS a PvP Duel!
+    // (In 20P Battle Royale, ANY player can battle ANY other player to climb the Leaderboard!)
     if (this.descriptor.key.startsWith('arena_') && time >= this.pvpCooldownUntil && save.collection.length > 0) {
       const remotes = bridge.getRemotePlayers?.() ?? [];
+      const isFreeForAll20p = this.descriptor.key === 'arena_20p';
       for (const rp of remotes) {
         if (!rp.userId || rp.userId === bridge.myUserId || rp.mapKey !== this.descriptor.key) continue;
-        if (bridge.arenaTeam && rp.team && rp.team === bridge.arenaTeam) continue;
+        if (!isFreeForAll20p && bridge.arenaTeam && rp.team && rp.team === bridge.arenaTeam) continue;
         const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, rp.x, rp.y);
         if (d <= 62) {
           this.pvpCooldownUntil = time + 9000;

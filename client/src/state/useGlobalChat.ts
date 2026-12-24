@@ -151,11 +151,41 @@ export interface PvpPerspectiveView {
 
 export type IncomingPvpStart = PvpPerspectiveView;
 
+export interface RoomRoundUpdatePayload {
+  room: {
+    code: string;
+    status: 'lobby' | 'in_progress' | 'completed';
+    arenaMapKey: 'arena_1v1' | 'arena_2v2' | 'arena_4v4' | 'arena_20p';
+    currentRound: number;
+    teamAScore: number;
+    teamBScore: number;
+    winnerTeam: 'A' | 'B' | 'DRAW' | null;
+    winnerUserId: string | null;
+    settings: { roomName: string; mode: '1v1' | '2v2' | '4v4' | '20p'; totalRounds: number };
+    leaderboard: {
+      rank: number;
+      userId: string;
+      displayName: string;
+      playerCode: string;
+      team: 'A' | 'B';
+      wins: number;
+      losses: number;
+      points: number;
+    }[];
+    spawnsByUserId: Record<string, { x: number; y: number; facing: Direction }>;
+  };
+  roundAdvanced: boolean;
+  matchCompleted: boolean;
+  roundWinnerName: string;
+  roundWinnerTeam: 'A' | 'B';
+}
+
 export function useGlobalChat(
   token: string | null,
   isOpen: boolean,
   onPvpStart?: (payload: IncomingPvpStart) => void,
-  myProfile?: { userId: string; displayName: string; playerCode: string }
+  myProfile?: { userId: string; displayName: string; playerCode: string },
+  onRoomRoundUpdate?: (payload: RoomRoundUpdatePayload) => void
 ) {
   const [messages, setMessages] = useState<GlobalChatMessage[]>([]);
   const [serverMessages, setServerMessages] = useState<GlobalChatMessage[]>([]);
@@ -174,6 +204,8 @@ export function useGlobalChat(
   const onWorldJoinedCbRef = useRef<((info: WorldServerInfo) => void) | null>(null);
   const onPvpStartRef = useRef(onPvpStart);
   onPvpStartRef.current = onPvpStart;
+  const onRoomRoundUpdateRef = useRef(onRoomRoundUpdate);
+  onRoomRoundUpdateRef.current = onRoomRoundUpdate;
   const onPvpTurnResolvedRef = useRef<((payload: { state: PvpPerspectiveView; events: PvpTurnEvent[] }) => void) | null>(null);
   const myProfileRef = useRef(myProfile);
   myProfileRef.current = myProfile;
@@ -406,6 +438,10 @@ export function useGlobalChat(
     socket.on('pvp:turn_resolved', (payload: { state: PvpPerspectiveView; events: PvpTurnEvent[] }) => {
       setPvpLiveState(payload.state);
       onPvpTurnResolvedRef.current?.(payload);
+    });
+
+    socket.on('room:round_update', (payload: RoomRoundUpdatePayload) => {
+      onRoomRoundUpdateRef.current?.(payload);
     });
 
     // ==================== 12-PLAYER OPEN-WORLD LIVE SERVER EVENTS ====================

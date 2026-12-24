@@ -35,6 +35,7 @@ import {
   leaveBattleRoom,
   listOpenRooms,
   moveRoomSlot,
+  recordArenaDuelResult,
   returnRoomToLobby,
   startBattleRoom,
   switchRoomTeam,
@@ -917,7 +918,7 @@ io.on('connection', async (socket) => {
     }
   );
 
-  socket.on('pvp:action', (payload: { duelId?: string; action?: PvpActionInput }) => {
+  socket.on('pvp:action', async (payload: { duelId?: string; action?: PvpActionInput }) => {
     const duelId = String(payload?.duelId ?? '').trim();
     if (!duelId || !payload?.action) return;
     const res = submitPvpAction(duelId, user.id, payload.action);
@@ -932,6 +933,24 @@ io.on('connection', async (socket) => {
     }
     io.to(`user:${res.p1UserId}`).emit('pvp:turn_resolved', { state: res.p1View, events: res.events });
     io.to(`user:${res.p2UserId}`).emit('pvp:turn_resolved', { state: res.p2View, events: res.events });
+
+    // If an Arena PvP duel just ended, update Room Rounds, Team Score, Swapped Spawns & Leaderboard!
+    if (res.p1View.status === 'ended' && res.p1View.mode === 'arena' && res.p1View.winnerUserId) {
+      const winnerId = res.p1View.winnerUserId;
+      const loserId = winnerId === res.p1UserId ? res.p2UserId : res.p1UserId;
+      const scored = await recordArenaDuelResult(winnerId, loserId);
+      if (scored) {
+        for (const p of scored.room.participants) {
+          io.to(`user:${p.userId}`).emit('room:round_update', {
+            room: scored.room,
+            roundAdvanced: scored.roundAdvanced,
+            matchCompleted: scored.matchCompleted,
+            roundWinnerName: scored.roundWinnerName,
+            roundWinnerTeam: scored.roundWinnerTeam,
+          });
+        }
+      }
+    }
   });
 
   socket.on('world:leave', () => {
@@ -995,13 +1014,27 @@ io.on('connection', async (socket) => {
     }
   );
 
-  socket.on('disconnect', () => {
+  socket.on('disconnect', async () => {
     const pvpForfeit = forfeitUserPvpOnDisconnect(user.id);
     if (pvpForfeit) {
       io.to(`user:${pvpForfeit.opponentUserId}`).emit('pvp:turn_resolved', {
         state: pvpForfeit.opponentView,
         events: pvpForfeit.events,
       });
+      if (pvpForfeit.opponentView.mode === 'arena') {
+        const scored = await recordArenaDuelResult(pvpForfeit.opponentUserId, user.id);
+        if (scored) {
+          for (const p of scored.room.participants) {
+            io.to(`user:${p.userId}`).emit('room:round_update', {
+              room: scored.room,
+              roundAdvanced: scored.roundAdvanced,
+              matchCompleted: scored.matchCompleted,
+              roundWinnerName: scored.roundWinnerName,
+              roundWinnerTeam: scored.roundWinnerTeam,
+            });
+          }
+        }
+      }
     }
     const left = leaveWorldServer(socket.id);
     if (left) {
