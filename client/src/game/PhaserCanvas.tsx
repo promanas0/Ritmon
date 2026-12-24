@@ -126,8 +126,12 @@ export function PhaserCanvas(props: PhaserCanvasProps) {
         default: 'arcade',
         arcade: {
           gravity: { x: 0, y: 0 },
+          fixedStep: false,
           debug: false,
         },
+      },
+      fps: {
+        smoothStep: true,
       },
       scene: [BootScene, WorldScene],
     });

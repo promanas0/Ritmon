@@ -2111,6 +2111,7 @@ input:focus-visible {
 }
 
 .emu-dpad-arm {
+  pointer-events: none;
   position: absolute;
   display: grid;
   place-items: center;
@@ -2119,7 +2120,7 @@ input:focus-visible {
   color: #cbd5e1;
   font-size: 0.88rem;
   font-weight: 900;
-  transition: background 80ms ease, transform 80ms ease;
+  transition: background 80ms ease;
 }
 
 .emu-dpad-arm.is-pressed {
@@ -2162,6 +2163,7 @@ input:focus-visible {
 }
 
 .emu-dpad-center {
+  pointer-events: none;
   position: absolute;
   inline-size: 32%;
   block-size: 32%;

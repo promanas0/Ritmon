@@ -1194,11 +1194,11 @@ export class WorldScene extends Phaser.Scene {
     this.highlightRing.setDepth(4);
     this.highlightRing.setVisible(false);
 
-    // Camera Follow — smooth zero-jitter follow (roundPixels=false + clean half/integer zoom eliminates walk vibration!)
+    // Camera Follow — 1:1 locked zero-lag follow (with fixedStep:false + integer zoom = ZERO vibration on 60/90/120Hz phones!)
     const cam = this.cameras.main;
     cam.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     cam.roundPixels = false;
-    cam.startFollow(this.player, false, 0.24, 0.24);
+    cam.startFollow(this.player, false, 1, 1);
     this.updateCameraZoom();
     this.scale.off('resize', this.updateCameraZoom, this);
     this.scale.on('resize', this.updateCameraZoom, this);
@@ -2137,12 +2137,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private updateCameraZoom(): void {
-    const w = this.scale.width;
-    const h = this.scale.height;
-    const isMobileLandscape = h <= 520 && w > h;
-    // Clean exact 1.5 / 2.0 zooms eliminate sub-pixel camera beat-frequency vibration while walking!
-    const baseZoom = isMobileLandscape ? 1.5 : w < 640 ? 1.5 : w < 1024 ? 2.0 : 2.0;
-    this.cameras.main.setZoom(this.descriptor.isInterior ? baseZoom + 0.5 : baseZoom);
+    // Exact integer 2x zoom across mobile & desktop completely eliminates 1.5x/2.5x pixel-art shimmer while walking!
+    this.cameras.main.setZoom(2);
   }
 
   private triggerPortal(portal: PortalZone): void {
@@ -2405,7 +2401,7 @@ export class WorldScene extends Phaser.Scene {
       this.player.play(`${this.outfitId}_idle_${this.facing}`, true);
     }
 
-    this.playerLabel.setPosition(Math.round(this.player.x), Math.round(this.player.y - 22));
+    this.playerLabel.setPosition(this.player.x, this.player.y - 22);
 
     // 0. LIVE 12-PLAYER MULTIPLAYER SYNC (85ms while moving + 1500ms heartbeat when idle so players NEVER desync!)
     const isMovingNow = vx !== 0 || vy !== 0;
@@ -2773,7 +2769,7 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
-    if (prevId !== (closest?.id ?? null) || time - this.lastHudPush > 120) {
+    if (prevId !== (closest?.id ?? null) || time - this.lastHudPush > 320) {
       this.lastHudPush = time;
       this.pushHudState(isRunning);
     }

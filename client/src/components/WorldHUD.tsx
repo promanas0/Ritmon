@@ -36,16 +36,27 @@ export function WorldHUD({
   onReturnToLobby,
 }: WorldHUDProps) {
   const dpadRef = useRef<HTMLDivElement | null>(null);
+  const activePointerIdRef = useRef<number | null>(null);
+  const lastDirRef = useRef({ up: false, down: false, left: false, right: false });
   const [activeDir, setActiveDir] = useState({ up: false, down: false, left: false, right: false });
   const [touchRun, setTouchRun] = useState(false);
   const [dismissPortraitTip, setDismissPortraitTip] = useState(false);
 
+  const applyDirState = (up: boolean, down: boolean, left: boolean, right: boolean) => {
+    virtualInputRef.current.dx = (right ? 1 : 0) - (left ? 1 : 0);
+    virtualInputRef.current.dy = (down ? 1 : 0) - (up ? 1 : 0);
+    const prev = lastDirRef.current;
+    if (prev.up !== up || prev.down !== down || prev.left !== left || prev.right !== right) {
+      lastDirRef.current = { up, down, left, right };
+      setActiveDir({ up, down, left, right });
+    }
+  };
+
   const updateDpadFromPointer = (e: React.PointerEvent<HTMLDivElement>, active: boolean) => {
     const el = dpadRef.current;
     if (!el || !active) {
-      virtualInputRef.current.dx = 0;
-      virtualInputRef.current.dy = 0;
-      setActiveDir({ up: false, down: false, left: false, right: false });
+      activePointerIdRef.current = null;
+      applyDirState(false, false, false, false);
       return;
     }
 
@@ -54,26 +65,23 @@ export function WorldHUD({
     const cy = rect.top + rect.height / 2;
     const rx = e.clientX - cx;
     const ry = e.clientY - cy;
-    const deadZone = rect.width * 0.17;
+    const dist = Math.hypot(rx, ry);
+    const wasMoving = lastDirRef.current.up || lastDirRef.current.down || lastDirRef.current.left || lastDirRef.current.right;
+    // Hysteresis deadzone prevents thumb micro-tremors near center from flickering walk ON/OFF!
+    const deadZone = rect.width * (wasMoving ? 0.08 : 0.14);
 
-    if (Math.hypot(rx, ry) < deadZone) {
-      virtualInputRef.current.dx = 0;
-      virtualInputRef.current.dy = 0;
-      setActiveDir({ up: false, down: false, left: false, right: false });
+    if (dist < deadZone) {
+      applyDirState(false, false, false, false);
       return;
     }
 
-    const angle = Math.atan2(ry, rx);
-    const deg = (angle * 180) / Math.PI;
-    // Crisp 4-way + smooth diagonal sectors with roomy deadzone so forward/back/left/right feel clean & distinct
-    const right = deg > -58 && deg < 58;
-    const left = deg > 122 || deg < -122;
-    const down = deg > 32 && deg < 148;
-    const up = deg < -32 && deg > -148;
+    const deg = (Math.atan2(ry, rx) * 180) / Math.PI;
+    const right = deg > -56 && deg < 56;
+    const left = deg > 124 || deg < -124;
+    const down = deg > 34 && deg < 146;
+    const up = deg < -34 && deg > -146;
 
-    virtualInputRef.current.dx = (right ? 1 : 0) - (left ? 1 : 0);
-    virtualInputRef.current.dy = (down ? 1 : 0) - (up ? 1 : 0);
-    setActiveDir({ up, down, left, right });
+    applyDirState(up, down, left, right);
   };
 
   const dlg = hudState.activeDialogue;
@@ -217,14 +225,31 @@ export function WorldHUD({
             role="application"
             aria-label="Emulator directional D-Pad"
             onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
+              if (activePointerIdRef.current !== null && activePointerIdRef.current !== e.pointerId) return;
+              activePointerIdRef.current = e.pointerId;
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                // Ignore capture error on older mobile WebViews
+              }
               updateDpadFromPointer(e, true);
             }}
             onPointerMove={(e) => {
-              if (e.buttons > 0) updateDpadFromPointer(e, true);
+              if (activePointerIdRef.current !== e.pointerId) return;
+              updateDpadFromPointer(e, true);
             }}
-            onPointerUp={(e) => updateDpadFromPointer(e, false)}
-            onPointerCancel={(e) => updateDpadFromPointer(e, false)}
+            onPointerUp={(e) => {
+              if (activePointerIdRef.current !== e.pointerId) return;
+              updateDpadFromPointer(e, false);
+            }}
+            onPointerCancel={(e) => {
+              if (activePointerIdRef.current !== e.pointerId) return;
+              updateDpadFromPointer(e, false);
+            }}
+            onLostPointerCapture={(e) => {
+              if (activePointerIdRef.current !== e.pointerId) return;
+              updateDpadFromPointer(e, false);
+            }}
           >
             <div className={`emu-dpad-arm emu-dpad-arm--up ${activeDir.up ? 'is-pressed' : ''}`}>▲</div>
             <div className={`emu-dpad-arm emu-dpad-arm--down ${activeDir.down ? 'is-pressed' : ''}`}>▼</div>
