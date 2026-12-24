@@ -3,9 +3,11 @@ import type {
   ActiveDialogueState,
   BattleRequest,
   Direction,
+  ForestHuntQuestStatus,
   HoneyQuestStatus,
   InteractableTarget,
   LostGirlQuestStatus,
+  MountainBrotherQuestStatus,
   PlayerSave,
   RitmonSpecies,
   VirtualInputState,
@@ -55,6 +57,8 @@ export interface WorldSceneBridge {
   onStartBattle: (req: BattleRequest) => void;
   onUpdateLostGirlQuest: (status: LostGirlQuestStatus, grantReward?: boolean) => void;
   onUpdateHoneyQuest: (status: HoneyQuestStatus, completeWithReward?: boolean) => void;
+  onUpdateForestHuntQuest: (status: ForestHuntQuestStatus, grantReward?: boolean) => void;
+  onUpdateMountainBrotherQuest: (status: MountainBrotherQuestStatus, grantReward?: boolean) => void;
 }
 
 interface WorldSceneInitData {
@@ -98,6 +102,14 @@ const CAVE_MAP_KEYS = new Set(['pehla6', 'pehla10', 'pehla11']);
 const FATHER_TILE = { x: 64, y: 21 };
 const GIRL_HOUSE_TILE = { x: 20, y: 12 }; // Tucked beside House 1!
 const GIRL_REUNITED_TILE = { x: 64, y: 20 };
+
+// Map 2 (pehla2) Forest 5-Ritmon Hunt Quest NPC
+const FOREST_RANGER_TILE = { x: 8, y: 20 };
+
+// Map 4 (pehla4) Rescue Trapped Brother Quest coordinates
+const BROTHER_SAM_TILE = { x: 6, y: 22 };      // Worried little brother right at Map 4 start!
+const BROTHER_LEO_TILE = { x: 74, y: 27 };     // Trapped older brother at far East end of Map 4!
+const BROTHER_REUNITED_TILE = { x: 7, y: 22 }; // Reunited beside Sam at Map 4 start!
 
 // Map 3 (pehla3) & Map 2 (pehla2) "Anya's Wild Honey" Quest coordinates
 const FARMER_TILE = { x: 42, y: 40 };  // Standing right beside Thatched Farmhouse (pehla3_house05) on pehla3!
@@ -152,6 +164,15 @@ export class WorldScene extends Phaser.Scene {
   private honeyBossObjects: Phaser.GameObjects.GameObject[] = [];
   private anyaPip?: Phaser.GameObjects.Text;
   private farmerPip?: Phaser.GameObjects.Text;
+  private forestRangerPip?: Phaser.GameObjects.Text;
+  // Map 4 Rescue Brother Quest objects
+  private samPip?: Phaser.GameObjects.Text;
+  private leoSprite?: Phaser.GameObjects.Sprite;
+  private leoShadow?: Phaser.GameObjects.Ellipse;
+  private leoLabel?: Phaser.GameObjects.Text;
+  private leoPip?: Phaser.GameObjects.Text;
+  private leoSurroundMonsters: Phaser.GameObjects.GameObject[] = [];
+  private leoFollowTrail: { x: number; y: number }[] = [];
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd?: {
     W: Phaser.Input.Keyboard.Key;
@@ -254,6 +275,14 @@ export class WorldScene extends Phaser.Scene {
     this.honeyBossObjects = [];
     this.anyaPip = undefined;
     this.farmerPip = undefined;
+    this.forestRangerPip = undefined;
+    this.samPip = undefined;
+    this.leoSprite = undefined;
+    this.leoShadow = undefined;
+    this.leoLabel = undefined;
+    this.leoPip = undefined;
+    this.leoSurroundMonsters = [];
+    this.leoFollowTrail = [];
     this.girlSprite = undefined;
     this.girlShadow = undefined;
     this.girlLabel = undefined;
@@ -520,8 +549,183 @@ export class WorldScene extends Phaser.Scene {
           radius: 66,
         });
       }
+      // Map 2 (pehla2) Forest 5-Ritmon Hunt Mission NPC (Ranger Kael near west entrance!)
+      const rx = FOREST_RANGER_TILE.x * 32 + 16;
+      const ry = FOREST_RANGER_TILE.y * 32 + 16;
+      this.placeCharacterVisual(colliders, rx, ry, 'npc_guide');
+      this.add
+        .text(rx, ry - 27, 'Ranger Kael', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#86efac',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      this.forestRangerPip = this.add
+        .text(rx, ry - 40, save.forestHuntQuest === 'completed' ? '✔' : '!', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '13px',
+          fontStyle: 'bold',
+          color: save.forestHuntQuest === 'completed' ? '#4ade80' : '#facc15',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      this.tweens.add({ targets: this.forestRangerPip, y: ry - 45, duration: 620, yoyo: true, repeat: -1 });
+      this.interactables.push({
+        id: 'quest_forest_ranger_kael',
+        label: 'Talk to Ranger Kael (Forest Mission)',
+        kind: 'quest_forest_ranger',
+        title: 'Ranger Kael · Forest Warden',
+        portrait: '/sprites/npcs/npc_guide.png',
+        body: '',
+        x: rx,
+        y: ry,
+        radius: 66,
+      });
     }
 
+    // Map 4 (pehla4 — Mountain Pass): Rescue Trapped Brother Quest (Sam at West Entrance + Trapped Leo surrounded by 3 wild Ritmons at Far East End!)
+    if (this.descriptor.key === 'pehla4') {
+      const sx = BROTHER_SAM_TILE.x * 32 + 16;
+      const sy = BROTHER_SAM_TILE.y * 32 + 16;
+      this.placeCharacterVisual(colliders, sx, sy, 'dlicom_blue');
+      this.add
+        .text(sx, sy - 24, 'Sam', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#fde047',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      this.samPip = this.add
+        .text(sx, sy - 37, save.mountainBrotherQuest === 'completed' ? '✔' : '!', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '13px',
+          fontStyle: 'bold',
+          color: save.mountainBrotherQuest === 'completed' ? '#4ade80' : '#facc15',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      this.tweens.add({ targets: this.samPip, y: sy - 42, duration: 600, yoyo: true, repeat: -1 });
+      this.interactables.push({
+        id: 'quest_brother_sam',
+        label: save.mountainBrotherQuest === 'escorting' ? 'Return Leo to Sam!' : 'Talk to Sam',
+        kind: 'quest_brother_sam',
+        title: 'Sam · Worried Little Brother',
+        portrait: '/sprites/characters/portraits/dlicom_blue_portrait.png',
+        body: '',
+        x: sx,
+        y: sy,
+        radius: 66,
+      });
+
+      // Older Brother Leo (trapped at East End, following player during escort, or reunited with Sam!)
+      const startLeoX =
+        save.mountainBrotherQuest === 'completed'
+          ? BROTHER_REUNITED_TILE.x * 32 + 16
+          : save.mountainBrotherQuest === 'escorting'
+            ? Phaser.Math.Clamp(this.initData.spawnX - 28, 32, map.widthInPixels - 32)
+            : BROTHER_LEO_TILE.x * 32 + 16;
+      const startLeoY =
+        save.mountainBrotherQuest === 'completed'
+          ? BROTHER_REUNITED_TILE.y * 32 + 16
+          : save.mountainBrotherQuest === 'escorting'
+            ? Phaser.Math.Clamp(this.initData.spawnY + 6, 32, map.heightInPixels - 32)
+            : BROTHER_LEO_TILE.y * 32 + 16;
+
+      this.leoShadow = this.add.ellipse(startLeoX, startLeoY + 13, 20, 8, 0x000000, 0.36).setDepth(4.5);
+      this.leoSprite = this.add.sprite(startLeoX, startLeoY, 'dlicom_green', 0).setDepth(5.6);
+      this.leoLabel = this.add
+        .text(startLeoX, startLeoY - 23, 'Brother Leo', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#86efac',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      this.leoPip = this.add
+        .text(
+          startLeoX,
+          startLeoY - 36,
+          save.mountainBrotherQuest === 'completed'
+            ? '♥'
+            : save.mountainBrotherQuest === 'escorting'
+              ? 'Follow'
+              : 'HELP!',
+          {
+            fontFamily: 'Segoe UI, sans-serif',
+            fontSize: '10px',
+            fontStyle: 'bold',
+            color: save.mountainBrotherQuest === 'completed' ? '#4ade80' : '#fda4af',
+            stroke: '#090e1a',
+            strokeThickness: 3,
+          }
+        )
+        .setOrigin(0.5)
+        .setDepth(16);
+
+      this.interactables.push({
+        id: 'quest_brother_leo',
+        label: 'Rescue Brother Leo',
+        kind: 'quest_brother_leo',
+        title: 'Leo · Trapped Older Brother',
+        portrait: '/sprites/characters/portraits/dlicom_green_portrait.png',
+        body: '',
+        x: startLeoX,
+        y: startLeoY,
+        radius: 78,
+      });
+
+      // 3 Wild Ritmons surrounding Brother Leo until defeated!
+      const ambushDefeated =
+        save.mountainBrotherQuest === 'escorting' ||
+        save.mountainBrotherQuest === 'completed' ||
+        save.defeatedTrainers.includes('quest_map4_brothers_ambush') ||
+        SESSION_DEFEATED_TRAINERS.has('quest_map4_brothers_ambush');
+
+      if (!ambushDefeated) {
+        const ring = [
+          { key: 'ow_rocky', dx: -40, dy: 4, tag: 'Rocky Lv.10' },
+          { key: 'ow_icey', dx: 40, dy: 4, tag: 'Icey Lv.11' },
+          { key: 'ow_frosty', dx: 0, dy: 38, tag: 'Frosty Lv.11' },
+        ];
+        for (const m of ring) {
+          const mx = BROTHER_LEO_TILE.x * 32 + 16 + m.dx;
+          const my = BROTHER_LEO_TILE.y * 32 + 16 + m.dy;
+          const sh = this.add.ellipse(mx, my + 10, 20, 7, 0x000000, 0.36).setDepth(4.8);
+          const spr = this.add
+            .image(mx, my - 2, this.textures.exists(m.key) ? m.key : 'ow_rocky')
+            .setScale(1.15)
+            .setDepth(5.7);
+          this.tweens.add({ targets: spr, y: my - 7, duration: 520, yoyo: true, repeat: -1 });
+          const lbl = this.add
+            .text(mx, my - 21, m.tag, {
+              fontFamily: 'Segoe UI, sans-serif',
+              fontSize: '9px',
+              fontStyle: 'bold',
+              color: '#fda4af',
+              backgroundColor: '#4c0519',
+              padding: { x: 3, y: 1 },
+            })
+            .setOrigin(0.5)
+            .setDepth(16);
+          this.leoSurroundMonsters.push(sh, spr, lbl);
+        }
+      }
+    }
     // Map 3 (pehla3 — Item Shop Village): Farmer Thomas standing beside Thatched Farmhouse!
     if (this.descriptor.key === 'pehla3') {
       const fx = FARMER_TILE.x * 32 + 16;
@@ -1349,6 +1553,166 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
+  // ==================== MAP 2 MISSION: DEFEAT 5 WILD FOREST RITMONS (1,000 COINS + 150 XP) ====================
+  private openForestRangerDialogue(): void {
+    const save = this.getBridge().getSave();
+    const q = save.forestHuntQuest;
+    const count = save.forestHuntCount;
+    soundFx.playUiConfirm();
+
+    if (q === 'completed') {
+      this.openDialogue({
+        title: 'Ranger Kael · Forest Warden',
+        body: `Thanks again for calming the wild Ritmons in the Forest Maze, ${save.displayName}! Enjoy your 1,000 Coins reward!`,
+        tag: 'MISSION COMPLETE',
+        portrait: '/sprites/npcs/npc_guide.png',
+        actions: [{ id: 'close', label: '✔ Happy to help!', variant: 'accept' }],
+      });
+      return;
+    }
+
+    if (q === 'accepted' && count >= 5) {
+      this.openDialogue({
+        title: 'Ranger Kael · Forest Mission Complete!',
+        body: `Awesome work, ${save.displayName}! You defeated all 5 wild Forest Ritmons! Claim your reward of 1,000 Coins and +150 Trainer XP!`,
+        tag: '5 / 5 DEFEATED!',
+        portrait: '/sprites/npcs/npc_guide.png',
+        actions: [{ id: 'claim_forest_hunt', label: '🎉 Claim 1,000 Coins & +150 XP', variant: 'accept' }],
+      });
+      return;
+    }
+
+    if (q === 'accepted') {
+      this.openDialogue({
+        title: 'Ranger Kael · Forest Hunt Active',
+        body: `Progress: ${count} / 5 wild Forest Ritmons defeated! Walk through the tall grass patches in this forest and defeat ${5 - count} more wild Ritmon${5 - count === 1 ? '' : 's'} to earn 1,000 Coins!`,
+        tag: `PROGRESS: ${count} / 5`,
+        portrait: '/sprites/npcs/npc_guide.png',
+        actions: [{ id: 'close', label: '✔ Keep Hunting!', variant: 'gold' }],
+      });
+      return;
+    }
+
+    this.openDialogue({
+      title: 'Ranger Kael · Forest Warden',
+      body: 'Hey trainer! Wild Ritmons have been swarming the tall grass across this Forest Maze. Defeat 5 wild Ritmons inside this forest, and I will reward you with 1,000 Coins and +150 XP!',
+      tag: 'FOREST MISSION',
+      portrait: '/sprites/npcs/npc_guide.png',
+      actions: [
+        { id: 'accept_forest_hunt', label: '✔ Accept Mission (1,000 Coins)', variant: 'accept' },
+        { id: 'close', label: '✖ Later', variant: 'neutral' },
+      ],
+    });
+  }
+
+  // ==================== MAP 4 MISSION: RESCUE TRAPPED BROTHER LEO FROM 3 WILD RITMONS ====================
+  private openSamDialogue(): void {
+    const save = this.getBridge().getSave();
+    const q = save.mountainBrotherQuest;
+    soundFx.playUiConfirm();
+
+    if (q === 'completed') {
+      this.openDialogue({
+        title: 'Sam · Grateful Little Brother',
+        body: `Thank you so much for saving my brother Leo from those 3 wild Ritmons, ${save.displayName}! You are a true hero!`,
+        tag: 'MISSION COMPLETE',
+        portrait: '/sprites/characters/portraits/dlicom_blue_portrait.png',
+        actions: [{ id: 'close', label: '♥ Stay Safe!', variant: 'accept' }],
+      });
+      return;
+    }
+
+    if (q === 'escorting') {
+      this.completeBrotherRescue();
+      return;
+    }
+
+    if (q === 'accepted') {
+      this.openDialogue({
+        title: 'Sam · Worried Little Brother',
+        body: 'Please hurry to the far East end of the Mountain Pass! Three wild Ritmons have surrounded my brother Leo and are teasing and trapping him! Defeat all 3 and bring him back to me!',
+        tag: 'RESCUE ACTIVE',
+        portrait: '/sprites/characters/portraits/dlicom_blue_portrait.png',
+        actions: [{ id: 'close', label: '✔ I will rescue Leo!', variant: 'gold' }],
+      });
+      return;
+    }
+
+    this.openDialogue({
+      title: 'Sam · Worried Little Brother',
+      body: 'Please help me!! Three wild Ritmons have surrounded my older brother Leo at the far end of this Mountain Pass and will not let him escape! Please defeat all 3 wild Ritmons and bring my brother safely back to me!',
+      tag: 'MOUNTAIN MISSION',
+      portrait: '/sprites/characters/portraits/dlicom_blue_portrait.png',
+      actions: [
+        { id: 'accept_mountain_brother', label: '✔ Accept Rescue Mission', variant: 'accept' },
+        { id: 'close', label: '✖ Later', variant: 'neutral' },
+      ],
+    });
+  }
+
+  private openLeoDialogue(): void {
+    const save = this.getBridge().getSave();
+    const q = save.mountainBrotherQuest;
+
+    if (q === 'completed') {
+      soundFx.playUiConfirm();
+      this.openDialogue({
+        title: 'Brother Leo · Safe & Sound',
+        body: `Thanks again for chasing off those 3 wild Ritmons, ${save.displayName}! I won't wander to the far cliffs alone again!`,
+        tag: 'RESCUED ♥',
+        portrait: '/sprites/characters/portraits/dlicom_green_portrait.png',
+        actions: [{ id: 'close', label: '✔ Anytime!', variant: 'accept' }],
+      });
+      return;
+    }
+
+    if (q === 'escorting') {
+      soundFx.playUiConfirm();
+      this.openDialogue({
+        title: 'Brother Leo · Following You',
+        body: "I'm right behind you! Let's walk back to my little brother Sam at the Mountain Pass entrance!",
+        tag: 'ESCORTING',
+        portrait: '/sprites/characters/portraits/dlicom_green_portrait.png',
+        actions: [{ id: 'close', label: '✔ Follow Me!', variant: 'accept' }],
+      });
+      return;
+    }
+
+    soundFx.playAmbush(true);
+    this.openDialogue({
+      title: 'Brother Leo · Cornered by 3 Ritmons!',
+      body: 'Help!! These 3 wild Ritmons (Lv.10 Rocky, Lv.11 Icey, and Lv.11 Frosty) surrounded me and are messing with me! Please defeat all 3 so we can get back to my brother Sam!',
+      tag: '3-RITMON AMBUSH',
+      portrait: '/sprites/characters/portraits/dlicom_green_portrait.png',
+      actions: [
+        { id: 'start_brother_ambush', label: '⚔ Battle All 3 Wild Ritmons!', variant: 'battle' },
+        { id: 'close', label: '✖ Step Back', variant: 'neutral' },
+      ],
+    });
+  }
+
+  private completeBrotherRescue(): void {
+    const bridge = this.getBridge();
+    bridge.onUpdateMountainBrotherQuest('completed', true);
+    soundFx.playVictory();
+
+    const rx = BROTHER_REUNITED_TILE.x * 32 + 16;
+    const ry = BROTHER_REUNITED_TILE.y * 32 + 16;
+    this.leoSprite?.setPosition(rx, ry);
+    this.leoShadow?.setPosition(rx, ry + 13);
+    this.leoLabel?.setPosition(rx, ry - 23);
+    this.leoPip?.setPosition(rx, ry - 36).setText('♥').setColor('#4ade80');
+    this.samPip?.setText('✔').setColor('#4ade80');
+
+    this.openDialogue({
+      title: 'Sam & Leo · Mission Complete!',
+      body: 'Leo!! You made it back safely!! Thank you so much for defeating those 3 wild Ritmons and bringing my brother home! Here is your reward: +600 Coins & +200 Trainer XP!',
+      tag: 'RESCUE COMPLETE',
+      portrait: '/sprites/characters/portraits/dlicom_blue_portrait.png',
+      actions: [{ id: 'close', label: '🎉 Claim Reward!', variant: 'accept' }],
+    });
+  }
+
   public handleDialogueAction(actionId: string): void {
     const bridge = this.getBridge();
     const save = bridge.getSave();
@@ -1374,6 +1738,60 @@ export class WorldScene extends Phaser.Scene {
         this.followTrail = [{ x: this.player.x, y: this.player.y }];
       }
       this.dismissDialogue();
+      return;
+    }
+
+    if (actionId === 'accept_forest_hunt') {
+      soundFx.playQuestComplete();
+      bridge.onUpdateForestHuntQuest('accepted', false);
+      this.dismissDialogue();
+      return;
+    }
+
+    if (actionId === 'claim_forest_hunt') {
+      soundFx.playVictory();
+      bridge.onUpdateForestHuntQuest('completed', true);
+      this.forestRangerPip?.setText('✔').setColor('#4ade80');
+      this.dismissDialogue();
+      return;
+    }
+
+    if (actionId === 'accept_mountain_brother') {
+      soundFx.playQuestComplete();
+      bridge.onUpdateMountainBrotherQuest('accepted', false);
+      this.dismissDialogue();
+      return;
+    }
+
+    if (actionId === 'start_brother_ambush') {
+      this.dismissDialogue();
+      if (!this.hasAliveTeamMember(save)) {
+        this.openDialogue({
+          title: 'Team Needs Healing!',
+          body: 'All of your active Ritmons have 0 HP! Heal with a Potion or visit a Healing Centre first.',
+          tag: 'LOW HP',
+          portrait: '/sprites/icons/heal_heart.png',
+          actions: [{ id: 'close', label: '✔ Okay', variant: 'gold' }],
+        });
+        return;
+      }
+      bridge.onStartBattle({
+        kind: 'trainer',
+        mapKey: 'pehla4',
+        trainerId: 'quest_map4_brothers_ambush',
+        opponentName: 'Wild Mountain Pack',
+        opponentTitle: '3 Surrounding Ritmons',
+        introLine: 'Three wild Mountain Ritmons (Rocky, Icey, and Frosty) surrounding Brother Leo jump into battle!',
+        enemies: [
+          { speciesId: 'rocky', level: 10 },
+          { speciesId: 'icey', level: 11 },
+          { speciesId: 'frosty', level: 11 },
+        ],
+        rewardCoins: 240,
+        rewardPlayerXp: 110,
+        canRun: true,
+        canCapture: false,
+      });
       return;
     }
 
@@ -1867,6 +2285,18 @@ export class WorldScene extends Phaser.Scene {
       this.openHoneyBossDialogue();
       return;
     }
+    if (this.nearby.kind === 'quest_forest_ranger') {
+      this.openForestRangerDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'quest_brother_sam') {
+      this.openSamDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'quest_brother_leo') {
+      this.openLeoDialogue();
+      return;
+    }
     if (this.nearby.kind === 'trainer' && this.nearby.trainerId) {
       const tr = this.trainers.find((t) => t.def.id === this.nearby?.trainerId);
       if (tr) {
@@ -2222,6 +2652,56 @@ export class WorldScene extends Phaser.Scene {
       for (const obj of this.honeyBossObjects) obj.destroy();
       this.honeyBossObjects = [];
       this.interactables = this.interactables.filter((i) => i.id !== 'quest_honey_beefy_spot');
+    }
+
+    // Map 4 Brother Leo: Clear 3 surrounding Ritmons immediately once defeated + smooth escort follow back to Sam!
+    if (this.descriptor.key === 'pehla4') {
+      const ambushDone =
+        save.mountainBrotherQuest === 'escorting' ||
+        save.mountainBrotherQuest === 'completed' ||
+        save.defeatedTrainers.includes('quest_map4_brothers_ambush') ||
+        SESSION_DEFEATED_TRAINERS.has('quest_map4_brothers_ambush');
+
+      if (ambushDone && this.leoSurroundMonsters.length > 0) {
+        for (const obj of this.leoSurroundMonsters) obj.destroy();
+        this.leoSurroundMonsters = [];
+        this.leoPip?.setText('Follow').setColor('#86efac');
+      }
+
+      if (save.mountainBrotherQuest === 'escorting' && this.leoSprite) {
+        const lastPt = this.leoFollowTrail[this.leoFollowTrail.length - 1];
+        if (!lastPt || Phaser.Math.Distance.Between(lastPt.x, lastPt.y, this.player.x, this.player.y) >= 10) {
+          this.leoFollowTrail.push({ x: this.player.x, y: this.player.y });
+          if (this.leoFollowTrail.length > 24) this.leoFollowTrail.shift();
+        }
+        const targetPt =
+          this.leoFollowTrail.length >= 4
+            ? this.leoFollowTrail[this.leoFollowTrail.length - 4]
+            : this.leoFollowTrail[0];
+        if (targetPt) {
+          const lx = Phaser.Math.Linear(this.leoSprite.x, targetPt.x, 0.16);
+          const ly = Phaser.Math.Linear(this.leoSprite.y, targetPt.y, 0.16);
+          this.leoSprite.setPosition(lx, ly);
+          this.leoShadow?.setPosition(lx, ly + 13);
+          this.leoLabel?.setPosition(lx, ly - 23);
+          this.leoPip?.setPosition(lx, ly - 36);
+          const leoInt = this.interactables.find((i) => i.id === 'quest_brother_leo');
+          if (leoInt) {
+            leoInt.x = lx;
+            leoInt.y = ly;
+          }
+        }
+        const distToSam = Phaser.Math.Distance.Between(
+          this.player.x,
+          this.player.y,
+          BROTHER_SAM_TILE.x * 32 + 16,
+          BROTHER_SAM_TILE.y * 32 + 16
+        );
+        if (distToSam <= 76) {
+          this.completeBrotherRescue();
+          return;
+        }
+      }
     }
 
     // 2. Real Map Tall Grass Swaying & Rustling + Wild Ritmon Ambush!

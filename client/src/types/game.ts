@@ -143,6 +143,8 @@ export interface HudSettings {
 
 export type LostGirlQuestStatus = 'not_started' | 'accepted' | 'escorting' | 'completed';
 export type HoneyQuestStatus = 'not_started' | 'accepted' | 'talked_anya' | 'got_honey' | 'completed';
+export type ForestHuntQuestStatus = 'not_started' | 'accepted' | 'completed';
+export type MountainBrotherQuestStatus = 'not_started' | 'accepted' | 'rescued' | 'escorting' | 'completed';
 
 export interface PlayerSave {
   playerCode: string;
@@ -160,6 +162,9 @@ export interface PlayerSave {
   firstRivalDefeated: boolean;
   lostGirlQuest: LostGirlQuestStatus;
   honeyQuest: HoneyQuestStatus;
+  forestHuntQuest: ForestHuntQuestStatus;
+  forestHuntCount: number;
+  mountainBrotherQuest: MountainBrotherQuestStatus;
   defeatedTrainers: string[];
   discoveredAreas: string[];
   inventory: Record<string, number>;
@@ -200,6 +205,9 @@ export interface InteractableTarget {
     | 'quest_farmer'
     | 'quest_anya'
     | 'quest_honey_boss'
+    | 'quest_forest_ranger'
+    | 'quest_brother_sam'
+    | 'quest_brother_leo'
     | 'pvp_player';
   title: string;
   body: string;
@@ -249,6 +257,8 @@ export interface BattleResult {
   request: BattleRequest;
   updatedTeamHp: Record<string, number>; // instanceId -> remaining HP
   ritmonXpGained: number;
+  /** Exact EXP earned per participating Ritmon instanceId (non-participants receive 0; loses give 0!) */
+  ritmonXpByInstance?: Record<string, number>;
   playerXpGained: number;
   coinsGained: number;
   capturedEnemy?: { speciesId: string; level: number; currentHp: number };

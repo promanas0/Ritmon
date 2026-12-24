@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ItemCategory, ItemDef, PlayerSave, RitmonSpecies } from '../../types/game';
+import { xpNeededForLevel } from '../../game/battle/ritmonMath';
 import { soundFx } from '../../game/audio/soundFx';
 
 interface ItemShopOverlayProps {
@@ -10,6 +11,7 @@ interface ItemShopOverlayProps {
   mode: 'shop' | 'bag';
   onBuy: (itemId: string) => { ok: boolean; message: string };
   onUseHeal: (itemId: string, instanceId: string) => boolean;
+  onReorderTeam?: (orderedIds: string[]) => void;
   onClose: () => void;
 }
 
@@ -30,13 +32,18 @@ export function ItemShopOverlay({
   mode,
   onBuy,
   onUseHeal,
+  onReorderTeam,
   onClose,
 }: ItemShopOverlayProps) {
   const [notice, setNotice] = useState<string>(
-    mode === 'bag' ? 'Select an item to use on your active team.' : 'Welcome to the Ritmon Item Shop!'
+    mode === 'bag'
+      ? 'Drag or tap ▲ / ▼ to set which Ritmon fights #1 FIRST!'
+      : 'Welcome to the Ritmon Item Shop!'
   );
   const [tab, setTab] = useState<'buy' | 'bag'>(mode === 'bag' ? 'bag' : 'buy');
   const [catFilter, setCatFilter] = useState<'all' | ItemCategory>('all');
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
   const spMap = useMemo(() => new Map(ritmons.map((r) => [r.id, r])), [ritmons]);
 
   const activeTeam = save.activeTeamIds
@@ -56,6 +63,18 @@ export function ItemShopOverlay({
     return catFilter === 'all' ? base : base.filter((i) => i.category === catFilter);
   }, [catFilter, items, showingShop]);
 
+  const moveTeamSlot = (fromIdx: number, toIdx: number) => {
+    if (!onReorderTeam || fromIdx === toIdx || toIdx < 0 || toIdx >= save.activeTeamIds.length) return;
+    const next = [...save.activeTeamIds];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    soundFx.playUiConfirm();
+    onReorderTeam(next);
+    const leadInst = save.collection.find((c) => c.instanceId === next[0]);
+    const leadSp = leadInst ? spMap.get(leadInst.speciesId) : undefined;
+    if (leadSp) setNotice(`${leadSp.name} is now #1 LEAD and will enter battle first!`);
+  };
+
   return (
     <div
       className="overlay-backdrop"
@@ -68,7 +87,7 @@ export function ItemShopOverlay({
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
             <img src="/sprites/icons/bag.png" alt="" width={40} height={40} className="pixel-art" />
             <div>
-              <h2 className="dialog-title">{mode === 'bag' ? 'Adventurer Bag' : 'Merchant Kael · Item Shop'}</h2>
+              <h2 className="dialog-title">{mode === 'bag' ? 'Adventurer Bag & Battle Order' : 'Merchant Kael · Item Shop'}</h2>
               <p className="hud-sub" style={{ margin: '0.2rem 0 0' }}>
                 {notice}
               </p>
@@ -97,7 +116,6 @@ export function ItemShopOverlay({
           </div>
         )}
 
-        {/* Scalable Item Category Filter Bar (ready for 50+ future items!) */}
         <div className="item-cat-pills">
           {presentCategories.map((c) => (
             <button
@@ -152,8 +170,8 @@ export function ItemShopOverlay({
           </div>
         ) : (
           <div className="shop-list">
-            {/* Scalable Grid of Owned Items (View Only — No Buy button inside Bag!) */}
-            <div className="bag-items-strip" style={{ maxBlockSize: '190px', overflowY: 'auto' }}>
+            {/* Owned Items Summary (No Buy buttons inside Bag!) */}
+            <div className="bag-items-strip" style={{ maxBlockSize: '150px', overflowY: 'auto' }}>
               {filteredItems.map((item) => (
                 <div key={item.id} className="bag-item-chip" style={{ borderColor: item.color }}>
                   <img src={item.icon} alt={item.name} width={28} height={28} className="pixel-art" />
@@ -165,34 +183,119 @@ export function ItemShopOverlay({
               ))}
             </div>
 
+            {/* Drag-and-Drop / Touch Reorderable Active Battle Team + Live HP & EXP Bars! */}
             {activeTeam.length === 0 ? (
               <div className="phase-note">Choose your starter Ritmon in the Research Lab first!</div>
             ) : (
-              activeTeam.map((inst) => {
+              activeTeam.map((inst, idx) => {
                 const sp = spMap.get(inst.speciesId);
-                const pct = Math.round((inst.currentHp / Math.max(1, inst.maxHp)) * 100);
+                const hpPct = Math.round((inst.currentHp / Math.max(1, inst.maxHp)) * 100);
+                const xpNeed = xpNeededForLevel(inst.level);
+                const xpPct = Math.min(100, Math.round((inst.xp / Math.max(1, xpNeed)) * 100));
+                const isDragging = dragIdx === idx;
+                const isOver = dragOverIdx === idx && dragIdx !== null && dragIdx !== idx;
+
                 return (
-                  <div key={inst.instanceId} className="shop-row">
+                  <div
+                    key={inst.instanceId}
+                    draggable={Boolean(onReorderTeam && activeTeam.length > 1)}
+                    onDragStart={() => setDragIdx(idx)}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDragOverIdx(idx);
+                    }}
+                    onDragLeave={() => setDragOverIdx((cur) => (cur === idx ? null : cur))}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (dragIdx !== null) moveTeamSlot(dragIdx, idx);
+                      setDragIdx(null);
+                      setDragOverIdx(null);
+                    }}
+                    onDragEnd={() => {
+                      setDragIdx(null);
+                      setDragOverIdx(null);
+                    }}
+                    className={`shop-row bag-team-row ${idx === 0 ? 'bag-team-row--lead' : ''} ${
+                      isDragging ? 'is-dragging' : ''
+                    } ${isOver ? 'is-drop-target' : ''}`}
+                  >
+                    {/* Drag Handle + Order Controls (works with Mouse Drag AND Phone Finger Taps!) */}
+                    {onReorderTeam && activeTeam.length > 1 && (
+                      <div className="reorder-controls" title="Drag or tap arrows to change battle order">
+                        <button
+                          type="button"
+                          className="reorder-arrow-btn"
+                          disabled={idx === 0}
+                          aria-label="Move up"
+                          onClick={() => moveTeamSlot(idx, idx - 1)}
+                        >
+                          ▲
+                        </button>
+                        <span className="drag-grip">☰</span>
+                        <button
+                          type="button"
+                          className="reorder-arrow-btn"
+                          disabled={idx === activeTeam.length - 1}
+                          aria-label="Move down"
+                          onClick={() => moveTeamSlot(idx, idx + 1)}
+                        >
+                          ▼
+                        </button>
+                      </div>
+                    )}
+
                     {sp && (
                       <img
                         src={`/${sp.overworldSprite.replace(/^public\//, '')}`}
                         alt={sp.name}
-                        width={38}
-                        height={38}
+                        width={40}
+                        height={40}
                         className="pixel-art"
                       />
                     )}
+
                     <div className="shop-info">
-                      <strong>
-                        {sp?.name ?? inst.speciesId} (Lv.{inst.level})
+                      <strong style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        <span className={`order-pill ${idx === 0 ? 'order-pill--lead' : ''}`}>
+                          {idx === 0 ? '#1 LEAD' : `#${idx + 1}`}
+                        </span>
+                        <span>{sp?.name ?? inst.speciesId}</span>
+                        <span className="level-badge">LV.{inst.level}</span>
+                        {idx > 0 && onReorderTeam && (
+                          <button
+                            type="button"
+                            className="dm-quick-btn"
+                            onClick={() => moveTeamSlot(idx, 0)}
+                          >
+                            ⬆ Make #1 Lead
+                          </button>
+                        )}
                       </strong>
+
                       <div className="hp-bar-track">
-                        <div className="hp-bar-fill" style={{ inlineSize: `${pct}%` }} />
+                        <div
+                          className="hp-bar-fill"
+                          style={{
+                            inlineSize: `${hpPct}%`,
+                            background: hpPct < 25 ? '#f43f5e' : hpPct < 55 ? '#f59e0b' : '#22c55e',
+                          }}
+                        />
                       </div>
-                      <span className="hud-sub">
-                        HP {inst.currentHp} / {inst.maxHp}
-                      </span>
+                      <div className="hud-sub" style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
+                        <span>
+                          HP {inst.currentHp}/{inst.maxHp}
+                        </span>
+                        <span style={{ color: '#7dd3fc' }}>
+                          EXP {inst.xp}/{xpNeed}
+                        </span>
+                      </div>
+
+                      {/* Per-Ritmon EXP Bar */}
+                      <div className="exp-bar-track">
+                        <div className="exp-bar-fill" style={{ inlineSize: `${xpPct}%` }} />
+                      </div>
                     </div>
+
                     <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                       {items
                         .filter((it) => it.category === 'heal')

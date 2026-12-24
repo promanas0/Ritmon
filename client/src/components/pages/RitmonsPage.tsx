@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { MoveDef, PlayerSave, RitmonSpecies } from '../../types/game';
-import { calcStatsForLevel, getSpeciesLearnset, resolveActiveMoveIds } from '../../game/battle/ritmonMath';
+import { calcStatsForLevel, getSpeciesLearnset, resolveActiveMoveIds, xpNeededForLevel } from '../../game/battle/ritmonMath';
 
 interface RitmonsPageProps {
   save: PlayerSave;
@@ -118,10 +118,20 @@ export function RitmonsPage({ save, ritmons, moves, onToggleTeam, onBack }: Ritm
                         className="pixel-art"
                       />
                       <span className="team-slot-name">
-                        Slot {idx + 1}: {sp.name}
+                        {idx === 0 ? '★ #1 LEAD: ' : `#${idx + 1}: `}
+                        {sp.name}
                       </span>
                       <span className="team-slot-lv">
                         Lv.{inst.level} · HP {inst.currentHp}/{inst.maxHp}
+                      </span>
+                      <div className="exp-bar-track" style={{ inlineSize: '90%', marginTop: '0.15rem' }}>
+                        <div
+                          className="exp-bar-fill"
+                          style={{ inlineSize: `${Math.min(100, Math.round((inst.xp / Math.max(1, xpNeededForLevel(inst.level))) * 100))}%` }}
+                        />
+                      </div>
+                      <span className="hud-sub" style={{ fontSize: '0.62rem', color: '#7dd3fc' }}>
+                        EXP {inst.xp}/{xpNeededForLevel(inst.level)}
                       </span>
                     </>
                   ) : (

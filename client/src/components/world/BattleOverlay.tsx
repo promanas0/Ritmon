@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   BattleRequest,
   BattleResult,
@@ -15,6 +15,7 @@ import {
   calculateDamage,
   getUnlockedMovesForLevel,
   resolveActiveMoveIds,
+  xpNeededForLevel,
 } from '../../game/battle/ritmonMath';
 import { soundFx } from '../../game/audio/soundFx';
 import { BattleMapBackdrop } from './BattleMapBackdrop';
@@ -149,6 +150,13 @@ export function BattleOverlay({
   const [busy, setBusy] = useState(true);
   const [sendoutStage, setSendoutStage] = useState<'hero' | 'orb' | 'pop' | 'done'>('hero');
   const [log, setLog] = useState<string[]>([request.introLine]);
+  const [expToast, setExpToast] = useState<string | null>(null);
+  // Track which player Ritmons ACTUALLY participated against the current enemy Ritmon (only participants earn EXP!)
+  const participatedCurEnemyRef = useRef<Set<string>>(
+    new Set(playerTeam[pIdx]?.uid ? [playerTeam[pIdx].uid] : [])
+  );
+  const earnedXpByUidRef = useRef<Record<string, number>>({});
+  const [earnedXpDisplay, setEarnedXpDisplay] = useState<Record<string, number>>({});
   const [lungeActor, setLungeActor] = useState<'player' | 'enemy' | null>(null);
   const [castActor, setCastActor] = useState<{ actor: 'player' | 'enemy'; color: string } | null>(null);
   const [projectile, setProjectile] = useState<{ from: 'player' | 'enemy'; color: string; label: string } | null>(null);
@@ -302,38 +310,70 @@ export function BattleOverlay({
     return out;
   };
 
+  const awardExpForDefeatedEnemy = (defEnemy: Combatant, curPTeam: Combatant[]) => {
+    const xpGain = Math.round(defEnemy.level * (request.kind === 'wild' ? 20 : 28));
+    const participants = Array.from(participatedCurEnemyRef.current).filter((uid) => {
+      const m = curPTeam.find((c) => c.uid === uid);
+      return Boolean(m && m.hp > 0);
+    });
+    const recipients = participants.length
+      ? participants
+      : curPTeam[pIdx]?.hp > 0
+        ? [curPTeam[pIdx].uid]
+        : [];
+
+    const names: string[] = [];
+    for (const uid of recipients) {
+      earnedXpByUidRef.current[uid] = (earnedXpByUidRef.current[uid] ?? 0) + xpGain;
+      const mon = curPTeam.find((c) => c.uid === uid);
+      if (mon) names.push(mon.species.name);
+    }
+    setEarnedXpDisplay({ ...earnedXpByUidRef.current });
+
+    if (names.length > 0) {
+      const msg = `⭐ ${names.join(' & ')} gained +${xpGain} EXP!`;
+      pushLog(msg);
+      setExpToast(msg);
+      window.setTimeout(() => setExpToast((cur) => (cur === msg ? null : cur)), 2100);
+    }
+  };
+
   const finalizeVictory = (finalTeam: Combatant[], captured?: BattleResult['capturedEnemy']) => {
     soundFx.playVictory();
+    const xpByInst = { ...earnedXpByUidRef.current };
+    const totalRitmonXp = Object.values(xpByInst).reduce((s, v) => s + v, 0);
     const enemyLvSum = enemyTeam.reduce((s, e) => s + e.level, 0);
-    const ritmonXpGained = Math.round(enemyLvSum * (request.kind === 'wild' ? 18 : 26));
     const playerXpGained = request.rewardPlayerXp + enemyLvSum * 5;
     const coinsGained = request.rewardCoins + enemyLvSum * 12;
     const res: BattleResult = {
       outcome: captured ? 'captured' : 'win',
       request,
       updatedTeamHp: buildHpSnapshot(finalTeam),
-      ritmonXpGained,
+      ritmonXpGained: totalRitmonXp,
+      ritmonXpByInstance: xpByInst,
       playerXpGained,
       coinsGained,
       capturedEnemy: captured,
     };
     pushLog(
       captured
-        ? `🐾 ${captured.speciesId.toUpperCase()} became your Pet Ritmon! (+${ritmonXpGained} Ritmon XP, +${playerXpGained} Player XP, +${coinsGained} Coins)`
-        : `Victory! Earned +${ritmonXpGained} Ritmon XP, +${playerXpGained} Player XP, and +${coinsGained} Coins!`
+        ? `🐾 ${captured.speciesId.toUpperCase()} became your Pet Ritmon! (+${playerXpGained} Player XP, +${coinsGained} Coins)`
+        : `Victory! Earned +${playerXpGained} Player XP and +${coinsGained} Coins!`
     );
     setRecruitPrompt(null);
     setEnded(res);
   };
 
   const finalizeDefeat = (finalTeam: Combatant[]) => {
-    pushLog('All active Ritmons fainted! Use a Heal Bottle or visit the Inn / Healing Centre!');
+    // Player loses -> ZERO EXP gained (enemies do NOT grant EXP when you lose!)
+    pushLog('All active Ritmons fainted! No EXP earned. Heal with a Potion or visit the Inn / Healing Centre!');
     setEnded({
       outcome: 'lose',
       request,
       updatedTeamHp: buildHpSnapshot(finalTeam),
-      ritmonXpGained: 12,
-      playerXpGained: 6,
+      ritmonXpGained: 0,
+      ritmonXpByInstance: {},
+      playerXpGained: 0,
       coinsGained: 0,
     });
   };
@@ -390,6 +430,7 @@ export function BattleOverlay({
         finalizeDefeat(updated);
       } else {
         setPIdx(nextAlive);
+        participatedCurEnemyRef.current.add(updated[nextAlive].uid);
         await playSendOutAnimation(updated[nextAlive].species.name);
       }
     }
@@ -472,6 +513,10 @@ export function BattleOverlay({
 
       if (newEnemyHp <= 0) {
         pushLog(`Enemy ${def.species.name} was defeated!`);
+        // Award EXP immediately for THIS defeated Ritmon ONLY to participating player Ritmons!
+        awardExpForDefeatedEnemy(def, curPTeam);
+        await wait(360);
+
         const nextEnemy = curETeam.findIndex((c) => c.hp > 0);
         if (nextEnemy === -1) {
           if (request.kind === 'wild') {
@@ -485,6 +530,8 @@ export function BattleOverlay({
         }
         curEIdx = nextEnemy;
         setEIdx(nextEnemy);
+        // Reset participant tracker for the next incoming enemy Ritmon!
+        participatedCurEnemyRef.current = new Set(curPTeam[pIdx]?.uid ? [curPTeam[pIdx].uid] : []);
         pushLog(`${request.opponentName} sent out ${curETeam[nextEnemy].species.name}!`);
         return true;
       }
@@ -578,6 +625,7 @@ export function BattleOverlay({
       const hpRatio = eMon.hp / Math.max(1, eMon.maxHp);
       const catchChance = Math.min(0.95, 0.35 + (1 - hpRatio) * 0.65);
       if (Math.random() <= catchChance) {
+        awardExpForDefeatedEnemy(eMon, playerTeam);
         finalizeVictory(playerTeam, { speciesId: eMon.species.id, level: eMon.level, currentHp: eMon.hp });
       } else {
         pushLog(`Oh no! ${eMon.species.name} broke free! Lower its HP or defeat it to recruit it!`);
@@ -599,6 +647,7 @@ export function BattleOverlay({
       return;
     }
     setPIdx(nextIndex);
+    participatedCurEnemyRef.current.add(playerTeam[nextIndex].uid);
     setPanel('moves');
     await playSendOutAnimation(playerTeam[nextIndex].species.name);
     setBusy(true);
@@ -710,12 +759,22 @@ export function BattleOverlay({
       if (state.status === 'ended') {
         const iWon = state.winnerUserId === myUid;
         if (iWon) soundFx.playVictory();
+        const xpMap: Record<string, number> = {};
+        if (iWon) {
+          for (const uid of participatedCurEnemyRef.current) xpMap[uid] = 85;
+          if (Object.keys(xpMap).length === 0 && syncedYou[state.youActiveIdx]?.uid) {
+            xpMap[syncedYou[state.youActiveIdx].uid] = 85;
+          }
+        }
+        earnedXpByUidRef.current = xpMap;
+        setEarnedXpDisplay(xpMap);
         setEnded({
           outcome: iWon ? 'win' : 'lose',
           request,
           updatedTeamHp: buildHpSnapshot(syncedYou),
-          ritmonXpGained: iWon ? 75 : 25,
-          playerXpGained: iWon ? 90 : 20,
+          ritmonXpGained: iWon ? Object.values(xpMap).reduce((s, v) => s + v, 0) : 0,
+          ritmonXpByInstance: xpMap,
+          playerXpGained: iWon ? 90 : 0,
           coinsGained: iWon ? 180 : 0,
         });
       }
@@ -734,6 +793,10 @@ export function BattleOverlay({
   const pMoves = pMon.moveIds.map((id) => moveMap.get(id)).filter((x): x is MoveDef => Boolean(x));
   const pHpPct = Math.round((pMon.hp / Math.max(1, pMon.maxHp)) * 100);
   const eHpPct = Math.round((eMon.hp / Math.max(1, eMon.maxHp)) * 100);
+  const pOwned = save.collection.find((c) => c.instanceId === pMon.uid);
+  const pXpNeed = xpNeededForLevel(pMon.level);
+  const pXpCur = (pOwned?.xp ?? 0) + (earnedXpDisplay[pMon.uid] ?? 0);
+  const pXpPct = Math.min(100, Math.round(((pXpCur % pXpNeed) / Math.max(1, pXpNeed)) * 100));
 
   return (
     <div className="battle-fullscreen" role="dialog" aria-modal="true" aria-label="Full-Screen Ritmon Battle">
@@ -757,6 +820,9 @@ export function BattleOverlay({
       {/* FULL-SCREEN DEDICATED JUNGLE BATTLE GROUND */}
       <div className={`battle-arena-full ${arenaShake ? 'arena-impact-shake' : ''}`}>
         <BattleMapBackdrop mapKey={request.mapKey ?? save.currentMap} />
+
+        {/* Live Mid-Battle Per-Defeat EXP Toast! */}
+        {expToast && <div className="battle-exp-toast">{expToast}</div>}
 
         {/* Elemental Impact Screen Flash */}
         {arenaFlash && (
@@ -803,6 +869,12 @@ export function BattleOverlay({
               </div>
               <div className="hud-sub">
                 HP {pMon.hp}/{pMon.maxHp} · {pMon.species.types.join(' / ')}
+              </div>
+              <div className="exp-bar-track" style={{ marginTop: '0.15rem' }}>
+                <div className="exp-bar-fill" style={{ inlineSize: `${pXpPct}%` }} />
+              </div>
+              <div className="hud-sub" style={{ fontSize: '0.62rem', color: '#7dd3fc' }}>
+                EXP {pXpCur}/{pXpNeed}
               </div>
             </div>
 
@@ -996,17 +1068,85 @@ export function BattleOverlay({
             </div>
           </div>
         ) : ended ? (
-          <div className="battle-end-bar">
-            <button
-              type="button"
-              className="stumble-play-btn"
-              onClick={() => {
-                soundFx.playUiConfirm();
-                onFinish(ended);
-              }}
-            >
-              Continue Adventure ▶
-            </button>
+          <div className="battle-end-summary">
+            <div className="battle-end-head">
+              <strong className="rpg-pixel-font" style={{ color: ended.outcome === 'lose' ? '#fda4af' : '#fde047' }}>
+                {ended.outcome === 'lose'
+                  ? '✖ DEFEATED — NO EXP GAINED'
+                  : ended.outcome === 'captured'
+                    ? '🐾 VICTORY & RITMON RECRUITED!'
+                    : '🏆 VICTORY REWARDS & EXP!'}
+              </strong>
+              {ended.outcome !== 'lose' && (
+                <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                  <span className="coin-pill">🪙 +{ended.coinsGained} Coins</span>
+                  <span className="type-chip" style={{ color: '#7dd3fc' }}>
+                    ⭐ +{ended.playerXpGained} Trainer XP
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {ended.outcome !== 'lose' && (
+              <div className="battle-end-xp-grid">
+                {playerTeam.map((c) => {
+                  const inst = save.collection.find((x) => x.instanceId === c.uid);
+                  const gained = ended.ritmonXpByInstance?.[c.uid] ?? 0;
+                  const baseLv = inst?.level ?? c.level;
+                  const baseXp = inst?.xp ?? 0;
+                  let simLv = baseLv;
+                  let simXp = baseXp + gained;
+                  while (simXp >= xpNeededForLevel(simLv)) {
+                    simXp -= xpNeededForLevel(simLv);
+                    simLv++;
+                  }
+                  const need = xpNeededForLevel(simLv);
+                  const pct = Math.min(100, Math.round((simXp / Math.max(1, need)) * 100));
+                  const leveled = simLv > baseLv;
+                  return (
+                    <div key={c.uid} className={`battle-xp-card ${gained > 0 ? 'has-xp' : ''}`}>
+                      <img
+                        src={`/${c.species.overworldSprite.replace(/^public\//, '')}`}
+                        alt={c.species.name}
+                        width={32}
+                        height={32}
+                        className="pixel-art"
+                      />
+                      <div style={{ flex: 1, minInlineSize: 0 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.35rem', fontSize: '0.78rem' }}>
+                          <strong>
+                            {c.species.name} <span className="level-badge">LV.{simLv}</span>
+                          </strong>
+                          <span style={{ color: gained > 0 ? '#fde047' : '#94a3b8', fontWeight: 800 }}>
+                            {gained > 0 ? `+${gained} EXP` : '0 EXP'}
+                            {leveled ? ' ★ UP!' : ''}
+                          </span>
+                        </div>
+                        <div className="exp-bar-track" style={{ marginTop: '0.2rem' }}>
+                          <div className="exp-bar-fill" style={{ inlineSize: `${pct}%` }} />
+                        </div>
+                        <div className="hud-sub" style={{ fontSize: '0.62rem' }}>
+                          EXP {simXp}/{need}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="battle-end-bar" style={{ padding: '0.25rem 0 0' }}>
+              <button
+                type="button"
+                className="stumble-play-btn"
+                onClick={() => {
+                  soundFx.playUiConfirm();
+                  onFinish(ended);
+                }}
+              >
+                Continue Adventure ▶
+              </button>
+            </div>
           </div>
         ) : (
           <div className="battle-controls">

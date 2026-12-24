@@ -206,6 +206,9 @@ export function createDefaultPlayerSave(displayName: string, playerCode: string)
     firstRivalDefeated: false,
     lostGirlQuest: 'not_started',
     honeyQuest: 'not_started',
+    forestHuntQuest: 'not_started',
+    forestHuntCount: 0,
+    mountainBrotherQuest: 'not_started',
     defeatedTrainers: [],
     discoveredAreas: ['Ritmon Research Lab'],
     inventory: {

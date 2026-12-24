@@ -92,6 +92,7 @@ export function App() {
     setDisplayName,
     chooseStarter,
     toggleActiveTeam,
+    reorderActiveTeam,
     buyItem,
     consumeInventoryItem,
     useHealItemOutOfBattle,
@@ -101,6 +102,8 @@ export function App() {
     applyBattleResult,
     setLostGirlQuest,
     setHoneyQuest,
+    setForestHuntQuest,
+    setMountainBrotherQuest,
     updateHud,
     resetHud,
     saveWorldLocation,
@@ -627,6 +630,8 @@ export function App() {
         onStartBattle={handleStartBattle}
         onUpdateLostGirlQuest={setLostGirlQuest}
         onUpdateHoneyQuest={setHoneyQuest}
+        onUpdateForestHuntQuest={setForestHuntQuest}
+        onUpdateMountainBrotherQuest={setMountainBrotherQuest}
         onGameReady={handleGameReady}
       />
 
@@ -671,6 +676,7 @@ export function App() {
           mode={shopMode}
           onBuy={buyItem}
           onUseHeal={useHealItemOutOfBattle}
+          onReorderTeam={reorderActiveTeam}
           onClose={() => setShopMode(null)}
         />
       )}

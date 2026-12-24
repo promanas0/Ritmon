@@ -3,8 +3,10 @@ import Phaser from 'phaser';
 import type {
   BattleRequest,
   Direction,
+  ForestHuntQuestStatus,
   HoneyQuestStatus,
   LostGirlQuestStatus,
+  MountainBrotherQuestStatus,
   PlayerSave,
   RitmonSpecies,
   VirtualInputState,
@@ -46,6 +48,8 @@ interface PhaserCanvasProps {
   onStartBattle: (req: BattleRequest) => void;
   onUpdateLostGirlQuest: (status: LostGirlQuestStatus, grantReward?: boolean) => void;
   onUpdateHoneyQuest: (status: HoneyQuestStatus, completeWithReward?: boolean) => void;
+  onUpdateForestHuntQuest: (status: ForestHuntQuestStatus, grantReward?: boolean) => void;
+  onUpdateMountainBrotherQuest: (status: MountainBrotherQuestStatus, grantReward?: boolean) => void;
   onGameReady: (api: {
     interact: () => void;
     dismissDialogue: () => void;
@@ -98,6 +102,10 @@ export function PhaserCanvas(props: PhaserCanvasProps) {
         propsRef.current.onUpdateLostGirlQuest(status, grantReward),
       onUpdateHoneyQuest: (status, completeWithReward) =>
         propsRef.current.onUpdateHoneyQuest(status, completeWithReward),
+      onUpdateForestHuntQuest: (status, grantReward) =>
+        propsRef.current.onUpdateForestHuntQuest(status, grantReward),
+      onUpdateMountainBrotherQuest: (status, grantReward) =>
+        propsRef.current.onUpdateMountainBrotherQuest(status, grantReward),
     };
 
     const game = new Phaser.Game({

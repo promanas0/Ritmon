@@ -3,10 +3,12 @@ import type {
   AuthUser,
   BattleResult,
   CharacterOutfit,
+  ForestHuntQuestStatus,
   HoneyQuestStatus,
   HudSettings,
   ItemDef,
   LostGirlQuestStatus,
+  MountainBrotherQuestStatus,
   MoveDef,
   PendingMoveLearn,
   PlayerSave,
@@ -132,6 +134,9 @@ function createFallbackSave(): PlayerSave {
     firstRivalDefeated: false,
     lostGirlQuest: 'not_started',
     honeyQuest: 'not_started',
+    forestHuntQuest: 'not_started',
+    forestHuntCount: 0,
+    mountainBrotherQuest: 'not_started',
     defeatedTrainers: [],
     discoveredAreas: ['Ritmon Research Lab'],
     inventory: {
@@ -175,6 +180,9 @@ function normalizeSave(raw?: Partial<PlayerSave>): PlayerSave {
     firstRivalDefeated: Boolean(raw.firstRivalDefeated),
     lostGirlQuest: raw.lostGirlQuest ?? 'not_started',
     honeyQuest: raw.honeyQuest ?? 'not_started',
+    forestHuntQuest: raw.forestHuntQuest ?? 'not_started',
+    forestHuntCount: typeof raw.forestHuntCount === 'number' ? raw.forestHuntCount : 0,
+    mountainBrotherQuest: raw.mountainBrotherQuest ?? 'not_started',
     defeatedTrainers: Array.isArray(raw.defeatedTrainers) ? raw.defeatedTrainers : [],
     inventory: { ...base.inventory, ...(raw.inventory ?? {}) },
     hud: { ...base.hud, ...(raw.hud ?? {}) },
@@ -350,6 +358,20 @@ export function useGameStore() {
     });
   }, [updateSave]);
 
+  const reorderActiveTeam = useCallback(
+    (orderedIds: string[]) => {
+      updateSave((prev) => {
+        const validSet = new Set(prev.activeTeamIds);
+        const cleaned = orderedIds.filter((id) => validSet.has(id));
+        for (const id of prev.activeTeamIds) {
+          if (!cleaned.includes(id)) cleaned.push(id);
+        }
+        return { ...prev, activeTeamIds: cleaned.slice(0, 3) };
+      });
+    },
+    [updateSave]
+  );
+
   const buyItem = useCallback(
     (itemId: string): { ok: boolean; message: string } => {
       const item = items.find((i) => i.id === itemId);
@@ -447,12 +469,20 @@ export function useGameStore() {
       const newlyQueuedLearns: PendingMoveLearn[] = [];
 
       updateSave((prev) => {
-        // 1. Update exact remaining HP (persistent until healed via Potion or Nurse/Inn!) + grant Ritmon XP
+        // 1. Update exact remaining HP & award EXP ONLY to participating Ritmons (ZERO EXP on defeat!)
         let nextCol = prev.collection.map((inst) => {
           const hp = result.updatedTeamHp[inst.instanceId];
           let updated = hp !== undefined ? { ...inst, currentHp: Math.max(0, Math.min(inst.maxHp, hp)) } : inst;
-          if (result.ritmonXpGained > 0 && prev.activeTeamIds.includes(inst.instanceId) && updated.currentHp > 0) {
-            const prog = applyRitmonXp(updated, result.ritmonXpGained, spMap);
+          const earnedXp =
+            result.outcome === 'lose'
+              ? 0
+              : result.ritmonXpByInstance
+                ? (result.ritmonXpByInstance[inst.instanceId] ?? 0)
+                : prev.activeTeamIds.includes(inst.instanceId) && updated.currentHp > 0
+                  ? result.ritmonXpGained
+                  : 0;
+          if (earnedXp > 0) {
+            const prog = applyRitmonXp(updated, earnedXp, spMap);
             const hpDelta = Math.max(0, prog.updated.maxHp - updated.maxHp);
             updated = {
               ...prog.updated,
@@ -483,20 +513,30 @@ export function useGameStore() {
           }
         }
 
-        // 3. Separate Player XP & Level
+        // 3. Separate Player XP & Level (ZERO XP on defeat!)
         let pLevel = prev.level;
-        let pXp = prev.xp + result.playerXpGained;
+        const playerXpAward = result.outcome === 'lose' ? 0 : result.playerXpGained;
+        let pXp = prev.xp + playerXpAward;
         while (pXp >= playerXpNeededForLevel(pLevel)) {
           pXp -= playerXpNeededForLevel(pLevel);
           pLevel++;
           playerLeveledUp = true;
         }
 
-        // 4. Mark rival / trainer defeated & award Wild Honey if Lv.10 Forest Grave Beefy was defeated!
+        // 4. Mark rival / trainer defeated & update Map 2 Forest Hunt, Map 3 Honey Boss & Map 4 Rescue Brother quests!
         const defeated = new Set(prev.defeatedTrainers);
         let firstRivalDefeated = prev.firstRivalDefeated;
         let nextHoneyQuest = prev.honeyQuest;
+        let nextForestHuntCount = prev.forestHuntCount;
+        let nextMountainBrotherQuest = prev.mountainBrotherQuest;
         const nextInv = { ...prev.inventory };
+
+        if ((result.outcome === 'win' || result.outcome === 'captured') && result.request.kind === 'wild') {
+          if (result.request.mapKey === 'pehla2' && prev.forestHuntQuest === 'accepted') {
+            nextForestHuntCount = Math.min(5, prev.forestHuntCount + 1);
+          }
+        }
+
         if (result.outcome === 'win' && result.request.trainerId) {
           defeated.add(result.request.trainerId);
           if (result.request.kind === 'rival') firstRivalDefeated = true;
@@ -504,15 +544,20 @@ export function useGameStore() {
             nextInv.wild_honey = (nextInv.wild_honey ?? 0) + 1;
             if (nextHoneyQuest !== 'completed') nextHoneyQuest = 'got_honey';
           }
+          if (result.request.trainerId === 'quest_map4_brothers_ambush') {
+            if (nextMountainBrotherQuest !== 'completed') nextMountainBrotherQuest = 'escorting';
+          }
         }
 
         return {
           ...prev,
           level: pLevel,
           xp: pXp,
-          coins: prev.coins + result.coinsGained,
+          coins: prev.coins + (result.outcome === 'lose' ? 0 : result.coinsGained),
           firstRivalDefeated,
           honeyQuest: nextHoneyQuest,
+          forestHuntCount: nextForestHuntCount,
+          mountainBrotherQuest: nextMountainBrotherQuest,
           inventory: nextInv,
           defeatedTrainers: Array.from(defeated),
           collection: nextCol,
@@ -580,6 +625,54 @@ export function useGameStore() {
     [updateSave]
   );
 
+  const setForestHuntQuest = useCallback(
+    (status: ForestHuntQuestStatus, grantReward = false) => {
+      updateSave((prev) => {
+        if (!grantReward) {
+          return { ...prev, forestHuntQuest: status };
+        }
+        let pLevel = prev.level;
+        let pXp = prev.xp + 150;
+        while (pXp >= playerXpNeededForLevel(pLevel)) {
+          pXp -= playerXpNeededForLevel(pLevel);
+          pLevel++;
+        }
+        return {
+          ...prev,
+          forestHuntQuest: status,
+          coins: prev.coins + 1000,
+          level: pLevel,
+          xp: pXp,
+        };
+      });
+    },
+    [updateSave]
+  );
+
+  const setMountainBrotherQuest = useCallback(
+    (status: MountainBrotherQuestStatus, grantReward = false) => {
+      updateSave((prev) => {
+        if (!grantReward) {
+          return { ...prev, mountainBrotherQuest: status };
+        }
+        let pLevel = prev.level;
+        let pXp = prev.xp + 200;
+        while (pXp >= playerXpNeededForLevel(pLevel)) {
+          pXp -= playerXpNeededForLevel(pLevel);
+          pLevel++;
+        }
+        return {
+          ...prev,
+          mountainBrotherQuest: status,
+          coins: prev.coins + 600,
+          level: pLevel,
+          xp: pXp,
+        };
+      });
+    },
+    [updateSave]
+  );
+
   const updateHud = useCallback((patch: Partial<HudSettings>) => {
     updateSave((prev) => ({ ...prev, hud: { ...prev.hud, ...patch } }));
   }, [updateSave]);
@@ -632,6 +725,7 @@ export function useGameStore() {
     setDisplayName,
     chooseStarter,
     toggleActiveTeam,
+    reorderActiveTeam,
     buyItem,
     consumeInventoryItem,
     useHealItemOutOfBattle,
@@ -641,6 +735,8 @@ export function useGameStore() {
     applyBattleResult,
     setLostGirlQuest,
     setHoneyQuest,
+    setForestHuntQuest,
+    setMountainBrotherQuest,
     updateHud,
     resetHud,
     saveWorldLocation,
