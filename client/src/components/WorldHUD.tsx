@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { CharacterOutfit, PlayerSave, VirtualInputState, WorldHudState } from '../types/game';
+import { requestMobileFullscreenLandscape, toggleGameFullscreen } from '../utils/mobileFullscreen';
 
 interface WorldHUDProps {
   save: PlayerSave;
@@ -37,6 +38,7 @@ export function WorldHUD({
   const dpadRef = useRef<HTMLDivElement | null>(null);
   const [activeDir, setActiveDir] = useState({ up: false, down: false, left: false, right: false });
   const [touchRun, setTouchRun] = useState(false);
+  const [dismissPortraitTip, setDismissPortraitTip] = useState(false);
 
   const updateDpadFromPointer = (e: React.PointerEvent<HTMLDivElement>, active: boolean) => {
     const el = dpadRef.current;
@@ -111,6 +113,9 @@ export function WorldHUD({
               </div>
             </div>
           )}
+          <button type="button" className="rpg-btn" onClick={() => void toggleGameFullscreen()} title="Toggle 16:9 Fullscreen">
+            <span>⛶</span>
+          </button>
           <button type="button" className="rpg-btn" onClick={onOpenInvite}>
             <span>📨 Invite</span>
           </button>
@@ -129,6 +134,32 @@ export function WorldHUD({
       </div>
 
       <div />
+
+      {/* Mobile Portrait -> 16:9 Fullscreen Landscape One-Tap Prompt */}
+      {!dismissPortraitTip && (
+        <div className="mobile-rotate-pill">
+          <span>📱 16:9 Fullscreen Landscape</span>
+          <button
+            type="button"
+            className="rpg-btn rpg-btn--gold"
+            style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
+            onClick={() => {
+              void requestMobileFullscreenLandscape();
+              setDismissPortraitTip(true);
+            }}
+          >
+            ⛶ Go Fullscreen
+          </button>
+          <button
+            type="button"
+            className="notif-close"
+            aria-label="Dismiss"
+            onClick={() => setDismissPortraitTip(true)}
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Bottom BIG RPG NPC Dialogue + PS5 / Handheld Emulator Controller */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>

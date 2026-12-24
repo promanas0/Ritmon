@@ -1041,6 +1041,19 @@ export class WorldScene extends Phaser.Scene {
     this.blockCooldownUntil = this.time.now + 600;
     this.mapReady = true;
     bridge.onSaveLocation(this.descriptor.key, this.descriptor.areaName, safeX, safeY, this.facing);
+    // Immediately announce our exact live map & coordinates to our 12P server channel!
+    bridge.onWorldMove?.({
+      mapKey: this.descriptor.key,
+      x: Math.round(safeX),
+      y: Math.round(safeY),
+      facing: this.facing,
+      moving: false,
+      running: false,
+      outfitId: this.outfitId,
+      level: save.level,
+      displayName: save.displayName,
+      team: bridge.arenaTeam ?? null,
+    });
     this.pushHudState(false);
 
     // Story trigger 1: New player inside pehla_lab automatically gets Starter Picker!
@@ -1729,8 +1742,10 @@ export class WorldScene extends Phaser.Scene {
 
   private updateCameraZoom(): void {
     const w = this.scale.width;
-    const baseZoom = w < 640 ? 1.7 : w < 1024 ? 2.0 : 2.35;
-    this.cameras.main.setZoom(this.descriptor.isInterior ? Math.min(2.8, baseZoom + 0.35) : baseZoom);
+    const h = this.scale.height;
+    const isMobileLandscape = h <= 520 && w > h;
+    const baseZoom = isMobileLandscape ? 1.55 : w < 640 ? 1.5 : w < 1024 ? 1.95 : 2.35;
+    this.cameras.main.setZoom(this.descriptor.isInterior ? Math.min(2.6, baseZoom + 0.3) : baseZoom);
   }
 
   private triggerPortal(portal: PortalZone): void {
@@ -1983,13 +1998,14 @@ export class WorldScene extends Phaser.Scene {
 
     this.playerLabel.setPosition(this.player.x, this.player.y - 22);
 
-    // 0. LIVE 12-PLAYER MULTIPLAYER SYNC (emit our movement + render other online trainers on this map!)
+    // 0. LIVE 12-PLAYER MULTIPLAYER SYNC (85ms while moving + 1500ms heartbeat when idle so players NEVER desync!)
     const isMovingNow = vx !== 0 || vy !== 0;
     if (
       bridge.onWorldMove &&
       (this.lastMoveEmitAt === 0 ||
         (isMovingNow && time - this.lastMoveEmitAt >= 85) ||
-        (!isMovingNow && this.wasMovingLastEmit))
+        (!isMovingNow && this.wasMovingLastEmit) ||
+        time - this.lastMoveEmitAt >= 1500)
     ) {
       this.lastMoveEmitAt = time;
       this.wasMovingLastEmit = isMovingNow;
@@ -2307,21 +2323,21 @@ export class WorldScene extends Phaser.Scene {
       const safeOutfit = this.textures.exists(p.outfitId) ? p.outfitId : 'dlicom_blue';
       let entry = this.remoteSprites.get(p.userId);
       if (!entry) {
-        const shadow = this.add.ellipse(p.x, p.y + 13, 20, 8, 0x000000, 0.35).setDepth(5);
-        const sprite = this.add.sprite(p.x, p.y, safeOutfit, 0).setDepth(5.8);
+        const shadow = this.add.ellipse(p.x, p.y + 13, 22, 8, 0x000000, 0.42).setDepth(5.2);
+        const sprite = this.add.sprite(p.x, p.y, safeOutfit, 0).setDepth(6.2);
         const label = this.add
-          .text(p.x, p.y - 24, `${p.displayName} Lv.${p.level}`, {
+          .text(p.x, p.y - 25, `● ${p.displayName} Lv.${p.level}`, {
             fontFamily: 'Segoe UI, sans-serif',
             fontSize: '10px',
             fontStyle: 'bold',
-            color: '#7dd3fc',
-            backgroundColor: 'rgba(9,14,26,0.75)',
-            padding: { x: 4, y: 1 },
+            color: '#86efac',
+            backgroundColor: 'rgba(9,14,26,0.86)',
+            padding: { x: 5, y: 2 },
             stroke: '#000000',
             strokeThickness: 2,
           })
           .setOrigin(0.5)
-          .setDepth(16);
+          .setDepth(17);
         entry = { sprite, shadow, label, outfitId: safeOutfit };
         this.remoteSprites.set(p.userId, entry);
       }
@@ -2331,13 +2347,13 @@ export class WorldScene extends Phaser.Scene {
         entry.sprite.setTexture(safeOutfit);
       }
 
-      const nx = Phaser.Math.Linear(entry.sprite.x, p.x, 0.24);
-      const ny = Phaser.Math.Linear(entry.sprite.y, p.y, 0.24);
+      const nx = Phaser.Math.Linear(entry.sprite.x, p.x, 0.28);
+      const ny = Phaser.Math.Linear(entry.sprite.y, p.y, 0.28);
       entry.sprite.setPosition(nx, ny);
       entry.shadow.setPosition(nx, ny + 13);
-      const teamPrefix = p.team ? `[${p.team}] ` : '';
-      const tagColor = p.team === 'A' ? '#38bdf8' : p.team === 'B' ? '#fb7185' : '#7dd3fc';
-      entry.label.setPosition(nx, ny - 24);
+      const teamPrefix = p.team ? `[${p.team}] ` : '● ';
+      const tagColor = p.team === 'A' ? '#38bdf8' : p.team === 'B' ? '#fb7185' : '#86efac';
+      entry.label.setPosition(nx, ny - 25);
       entry.label.setColor(tagColor);
       entry.label.setText(`${teamPrefix}${p.displayName} Lv.${p.level}`);
 

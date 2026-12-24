@@ -25,6 +25,7 @@ import {
   type LiveWorldPlayer,
 } from './state/useGlobalChat';
 import { apiUrl } from './config/api';
+import { isTouchDevice, requestMobileFullscreenLandscape } from './utils/mobileFullscreen';
 
 const INITIAL_HUD: WorldHudState = {
   mapKey: 'pehla_lab',
@@ -169,6 +170,9 @@ export function App() {
   );
 
   const handlePlay = useCallback(() => {
+    if (isTouchDevice()) {
+      void requestMobileFullscreenLandscape();
+    }
     setActiveArenaOverride(null);
     const baseMap = save.currentMap.startsWith('arena_')
       ? save.starterChosen
@@ -191,6 +195,7 @@ export function App() {
     }
 
     const inVillage1 = VILLAGE1_MAPS.has(baseMap);
+    let enteredWorld = false;
     chat.joinWorld(
       {
         mapKey: baseMap,
@@ -212,13 +217,23 @@ export function App() {
             info.assignedSpawn.y,
             info.assignedSpawn.facing
           );
+          if (enteredWorld) {
+            gameApiRef.current.teleportToMap(
+              info.assignedSpawn.mapKey,
+              info.assignedSpawn.x,
+              info.assignedSpawn.y,
+              info.assignedSpawn.facing
+            );
+          }
         }
+        enteredWorld = true;
         setScreen('world');
       }
     );
     window.setTimeout(() => {
+      enteredWorld = true;
       setScreen((prev) => (prev === 'lobby' ? 'world' : prev));
-    }, 450);
+    }, 550);
   }, [VILLAGE1_MAPS, chat, myActiveBattleEnemies, save, saveWorldLocation]);
 
   // Return cleanly to Room Page if leaving an Arena match; otherwise return to Lobby!

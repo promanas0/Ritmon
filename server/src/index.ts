@@ -711,8 +711,35 @@ io.on('connection', async (socket) => {
       team?: 'A' | 'B' | null;
       activeTeam?: { speciesId: string; level: number }[];
     }) => {
-      const res = updateWorldPlayer(socket.id, payload ?? {});
-      if (!res) return;
+      let res = updateWorldPlayer(socket.id, payload ?? {});
+      if (!res) {
+        // Auto-recover if world:move arrived before world:join finished (e.g. mobile 4G reconnect)!
+        const save = (user.save as Record<string, unknown>) ?? {};
+        const joined = joinWorldServer(socket.id, {
+          userId: user.id,
+          displayName: String(payload?.displayName || save.displayName || user.username),
+          playerCode: user.playerCode,
+          outfitId: String(payload?.outfitId || save.outfitId || 'dlicom_blue'),
+          level: Number(payload?.level || save.level || 1),
+          team: payload?.team ?? null,
+          activeTeam: payload?.activeTeam,
+          mapKey: payload?.mapKey || 'pehla',
+          x: payload?.x,
+          y: payload?.y,
+          facing: payload?.facing,
+          starterChosen: Boolean(save.starterChosen),
+        });
+        socket.join(`world:${joined.serverId}`);
+        socket.emit('world:joined', joined);
+        io.to(`world:${joined.serverId}`).emit('world:players', {
+          serverId: joined.serverId,
+          serverName: joined.serverName,
+          count: joined.count,
+          maxPlayers: joined.maxPlayers,
+          players: joined.players,
+        });
+        return;
+      }
       if (res.mapChanged) {
         io.to(`world:${res.serverId}`).emit('world:players', {
           serverId: res.serverId,

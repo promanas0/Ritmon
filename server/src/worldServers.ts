@@ -15,19 +15,30 @@ export interface VillageSpawnPoint {
 }
 
 export const VILLAGE1_HOUSE_SPAWNS: VillageSpawnPoint[] = [
-  { slotIndex: 0, houseName: "Player's Home (House 1)", mapKey: 'pehla_house01', regionName: 'Green Valley', x: 5 * 32 + 16, y: 5 * 32 + 16, facing: 'down' },
-  { slotIndex: 1, houseName: 'Kitchen Cottage (House 2)', mapKey: 'pehla_house02', regionName: 'Green Valley', x: 5 * 32 + 16, y: 5 * 32 + 16, facing: 'down' },
-  { slotIndex: 2, houseName: 'Ritmon Research Lab', mapKey: 'pehla_lab', regionName: 'Green Valley', x: 7 * 32 + 16, y: 7 * 32 + 16, facing: 'up' },
-  { slotIndex: 3, houseName: 'Green Valley Inn', mapKey: 'pehla_inn', regionName: 'Green Valley', x: 6 * 32 + 16, y: 6 * 32 + 16, facing: 'down' },
-  { slotIndex: 4, houseName: "Gardener's House (House 5)", mapKey: 'pehla_house05', regionName: 'Green Valley', x: 5 * 32 + 16, y: 5 * 32 + 16, facing: 'down' },
-  { slotIndex: 5, houseName: 'House 1 Front Yard', mapKey: 'pehla', regionName: 'Green Valley', x: 14 * 32 + 16, y: 14 * 32 + 16, facing: 'down' },
-  { slotIndex: 6, houseName: 'House 2 Front Yard', mapKey: 'pehla', regionName: 'Green Valley', x: 30 * 32 + 16, y: 13 * 32 + 16, facing: 'down' },
-  { slotIndex: 7, houseName: 'Research Lab Courtyard', mapKey: 'pehla', regionName: 'Green Valley', x: 49 * 32 + 16, y: 14 * 32 + 16, facing: 'down' },
-  { slotIndex: 8, houseName: 'Village Inn Courtyard', mapKey: 'pehla', regionName: 'Green Valley', x: 16 * 32 + 16, y: 34 * 32 + 16, facing: 'down' },
-  { slotIndex: 9, houseName: "Gardener's Porch", mapKey: 'pehla', regionName: 'Green Valley', x: 45 * 32 + 16, y: 34 * 32 + 16, facing: 'down' },
-  { slotIndex: 10, houseName: 'Village Center Square', mapKey: 'pehla', regionName: 'Green Valley', x: 32 * 32 + 16, y: 21 * 32 + 16, facing: 'down' },
-  { slotIndex: 11, houseName: 'West Meadow Path', mapKey: 'pehla', regionName: 'Green Valley', x: 22 * 32 + 16, y: 21 * 32 + 16, facing: 'right' },
+  // All 12 slots spawn right outside DIFFERENT houses/yards of 1st Village (`pehla`) so players immediately share the village map & see each other live!
+  { slotIndex: 0, houseName: 'House 1 Front Yard', mapKey: 'pehla', regionName: 'Green Valley', x: 14 * 32 + 16, y: 14 * 32 + 16, facing: 'down' },
+  { slotIndex: 1, houseName: 'House 2 Front Yard', mapKey: 'pehla', regionName: 'Green Valley', x: 30 * 32 + 16, y: 13 * 32 + 16, facing: 'down' },
+  { slotIndex: 2, houseName: 'Research Lab Courtyard', mapKey: 'pehla', regionName: 'Green Valley', x: 49 * 32 + 16, y: 14 * 32 + 16, facing: 'down' },
+  { slotIndex: 3, houseName: 'Village Inn Courtyard', mapKey: 'pehla', regionName: 'Green Valley', x: 16 * 32 + 16, y: 34 * 32 + 16, facing: 'down' },
+  { slotIndex: 4, houseName: "Gardener's Porch (House 5)", mapKey: 'pehla', regionName: 'Green Valley', x: 45 * 32 + 16, y: 34 * 32 + 16, facing: 'down' },
+  { slotIndex: 5, houseName: 'Village Center Square', mapKey: 'pehla', regionName: 'Green Valley', x: 32 * 32 + 16, y: 21 * 32 + 16, facing: 'down' },
+  { slotIndex: 6, houseName: 'West Meadow Path', mapKey: 'pehla', regionName: 'Green Valley', x: 22 * 32 + 16, y: 21 * 32 + 16, facing: 'right' },
+  { slotIndex: 7, houseName: 'East Village Road', mapKey: 'pehla', regionName: 'Green Valley', x: 42 * 32 + 16, y: 21 * 32 + 16, facing: 'left' },
+  { slotIndex: 8, houseName: 'North Village Lane', mapKey: 'pehla', regionName: 'Green Valley', x: 22 * 32 + 16, y: 15 * 32 + 16, facing: 'down' },
+  { slotIndex: 9, houseName: 'South Village Path', mapKey: 'pehla', regionName: 'Green Valley', x: 30 * 32 + 16, y: 30 * 32 + 16, facing: 'up' },
+  { slotIndex: 10, houseName: 'East Garden Square', mapKey: 'pehla', regionName: 'Green Valley', x: 40 * 32 + 16, y: 15 * 32 + 16, facing: 'down' },
+  { slotIndex: 11, houseName: 'West Fountain Path', mapKey: 'pehla', regionName: 'Green Valley', x: 26 * 32 + 16, y: 26 * 32 + 16, facing: 'up' },
 ];
+
+export const STARTER_LAB_SPAWN: VillageSpawnPoint = {
+  slotIndex: 2,
+  houseName: 'Ritmon Research Lab',
+  mapKey: 'pehla_lab',
+  regionName: 'Green Valley',
+  x: 7 * 32 + 16,
+  y: 7 * 32 + 16,
+  facing: 'up',
+};
 
 export interface ServerChatMessage {
   id: string;
@@ -223,7 +234,25 @@ export function joinWorldServer(
 
   const slotIndex = findOpenSlotIndex(target);
   const assignedSpawn = VILLAGE1_HOUSE_SPAWNS[slotIndex % VILLAGE1_HOUSE_SPAWNS.length];
-  const effectiveSpawn = info.starterChosen === false ? VILLAGE1_HOUSE_SPAWNS[2] : assignedSpawn;
+  const effectiveSpawn = info.starterChosen === false ? STARTER_LAB_SPAWN : assignedSpawn;
+  const inVillage1 =
+    !info.mapKey ||
+    ['pehla', 'pehla_house01', 'pehla_house02', 'pehla_lab', 'pehla_inn', 'pehla_house05'].includes(info.mapKey);
+
+  // Sync the server's initial live position with effectiveSpawn whenever spawning into Village 1!
+  const startMap = inVillage1 && !info.arenaRoomCode ? effectiveSpawn.mapKey : info.mapKey || effectiveSpawn.mapKey;
+  const startX =
+    inVillage1 && !info.arenaRoomCode
+      ? effectiveSpawn.x
+      : Number.isFinite(info.x)
+        ? Number(info.x)
+        : effectiveSpawn.x;
+  const startY =
+    inVillage1 && !info.arenaRoomCode
+      ? effectiveSpawn.y
+      : Number.isFinite(info.y)
+        ? Number(info.y)
+        : effectiveSpawn.y;
 
   const livePlayer: LiveWorldPlayer = {
     socketId,
@@ -235,9 +264,9 @@ export function joinWorldServer(
     slotIndex,
     team: info.team ?? null,
     activeTeam: Array.isArray(info.activeTeam) ? info.activeTeam.slice(0, 3) : undefined,
-    mapKey: info.mapKey || effectiveSpawn.mapKey,
-    x: Number.isFinite(info.x) ? Number(info.x) : effectiveSpawn.x,
-    y: Number.isFinite(info.y) ? Number(info.y) : effectiveSpawn.y,
+    mapKey: startMap,
+    x: startX,
+    y: startY,
     facing: info.facing || effectiveSpawn.facing,
     moving: false,
     running: false,
