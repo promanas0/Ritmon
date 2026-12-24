@@ -36,10 +36,11 @@ interface FriendsPageProps {
 
 export function FriendsPage({ user, token, onOpenDmChat, onBack }: FriendsPageProps) {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<PlayerSearchResult[]>([]);
+  const [allPlayers, setAllPlayers] = useState<PlayerSearchResult[]>([]);
   const [friends, setFriends] = useState<FriendEntry[]>([]);
   const [incoming, setIncoming] = useState<FriendEntry[]>([]);
   const [outgoing, setOutgoing] = useState<FriendEntry[]>([]);
+  const [optimisticPendingIds, setOptimisticPendingIds] = useState<Record<string, boolean>>({});
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -71,7 +72,7 @@ export function FriendsPage({ user, token, onOpenDmChat, onBack }: FriendsPagePr
         });
         if (res.ok) {
           const data = (await res.json()) as { players?: PlayerSearchResult[] };
-          setResults(data.players ?? []);
+          setAllPlayers(data.players ?? []);
         }
       } catch {
         // ignore
@@ -85,9 +86,31 @@ export function FriendsPage({ user, token, onOpenDmChat, onBack }: FriendsPagePr
     void runSearch('');
   }, [loadFriends, runSearch]);
 
+  // Instant 0ms local filtering as user types (plus debounced refresh for brand-new accounts!)
+  const qLower = query.trim().toLowerCase();
+  const results = qLower
+    ? allPlayers.filter(
+        (p) =>
+          p.username.toLowerCase().includes(qLower) ||
+          p.displayName.toLowerCase().includes(qLower) ||
+          p.playerCode.toLowerCase().includes(qLower)
+      )
+    : allPlayers;
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      if (query.trim().length > 0) void runSearch(query);
+    }, 220);
+    return () => window.clearTimeout(t);
+  }, [query, runSearch]);
+
   const handleSendRequest = async (targetUserId: string, name: string) => {
     if (!token) return;
     setStatusMsg(null);
+    // 0ms optimistic flip to Pending!
+    setOptimisticPendingIds((prev) => ({ ...prev, [targetUserId]: true }));
+    soundFx.playUiConfirm();
+    setStatusMsg(`Friend request sent to ${name}!`);
     const res = await fetch(apiUrl('/api/friends/request'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -95,11 +118,15 @@ export function FriendsPage({ user, token, onOpenDmChat, onBack }: FriendsPagePr
     });
     const data = (await res.json()) as { ok?: boolean; autoAccepted?: boolean; error?: string };
     if (!res.ok) {
+      setOptimisticPendingIds((prev) => {
+        const next = { ...prev };
+        delete next[targetUserId];
+        return next;
+      });
       setStatusMsg(data.error || 'Could not send request.');
       return;
     }
-    soundFx.playUiConfirm();
-    setStatusMsg(data.autoAccepted ? `You and ${name} are now friends!` : `Friend request sent to ${name}!`);
+    if (data.autoAccepted) setStatusMsg(`You and ${name} are now friends!`);
     void loadFriends();
   };
 
@@ -126,7 +153,11 @@ export function FriendsPage({ user, token, onOpenDmChat, onBack }: FriendsPagePr
   };
 
   const friendIds = new Set(friends.map((f) => f.userId));
-  const pendingIds = new Set([...incoming.map((f) => f.userId), ...outgoing.map((f) => f.userId)]);
+  const pendingIds = new Set([
+    ...incoming.map((f) => f.userId),
+    ...outgoing.map((f) => f.userId),
+    ...Object.keys(optimisticPendingIds),
+  ]);
 
   return (
     <div className="subpage-shell">

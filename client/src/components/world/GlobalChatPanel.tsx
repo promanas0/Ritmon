@@ -73,9 +73,19 @@ export function GlobalChatPanel({
   const [tab, setTab] = useState<'global' | 'server' | 'dm'>(defaultTab);
   const [draft, setDraft] = useState('');
   const [playerQuery, setPlayerQuery] = useState('');
-  const [players, setPlayers] = useState<DmPlayer[]>([]);
+  const [allPlayers, setAllPlayers] = useState<DmPlayer[]>([]);
   const [activePartner, setActivePartner] = useState<DmPlayer | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+
+  const qLower = playerQuery.trim().toLowerCase();
+  const players = qLower
+    ? allPlayers.filter(
+        (p) =>
+          p.displayName.toLowerCase().includes(qLower) ||
+          p.username.toLowerCase().includes(qLower) ||
+          p.playerCode.toLowerCase().includes(qLower)
+      )
+    : allPlayers;
 
   const activeThread = activePartner ? dmMessages[activePartner.id] ?? [] : [];
   const visibleMessages = tab === 'global' ? messages : tab === 'server' ? serverMessages : activeThread;
@@ -88,16 +98,19 @@ export function GlobalChatPanel({
   useEffect(() => {
     if (tab !== 'dm' || !token) return;
     let alive = true;
-    fetch(apiUrl(`/api/players/search?q=${encodeURIComponent(playerQuery.trim())}`), {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { players?: DmPlayer[] } | null) => {
-        if (alive && data?.players) setPlayers(data.players);
+    const t = window.setTimeout(() => {
+      fetch(apiUrl(`/api/players/search?q=${encodeURIComponent(playerQuery.trim())}`), {
+        headers: { Authorization: `Bearer ${token}` },
       })
-      .catch(() => {});
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: { players?: DmPlayer[] } | null) => {
+          if (alive && data?.players) setAllPlayers(data.players);
+        })
+        .catch(() => {});
+    }, playerQuery ? 180 : 0);
     return () => {
       alive = false;
+      window.clearTimeout(t);
     };
   }, [tab, playerQuery, token]);
 

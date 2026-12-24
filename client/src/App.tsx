@@ -128,7 +128,12 @@ export function App() {
     });
   }, []);
 
-  const chat = useGlobalChat(token, chatOpen, handleIncomingPvpStart);
+  const chat = useGlobalChat(
+    token,
+    chatOpen,
+    handleIncomingPvpStart,
+    user ? { userId: user.id, displayName: save.displayName, playerCode: save.playerCode } : undefined
+  );
 
   const leadPartner = useMemo(() => {
     const firstId = save.activeTeamIds[0];

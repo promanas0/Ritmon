@@ -105,7 +105,8 @@ export interface IncomingPvpStart {
 export function useGlobalChat(
   token: string | null,
   isOpen: boolean,
-  onPvpStart?: (payload: IncomingPvpStart) => void
+  onPvpStart?: (payload: IncomingPvpStart) => void,
+  myProfile?: { userId: string; displayName: string; playerCode: string }
 ) {
   const [messages, setMessages] = useState<GlobalChatMessage[]>([]);
   const [serverMessages, setServerMessages] = useState<GlobalChatMessage[]>([]);
@@ -123,6 +124,8 @@ export function useGlobalChat(
   const onWorldJoinedCbRef = useRef<((info: WorldServerInfo) => void) | null>(null);
   const onPvpStartRef = useRef(onPvpStart);
   onPvpStartRef.current = onPvpStart;
+  const myProfileRef = useRef(myProfile);
+  myProfileRef.current = myProfile;
   const isOpenRef = useRef(isOpen);
   isOpenRef.current = isOpen;
 
@@ -197,17 +200,47 @@ export function useGlobalChat(
     socket.on('chat:message', (msg: GlobalChatMessage) => {
       setMessages((prev) => {
         if (prev.some((m) => m.id === msg.id)) return prev;
+        // Replace matching optimistic message sent within the last 6s so there are ZERO duplicates!
+        const optIdx = prev.findIndex(
+          (m) =>
+            m.id.startsWith('opt_') &&
+            m.senderId === msg.senderId &&
+            m.body === msg.body &&
+            Math.abs(Date.now() - new Date(m.createdAt).getTime()) < 6000
+        );
+        if (optIdx >= 0) {
+          const copy = [...prev];
+          copy[optIdx] = msg;
+          return copy;
+        }
         return [...prev.slice(-199), msg];
       });
-      if (!isOpenRef.current) setUnreadCount((c) => Math.min(99, c + 1));
+      if (!isOpenRef.current && msg.senderId !== myProfileRef.current?.userId) {
+        setUnreadCount((c) => Math.min(99, c + 1));
+      }
     });
 
     socket.on('server_chat:message', (msg: GlobalChatMessage) => {
+      const normalized = { ...msg, channel: 'server' as const };
       setServerMessages((prev) => {
         if (prev.some((m) => m.id === msg.id)) return prev;
-        return [...prev.slice(-79), { ...msg, channel: 'server' }];
+        const optIdx = prev.findIndex(
+          (m) =>
+            m.id.startsWith('opt_') &&
+            m.senderId === msg.senderId &&
+            m.body === msg.body &&
+            Math.abs(Date.now() - new Date(m.createdAt).getTime()) < 6000
+        );
+        if (optIdx >= 0) {
+          const copy = [...prev];
+          copy[optIdx] = normalized;
+          return copy;
+        }
+        return [...prev.slice(-79), normalized];
       });
-      if (!isOpenRef.current) setUnreadCount((c) => Math.min(99, c + 1));
+      if (!isOpenRef.current && msg.senderId !== myProfileRef.current?.userId) {
+        setUnreadCount((c) => Math.min(99, c + 1));
+      }
     });
 
     socket.on('dm:message', (msg: GlobalChatMessage) => {
@@ -215,13 +248,27 @@ export function useGlobalChat(
         const next = { ...prev };
         for (const key of [msg.senderId, msg.targetUserId].filter((x): x is string => Boolean(x))) {
           const list = next[key] ?? [];
-          if (!list.some((m) => m.id === msg.id)) {
+          if (list.some((m) => m.id === msg.id)) continue;
+          const optIdx = list.findIndex(
+            (m) =>
+              m.id.startsWith('opt_') &&
+              m.senderId === msg.senderId &&
+              m.body === msg.body &&
+              Math.abs(Date.now() - new Date(m.createdAt).getTime()) < 6000
+          );
+          if (optIdx >= 0) {
+            const copy = [...list];
+            copy[optIdx] = msg;
+            next[key] = copy;
+          } else {
             next[key] = [...list.slice(-119), msg];
           }
         }
         return next;
       });
-      if (!isOpenRef.current) setUnreadDmCount((c) => Math.min(99, c + 1));
+      if (!isOpenRef.current && msg.senderId !== myProfileRef.current?.userId) {
+        setUnreadDmCount((c) => Math.min(99, c + 1));
+      }
     });
 
     socket.on('chat:error', (payload: { error?: string }) => {
@@ -417,6 +464,23 @@ export function useGlobalChat(
     ) => {
       const text = body.trim().slice(0, 240);
       if (!text) return;
+
+      // 0ms instant optimistic display in Global Chat!
+      const me = myProfileRef.current;
+      if (me?.userId) {
+        const optMsg: GlobalChatMessage = {
+          id: `opt_g_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          channel: 'global',
+          senderId: me.userId,
+          senderName: me.displayName,
+          senderCode: me.playerCode,
+          body: text,
+          sharedLocation: sharedLocation ?? null,
+          createdAt: new Date().toISOString(),
+        };
+        setMessages((prev) => [...prev.slice(-199), optMsg]);
+      }
+
       if (socketRef.current?.connected) {
         socketRef.current.emit('chat:send', { body: text, sharedLocation: sharedLocation ?? null });
         return;
@@ -431,7 +495,15 @@ export function useGlobalChat(
           if (res.ok) {
             const data = (await res.json()) as { message?: GlobalChatMessage };
             if (data.message) {
-              setMessages((prev) => (prev.some((m) => m.id === data.message!.id) ? prev : [...prev, data.message!]));
+              setMessages((prev) => {
+                const optIdx = prev.findIndex((m) => m.id.startsWith('opt_') && m.body === data.message!.body);
+                if (optIdx >= 0) {
+                  const copy = [...prev];
+                  copy[optIdx] = data.message!;
+                  return copy;
+                }
+                return prev.some((m) => m.id === data.message!.id) ? prev : [...prev, data.message!];
+              });
             }
           }
         } catch {
@@ -446,6 +518,20 @@ export function useGlobalChat(
     (body: string, sharedLocation?: { mapKey: string; areaName: string; tileX: number; tileY: number } | null) => {
       const text = body.trim().slice(0, 240);
       if (!text) return;
+      const me = myProfileRef.current;
+      if (me?.userId) {
+        const optMsg: GlobalChatMessage = {
+          id: `opt_s_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          channel: 'server',
+          senderId: me.userId,
+          senderName: me.displayName,
+          senderCode: me.playerCode,
+          body: text,
+          sharedLocation: sharedLocation ?? null,
+          createdAt: new Date().toISOString(),
+        };
+        setServerMessages((prev) => [...prev.slice(-79), optMsg]);
+      }
       if (socketRef.current?.connected) {
         socketRef.current.emit('server_chat:send', { body: text, sharedLocation: sharedLocation ?? null });
       }
@@ -520,6 +606,27 @@ export function useGlobalChat(
     ) => {
       const text = body.trim().slice(0, 240);
       if (!text || !targetUserId) return;
+
+      // 0ms instant optimistic display in Direct Chat!
+      const me = myProfileRef.current;
+      if (me?.userId) {
+        const optMsg: GlobalChatMessage = {
+          id: `opt_d_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          channel: 'private',
+          senderId: me.userId,
+          senderName: me.displayName,
+          senderCode: me.playerCode,
+          targetUserId,
+          body: text,
+          sharedLocation: sharedLocation ?? null,
+          createdAt: new Date().toISOString(),
+        };
+        setDmMessages((prev) => ({
+          ...prev,
+          [targetUserId]: [...(prev[targetUserId] ?? []).slice(-119), optMsg],
+        }));
+      }
+
       if (socketRef.current?.connected) {
         socketRef.current.emit('dm:send', { targetUserId, body: text, sharedLocation: sharedLocation ?? null });
         return;

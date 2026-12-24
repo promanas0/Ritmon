@@ -5,7 +5,9 @@ import { createServer } from 'http';
 import { Server as SocketIOServer } from 'socket.io';
 import {
   addDirectMessage,
+  addDirectMessageFast,
   addGlobalChatMessage,
+  addGlobalChatMessageFast,
   getDirectMessages,
   getRecentGlobalChat,
   getStorageMode,
@@ -21,6 +23,7 @@ import {
   signToken,
   updateUserSave,
   verifyToken,
+  warmServerCaches,
   type ChatMessageRecord,
 } from './store.js';
 import {
@@ -81,7 +84,8 @@ function extractUserId(req: Request): string | null {
   return verifyToken(auth.slice(7));
 }
 
-// Run 1-week (7-day) expired chat cleanup on boot and every 6 hours
+// Run 1-week (7-day) expired chat cleanup + warm RAM caches on boot!
+warmServerCaches();
 void pruneExpiredChatMessages();
 setInterval(() => {
   void pruneExpiredChatMessages();
@@ -725,15 +729,14 @@ io.on('connection', async (socket) => {
   // ==================== SERVER CHAT (ONLY PLAYERS IN THIS 12P SERVER CHANNEL) ====================
   socket.on(
     'server_chat:send',
-    async (payload: { body?: string; sharedLocation?: ChatMessageRecord['sharedLocation'] }) => {
+    (payload: { body?: string; sharedLocation?: ChatMessageRecord['sharedLocation'] }) => {
       const body = String(payload?.body ?? '').trim().slice(0, 240);
       if (!body) return;
-      const latestUser = (await getUserById(user.id)) ?? user;
-      const displayName = String((latestUser.save as Record<string, unknown>)?.displayName || latestUser.username);
+      const displayName = String((user.save as Record<string, unknown>)?.displayName || user.username);
       const msg = addServerChatMessage(socket.id, {
-        senderId: latestUser.id,
+        senderId: user.id,
         senderName: displayName,
-        senderCode: latestUser.playerCode,
+        senderCode: user.playerCode,
         body,
         sharedLocation: payload?.sharedLocation ?? null,
       });
@@ -899,10 +902,10 @@ io.on('connection', async (socket) => {
 
   socket.on(
     'chat:send',
-    async (payload: { body?: string; sharedLocation?: ChatMessageRecord['sharedLocation'] }) => {
+    (payload: { body?: string; sharedLocation?: ChatMessageRecord['sharedLocation'] }) => {
       const now = Date.now();
       const prev = lastChatSentAt.get(user.id) ?? 0;
-      if (now - prev < 650) {
+      if (now - prev < 280) {
         socket.emit('chat:error', { error: 'Slow down! Wait a moment before sending again.' });
         return;
       }
@@ -911,12 +914,11 @@ io.on('connection', async (socket) => {
       if (!body) return;
       lastChatSentAt.set(user.id, now);
 
-      const latestUser = (await getUserById(user.id)) ?? user;
-      const displayName = String((latestUser.save as Record<string, unknown>)?.displayName || latestUser.username);
-      const msg = await addGlobalChatMessage({
-        senderId: latestUser.id,
+      const displayName = String((user.save as Record<string, unknown>)?.displayName || user.username);
+      const msg = addGlobalChatMessageFast({
+        senderId: user.id,
         senderName: displayName,
-        senderCode: latestUser.playerCode,
+        senderCode: user.playerCode,
         body,
         sharedLocation: payload?.sharedLocation ?? null,
       });
@@ -927,23 +929,22 @@ io.on('connection', async (socket) => {
 
   socket.on(
     'dm:send',
-    async (payload: { targetUserId?: string; body?: string; sharedLocation?: ChatMessageRecord['sharedLocation'] }) => {
+    (payload: { targetUserId?: string; body?: string; sharedLocation?: ChatMessageRecord['sharedLocation'] }) => {
       const targetUserId = String(payload?.targetUserId ?? '').trim();
       const body = String(payload?.body ?? '').trim().slice(0, 240);
       if (!targetUserId || !body) return;
 
-      const latestUser = (await getUserById(user.id)) ?? user;
-      const displayName = String((latestUser.save as Record<string, unknown>)?.displayName || latestUser.username);
-      const msg = await addDirectMessage({
-        senderId: latestUser.id,
+      const displayName = String((user.save as Record<string, unknown>)?.displayName || user.username);
+      const msg = addDirectMessageFast({
+        senderId: user.id,
         senderName: displayName,
-        senderCode: latestUser.playerCode,
+        senderCode: user.playerCode,
         targetUserId,
         body,
         sharedLocation: payload?.sharedLocation ?? null,
       });
 
-      io.to(`user:${latestUser.id}`).to(`user:${targetUserId}`).emit('dm:message', msg);
+      io.to(`user:${user.id}`).to(`user:${targetUserId}`).emit('dm:message', msg);
     }
   );
 
