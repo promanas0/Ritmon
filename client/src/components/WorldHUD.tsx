@@ -54,7 +54,7 @@ export function WorldHUD({
     const cy = rect.top + rect.height / 2;
     const rx = e.clientX - cx;
     const ry = e.clientY - cy;
-    const deadZone = rect.width * 0.11;
+    const deadZone = rect.width * 0.17;
 
     if (Math.hypot(rx, ry) < deadZone) {
       virtualInputRef.current.dx = 0;
@@ -65,10 +65,11 @@ export function WorldHUD({
 
     const angle = Math.atan2(ry, rx);
     const deg = (angle * 180) / Math.PI;
-    const right = deg > -67.5 && deg < 67.5;
-    const left = deg > 112.5 || deg < -112.5;
-    const down = deg > 22.5 && deg < 157.5;
-    const up = deg < -22.5 && deg > -157.5;
+    // Crisp 4-way + smooth diagonal sectors with roomy deadzone so forward/back/left/right feel clean & distinct
+    const right = deg > -58 && deg < 58;
+    const left = deg > 122 || deg < -122;
+    const down = deg > 32 && deg < 148;
+    const up = deg < -32 && deg > -148;
 
     virtualInputRef.current.dx = (right ? 1 : 0) - (left ? 1 : 0);
     virtualInputRef.current.dy = (down ? 1 : 0) - (up ? 1 : 0);

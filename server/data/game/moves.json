@@ -1,0 +1,809 @@
+{
+  "vfxSheet": {
+    "path": "public/sprites/effects/battle_vfx.png",
+    "width": 256,
+    "height": 256,
+    "frameWidth": 64,
+    "frameHeight": 64,
+    "columns": 4,
+    "rows": 4,
+    "cells": {
+      "tackle_impact": {
+        "col": 0,
+        "row": 0
+      },
+      "claw_slash": {
+        "col": 1,
+        "row": 0
+      },
+      "ember_spark": {
+        "col": 2,
+        "row": 0
+      },
+      "fire_blast": {
+        "col": 3,
+        "row": 0
+      },
+      "water_splash": {
+        "col": 0,
+        "row": 1
+      },
+      "hydro_surge": {
+        "col": 1,
+        "row": 1
+      },
+      "ice_shard": {
+        "col": 2,
+        "row": 1
+      },
+      "blizzard_burst": {
+        "col": 3,
+        "row": 1
+      },
+      "razor_leaf": {
+        "col": 0,
+        "row": 2
+      },
+      "vine_whip": {
+        "col": 1,
+        "row": 2
+      },
+      "thunder_bolt": {
+        "col": 2,
+        "row": 2
+      },
+      "venom_splash": {
+        "col": 3,
+        "row": 2
+      },
+      "rock_smash": {
+        "col": 0,
+        "row": 3
+      },
+      "wind_gust": {
+        "col": 1,
+        "row": 3
+      },
+      "shadow_claw": {
+        "col": 2,
+        "row": 3
+      },
+      "void_beam": {
+        "col": 3,
+        "row": 3
+      }
+    }
+  },
+  "typeChart": {
+    "Fire": {
+      "strong": [
+        "Grass",
+        "Ice",
+        "Steel",
+        "Undead"
+      ],
+      "weak": [
+        "Water",
+        "Rock",
+        "Dragon",
+        "Fire"
+      ]
+    },
+    "Water": {
+      "strong": [
+        "Fire",
+        "Rock"
+      ],
+      "weak": [
+        "Grass",
+        "Water",
+        "Dragon"
+      ]
+    },
+    "Grass": {
+      "strong": [
+        "Water",
+        "Rock"
+      ],
+      "weak": [
+        "Fire",
+        "Grass",
+        "Poison",
+        "Wind",
+        "Dragon"
+      ]
+    },
+    "Electric": {
+      "strong": [
+        "Water",
+        "Wind",
+        "Steel"
+      ],
+      "weak": [
+        "Grass",
+        "Rock",
+        "Electric",
+        "Dragon"
+      ]
+    },
+    "Ice": {
+      "strong": [
+        "Grass",
+        "Wind",
+        "Dragon"
+      ],
+      "weak": [
+        "Fire",
+        "Water",
+        "Ice",
+        "Steel"
+      ]
+    },
+    "Rock": {
+      "strong": [
+        "Fire",
+        "Ice",
+        "Wind"
+      ],
+      "weak": [
+        "Water",
+        "Grass",
+        "Steel"
+      ]
+    },
+    "Poison": {
+      "strong": [
+        "Grass",
+        "Fairy"
+      ],
+      "weak": [
+        "Rock",
+        "Undead",
+        "Steel",
+        "Poison"
+      ]
+    },
+    "Shadow": {
+      "strong": [
+        "Shadow",
+        "Undead",
+        "Fairy"
+      ],
+      "weak": [
+        "Void",
+        "Steel"
+      ]
+    },
+    "Undead": {
+      "strong": [
+        "Shadow",
+        "Poison"
+      ],
+      "weak": [
+        "Fire",
+        "Fairy"
+      ]
+    },
+    "Steel": {
+      "strong": [
+        "Ice",
+        "Rock",
+        "Fairy"
+      ],
+      "weak": [
+        "Fire",
+        "Water",
+        "Electric",
+        "Steel"
+      ]
+    },
+    "Wind": {
+      "strong": [
+        "Grass",
+        "Poison"
+      ],
+      "weak": [
+        "Electric",
+        "Rock",
+        "Steel"
+      ]
+    },
+    "Fairy": {
+      "strong": [
+        "Dragon",
+        "Shadow",
+        "Undead"
+      ],
+      "weak": [
+        "Fire",
+        "Poison",
+        "Steel"
+      ]
+    },
+    "Dragon": {
+      "strong": [
+        "Dragon",
+        "Void"
+      ],
+      "weak": [
+        "Ice",
+        "Fairy",
+        "Steel"
+      ]
+    },
+    "Void": {
+      "strong": [
+        "Shadow",
+        "Dragon",
+        "Fairy"
+      ],
+      "weak": [
+        "Void"
+      ]
+    },
+    "Normal": {
+      "strong": [],
+      "weak": [
+        "Rock",
+        "Steel"
+      ]
+    }
+  },
+  "moves": [
+    {
+      "id": "tackle",
+      "name": "Tackle",
+      "type": "Normal",
+      "category": "physical",
+      "power": 40,
+      "accuracy": 100,
+      "pp": 35,
+      "vfx": "tackle_impact",
+      "animation": "lunge_tackle",
+      "desc": "A full-body charge attack that slams into the foe."
+    },
+    {
+      "id": "quick_claw",
+      "name": "Quick Claw",
+      "type": "Normal",
+      "category": "physical",
+      "power": 50,
+      "accuracy": 100,
+      "pp": 25,
+      "priority": 1,
+      "vfx": "claw_slash",
+      "animation": "slash_combo",
+      "desc": "Strikes first with a swift claw slash."
+    },
+    {
+      "id": "body_slam",
+      "name": "Body Slam",
+      "type": "Normal",
+      "category": "physical",
+      "power": 75,
+      "accuracy": 95,
+      "pp": 15,
+      "vfx": "tackle_impact",
+      "animation": "lunge_tackle",
+      "status": {
+        "effect": "paralyze",
+        "chance": 0.2
+      },
+      "desc": "Drops full weight onto the target; may paralyze."
+    },
+    {
+      "id": "royal_command",
+      "name": "Royal Command",
+      "type": "Normal",
+      "category": "status",
+      "power": 0,
+      "accuracy": 100,
+      "pp": 20,
+      "vfx": "tackle_impact",
+      "animation": "status_buff",
+      "status": {
+        "effect": "attack_up",
+        "chance": 1
+      },
+      "desc": "Boosts attack power with regal presence."
+    },
+    {
+      "id": "ember_spark",
+      "name": "Ember Spark",
+      "type": "Fire",
+      "category": "special",
+      "power": 45,
+      "accuracy": 100,
+      "pp": 25,
+      "vfx": "ember_spark",
+      "animation": "projectile_blast",
+      "status": {
+        "effect": "burn",
+        "chance": 0.1
+      },
+      "desc": "Launches glowing sparks of fire; may burn."
+    },
+    {
+      "id": "flame_charge",
+      "name": "Flame Charge",
+      "type": "Fire",
+      "category": "physical",
+      "power": 65,
+      "accuracy": 95,
+      "pp": 20,
+      "vfx": "ember_spark",
+      "animation": "lunge_tackle",
+      "status": {
+        "effect": "burn",
+        "chance": 0.15
+      },
+      "desc": "Cloaks body in fire and tackles the foe."
+    },
+    {
+      "id": "fire_blast",
+      "name": "Fire Blast",
+      "type": "Fire",
+      "category": "special",
+      "power": 105,
+      "accuracy": 85,
+      "pp": 8,
+      "vfx": "fire_blast",
+      "animation": "aoe_burst",
+      "status": {
+        "effect": "burn",
+        "chance": 0.25
+      },
+      "desc": "Unleashes an intense star-shaped blast of scorching fire."
+    },
+    {
+      "id": "lava_eruption",
+      "name": "Lava Eruption",
+      "type": "Fire",
+      "category": "special",
+      "power": 95,
+      "accuracy": 90,
+      "pp": 10,
+      "vfx": "fire_blast",
+      "animation": "aoe_burst",
+      "status": {
+        "effect": "burn",
+        "chance": 0.2
+      },
+      "desc": "Hurls molten rock and volcanic flames at the enemy."
+    },
+    {
+      "id": "water_splash",
+      "name": "Water Splash",
+      "type": "Water",
+      "category": "special",
+      "power": 45,
+      "accuracy": 100,
+      "pp": 25,
+      "vfx": "water_splash",
+      "animation": "projectile_blast",
+      "desc": "Blasts the foe with a concentrated jet of water."
+    },
+    {
+      "id": "aqua_tackle",
+      "name": "Aqua Tackle",
+      "type": "Water",
+      "category": "physical",
+      "power": 65,
+      "accuracy": 95,
+      "pp": 20,
+      "vfx": "water_splash",
+      "animation": "lunge_tackle",
+      "desc": "Surrounds body in rushing water and rams the foe."
+    },
+    {
+      "id": "hydro_surge",
+      "name": "Hydro Surge",
+      "type": "Water",
+      "category": "special",
+      "power": 95,
+      "accuracy": 90,
+      "pp": 10,
+      "vfx": "hydro_surge",
+      "animation": "wave_surge",
+      "desc": "Summons a massive crashing ocean wave."
+    },
+    {
+      "id": "tidal_crush",
+      "name": "Tidal Crush",
+      "type": "Water",
+      "category": "physical",
+      "power": 100,
+      "accuracy": 85,
+      "pp": 8,
+      "vfx": "hydro_surge",
+      "animation": "wave_surge",
+      "desc": "Crushes the target beneath deep-sea pressure."
+    },
+    {
+      "id": "vine_whip",
+      "name": "Vine Whip",
+      "type": "Grass",
+      "category": "physical",
+      "power": 45,
+      "accuracy": 100,
+      "pp": 25,
+      "vfx": "vine_whip",
+      "animation": "slash_combo",
+      "desc": "Strikes the target with slender, whip-like vines."
+    },
+    {
+      "id": "razor_leaf",
+      "name": "Razor Leaf",
+      "type": "Grass",
+      "category": "physical",
+      "power": 65,
+      "accuracy": 95,
+      "pp": 20,
+      "vfx": "razor_leaf",
+      "animation": "projectile_blast",
+      "desc": "Launches sharp-edged leaves with a high critical rate."
+    },
+    {
+      "id": "solar_bloom",
+      "name": "Solar Bloom",
+      "type": "Grass",
+      "category": "special",
+      "power": 100,
+      "accuracy": 90,
+      "pp": 8,
+      "vfx": "razor_leaf",
+      "animation": "aoe_burst",
+      "desc": "Releases concentrated sunlight and razor petals."
+    },
+    {
+      "id": "thorn_crush",
+      "name": "Thorn Crush",
+      "type": "Grass",
+      "category": "physical",
+      "power": 85,
+      "accuracy": 95,
+      "pp": 12,
+      "vfx": "vine_whip",
+      "animation": "lunge_tackle",
+      "desc": "Entangles and slams the target with thorny jungle vines."
+    },
+    {
+      "id": "spark_dash",
+      "name": "Spark Dash",
+      "type": "Electric",
+      "category": "physical",
+      "power": 55,
+      "accuracy": 100,
+      "pp": 20,
+      "vfx": "thunder_bolt",
+      "animation": "lunge_tackle",
+      "status": {
+        "effect": "paralyze",
+        "chance": 0.15
+      },
+      "desc": "Electrified tackle that zips across the battlefield."
+    },
+    {
+      "id": "thunder_bolt",
+      "name": "Thunder Bolt",
+      "type": "Electric",
+      "category": "special",
+      "power": 95,
+      "accuracy": 95,
+      "pp": 12,
+      "vfx": "thunder_bolt",
+      "animation": "lightning_strike",
+      "status": {
+        "effect": "paralyze",
+        "chance": 0.2
+      },
+      "desc": "Calls down a jagged bolt of high-voltage lightning."
+    },
+    {
+      "id": "ice_shard",
+      "name": "Ice Shard",
+      "type": "Ice",
+      "category": "physical",
+      "power": 45,
+      "accuracy": 100,
+      "pp": 25,
+      "priority": 1,
+      "vfx": "ice_shard",
+      "animation": "projectile_blast",
+      "desc": "Hurls sharp flash-frozen icicles that strike first."
+    },
+    {
+      "id": "frost_bite",
+      "name": "Frost Bite",
+      "type": "Ice",
+      "category": "physical",
+      "power": 70,
+      "accuracy": 95,
+      "pp": 18,
+      "vfx": "ice_shard",
+      "animation": "slash_combo",
+      "status": {
+        "effect": "freeze",
+        "chance": 0.15
+      },
+      "desc": "Chilling bite that can freeze the target solid."
+    },
+    {
+      "id": "blizzard_burst",
+      "name": "Blizzard Burst",
+      "type": "Ice",
+      "category": "special",
+      "power": 105,
+      "accuracy": 85,
+      "pp": 8,
+      "vfx": "blizzard_burst",
+      "animation": "aoe_burst",
+      "status": {
+        "effect": "freeze",
+        "chance": 0.2
+      },
+      "desc": "Engulfs the foe in a howling crystal snowstorm."
+    },
+    {
+      "id": "rock_throw",
+      "name": "Rock Throw",
+      "type": "Rock",
+      "category": "physical",
+      "power": 50,
+      "accuracy": 95,
+      "pp": 25,
+      "vfx": "rock_smash",
+      "animation": "projectile_blast",
+      "desc": "Picks up and hurls heavy stones at the target."
+    },
+    {
+      "id": "rock_smash",
+      "name": "Rock Smash",
+      "type": "Rock",
+      "category": "physical",
+      "power": 80,
+      "accuracy": 95,
+      "pp": 15,
+      "vfx": "rock_smash",
+      "animation": "lunge_tackle",
+      "desc": "Shatters boulders with a crushing heavy blow."
+    },
+    {
+      "id": "sand_tomb",
+      "name": "Sand Tomb",
+      "type": "Rock",
+      "category": "special",
+      "power": 75,
+      "accuracy": 90,
+      "pp": 15,
+      "vfx": "rock_smash",
+      "animation": "aoe_burst",
+      "desc": "Traps the enemy inside a raging desert vortex."
+    },
+    {
+      "id": "venom_splash",
+      "name": "Venom Splash",
+      "type": "Poison",
+      "category": "special",
+      "power": 50,
+      "accuracy": 100,
+      "pp": 25,
+      "vfx": "venom_splash",
+      "animation": "projectile_blast",
+      "status": {
+        "effect": "poison",
+        "chance": 0.25
+      },
+      "desc": "Sprays toxic acid droplets that may poison."
+    },
+    {
+      "id": "sludge_bomb",
+      "name": "Sludge Bomb",
+      "type": "Poison",
+      "category": "special",
+      "power": 90,
+      "accuracy": 95,
+      "pp": 12,
+      "vfx": "venom_splash",
+      "animation": "aoe_burst",
+      "status": {
+        "effect": "poison",
+        "chance": 0.3
+      },
+      "desc": "Hurls a volatile glob of toxic ooze."
+    },
+    {
+      "id": "shadow_sneak",
+      "name": "Shadow Sneak",
+      "type": "Shadow",
+      "category": "physical",
+      "power": 45,
+      "accuracy": 100,
+      "pp": 25,
+      "priority": 1,
+      "vfx": "shadow_claw",
+      "animation": "slash_combo",
+      "desc": "Extends a dark shadow to strike the foe first."
+    },
+    {
+      "id": "shadow_claw",
+      "name": "Shadow Claw",
+      "type": "Shadow",
+      "category": "physical",
+      "power": 75,
+      "accuracy": 100,
+      "pp": 15,
+      "vfx": "shadow_claw",
+      "animation": "slash_combo",
+      "desc": "Slashes with wicked claws formed from pure darkness."
+    },
+    {
+      "id": "nightmare_pulse",
+      "name": "Nightmare Pulse",
+      "type": "Shadow",
+      "category": "special",
+      "power": 95,
+      "accuracy": 90,
+      "pp": 10,
+      "vfx": "shadow_claw",
+      "animation": "aoe_burst",
+      "status": {
+        "effect": "flinch",
+        "chance": 0.2
+      },
+      "desc": "Emits a wave of spectral dread."
+    },
+    {
+      "id": "bone_rush",
+      "name": "Bone Rush",
+      "type": "Undead",
+      "category": "physical",
+      "power": 65,
+      "accuracy": 95,
+      "pp": 20,
+      "vfx": "claw_slash",
+      "animation": "slash_combo",
+      "desc": "Rapidly strikes the enemy with cursed bone weapons."
+    },
+    {
+      "id": "soul_arrow",
+      "name": "Soul Arrow",
+      "type": "Undead",
+      "category": "special",
+      "power": 85,
+      "accuracy": 95,
+      "pp": 12,
+      "vfx": "shadow_claw",
+      "animation": "projectile_blast",
+      "desc": "Fires a spectral energy bolt that pierces armor."
+    },
+    {
+      "id": "iron_bash",
+      "name": "Iron Bash",
+      "type": "Steel",
+      "category": "physical",
+      "power": 75,
+      "accuracy": 95,
+      "pp": 15,
+      "vfx": "tackle_impact",
+      "animation": "lunge_tackle",
+      "desc": "Slams the enemy with solid forged steel."
+    },
+    {
+      "id": "steel_fortress",
+      "name": "Steel Fortress",
+      "type": "Steel",
+      "category": "status",
+      "power": 0,
+      "accuracy": 100,
+      "pp": 15,
+      "vfx": "claw_slash",
+      "animation": "status_buff",
+      "status": {
+        "effect": "defense_up",
+        "chance": 1
+      },
+      "desc": "Hardens metallic armor to sharply raise defense."
+    },
+    {
+      "id": "chrono_gear",
+      "name": "Chrono Gear",
+      "type": "Steel",
+      "category": "special",
+      "power": 90,
+      "accuracy": 95,
+      "pp": 10,
+      "vfx": "thunder_bolt",
+      "animation": "projectile_blast",
+      "desc": "Launches spinning clockwork energy blades."
+    },
+    {
+      "id": "wind_gust",
+      "name": "Wind Gust",
+      "type": "Wind",
+      "category": "special",
+      "power": 50,
+      "accuracy": 100,
+      "pp": 25,
+      "vfx": "wind_gust",
+      "animation": "wave_surge",
+      "desc": "Whips up a slicing whirlwind around the target."
+    },
+    {
+      "id": "sky_cyclone",
+      "name": "Sky Cyclone",
+      "type": "Wind",
+      "category": "special",
+      "power": 90,
+      "accuracy": 90,
+      "pp": 10,
+      "vfx": "wind_gust",
+      "animation": "aoe_burst",
+      "desc": "Tears across the arena with a roaring tornado."
+    },
+    {
+      "id": "sweet_spark",
+      "name": "Sweet Spark",
+      "type": "Fairy",
+      "category": "special",
+      "power": 65,
+      "accuracy": 100,
+      "pp": 20,
+      "vfx": "ember_spark",
+      "animation": "projectile_blast",
+      "desc": "Dazzles the target with magical sugar starlight."
+    },
+    {
+      "id": "dragon_breath",
+      "name": "Dragon Breath",
+      "type": "Dragon",
+      "category": "special",
+      "power": 85,
+      "accuracy": 95,
+      "pp": 15,
+      "vfx": "fire_blast",
+      "animation": "wave_surge",
+      "status": {
+        "effect": "paralyze",
+        "chance": 0.15
+      },
+      "desc": "Exhales a scorching draconic shockwave."
+    },
+    {
+      "id": "dragon_claw",
+      "name": "Dragon Claw",
+      "type": "Dragon",
+      "category": "physical",
+      "power": 80,
+      "accuracy": 100,
+      "pp": 15,
+      "vfx": "claw_slash",
+      "animation": "slash_combo",
+      "desc": "Rends the enemy with fierce razor-sharp dragon claws."
+    },
+    {
+      "id": "void_pulse",
+      "name": "Void Pulse",
+      "type": "Void",
+      "category": "special",
+      "power": 75,
+      "accuracy": 100,
+      "pp": 15,
+      "vfx": "void_beam",
+      "animation": "projectile_blast",
+      "desc": "Projects a distorting ripple of cosmic void energy."
+    },
+    {
+      "id": "void_beam",
+      "name": "Void Beam",
+      "type": "Void",
+      "category": "special",
+      "power": 115,
+      "accuracy": 85,
+      "pp": 5,
+      "vfx": "void_beam",
+      "animation": "aoe_burst",
+      "desc": "Unleashes a devastating dark-matter black-hole beam."
+    }
+  ]
+}

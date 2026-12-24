@@ -50,6 +50,13 @@ import {
   MAX_PLAYERS_PER_WORLD_SERVER,
   updateWorldPlayer,
 } from './worldServers.js';
+import {
+  createLivePvpMatch,
+  forfeitUserPvpOnDisconnect,
+  isUserInPvp,
+  submitPvpAction,
+  type PvpActionInput,
+} from './pvpManager.js';
 
 const PORT = Number(process.env.PORT ?? 4000);
 const RAW_ORIGINS = (process.env.CLIENT_ORIGIN ?? 'http://localhost:5173')
@@ -799,7 +806,27 @@ io.on('connection', async (socket) => {
     }
   );
 
-  // ==================== LIVE PVP CHALLENGES (MAIN-MAP OPT-IN & ARENA AUTO-FIGHT) ====================
+  // ==================== LIVE SYNCHRONIZED 2-PLAYER PVP (ARENA AUTO-FIGHT & MAIN-MAP DUELS) ====================
+  function extractRealTeamFromSave(save: Record<string, unknown>) {
+    const col = Array.isArray(save.collection)
+      ? (save.collection as {
+          instanceId: string;
+          speciesId: string;
+          level: number;
+          learnedMoves?: string[];
+          isUpgraded?: boolean;
+        }[])
+      : [];
+    const ids = Array.isArray(save.activeTeamIds) ? (save.activeTeamIds as string[]) : [];
+    const active = ids
+      .map((id) => col.find((c) => c.instanceId === id))
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+    const list = active.length ? active : col.slice(0, 1);
+    return list.length
+      ? list
+      : [{ instanceId: 'default_0', speciesId: 'lilbloom', level: Math.max(5, Number(save.level || 5)) }];
+  }
+
   socket.on(
     'pvp:challenge',
     async (payload: {
@@ -810,43 +837,30 @@ io.on('connection', async (socket) => {
     }) => {
       const targetUserId = String(payload?.targetUserId ?? '').trim();
       if (!targetUserId || targetUserId === user.id) return;
+      if (isUserInPvp(user.id) || isUserInPvp(targetUserId)) return;
+
       const latestUser = (await getUserById(user.id)) ?? user;
       const save = (latestUser.save as Record<string, unknown>) ?? {};
       const displayName = String(save.displayName || latestUser.username);
-      const myEnemies =
-        Array.isArray(payload?.enemies) && payload.enemies.length > 0
-          ? payload.enemies.slice(0, 3)
-          : [{ speciesId: 'lilbloom', level: Math.max(5, Number(save.level || 5)) }];
+      const myRealTeam = extractRealTeamFromSave(save);
 
       if (payload?.mode === 'arena') {
         const targetUser = await getUserById(targetUserId);
-        const tSave = (targetUser?.save as Record<string, unknown>) ?? {};
-        const tName = String(tSave.displayName || targetUser?.username || 'Opponent');
-        const tCol = Array.isArray(tSave.collection) ? (tSave.collection as { instanceId: string; speciesId: string; level: number }[]) : [];
-        const tIds = Array.isArray(tSave.activeTeamIds) ? (tSave.activeTeamIds as string[]) : [];
-        const tTeam = tIds
-          .map((id) => tCol.find((c) => c.instanceId === id))
-          .filter((x): x is NonNullable<typeof x> => Boolean(x))
-          .map((c) => ({ speciesId: c.speciesId, level: c.level }));
-        const targetEnemies = tTeam.length ? tTeam : [{ speciesId: 'firebud', level: Math.max(5, Number(tSave.level || 5)) }];
+        if (!targetUser) return;
+        const tSave = (targetUser.save as Record<string, unknown>) ?? {};
+        const tName = String(tSave.displayName || targetUser.username || 'Opponent');
+        const targetRealTeam = extractRealTeamFromSave(tSave);
 
-        const duelId = `duel_${Date.now()}`;
-        io.to(`user:${latestUser.id}`).emit('pvp:start', {
-          duelId,
+        const created = createLivePvpMatch({
           mode: 'arena',
           mapKey: payload?.mapKey || 'arena_1v1',
-          opponentUserId: targetUserId,
-          opponentName: tName,
-          enemies: targetEnemies,
+          p1: { userId: latestUser.id, displayName, team: myRealTeam },
+          p2: { userId: targetUser.id, displayName: tName, team: targetRealTeam },
         });
-        io.to(`user:${targetUserId}`).emit('pvp:start', {
-          duelId,
-          mode: 'arena',
-          mapKey: payload?.mapKey || 'arena_1v1',
-          opponentUserId: latestUser.id,
-          opponentName: displayName,
-          enemies: myEnemies,
-        });
+        if (!created) return;
+
+        io.to(`user:${latestUser.id}`).emit('pvp:start', created.p1View);
+        io.to(`user:${targetUser.id}`).emit('pvp:start', created.p2View);
         return;
       }
 
@@ -857,7 +871,7 @@ io.on('connection', async (socket) => {
         fromCode: latestUser.playerCode,
         level: Number(save.level || 1),
         mapKey: String(payload?.mapKey || 'pehla'),
-        enemies: myEnemies,
+        enemies: myRealTeam.map((m) => ({ speciesId: m.speciesId, level: m.level })),
       });
     }
   );
@@ -866,9 +880,6 @@ io.on('connection', async (socket) => {
     'pvp:respond',
     async (payload: {
       challengerId?: string;
-      challengerName?: string;
-      challengerEnemies?: { speciesId: string; level: number }[];
-      myEnemies?: { speciesId: string; level: number }[];
       mapKey?: string;
       accept?: boolean;
     }) => {
@@ -885,34 +896,43 @@ io.on('connection', async (socket) => {
         return;
       }
 
-      const myEnemies =
-        Array.isArray(payload?.myEnemies) && payload.myEnemies.length > 0
-          ? payload.myEnemies.slice(0, 3)
-          : [{ speciesId: 'aquapup', level: Math.max(5, Number(save.level || 5)) }];
-      const challengerEnemies =
-        Array.isArray(payload?.challengerEnemies) && payload.challengerEnemies.length > 0
-          ? payload.challengerEnemies.slice(0, 3)
-          : [{ speciesId: 'firebud', level: 5 }];
+      const challenger = await getUserById(challengerId);
+      if (!challenger) return;
+      const cSave = (challenger.save as Record<string, unknown>) ?? {};
+      const cName = String(cSave.displayName || challenger.username || 'Challenger');
 
-      const duelId = `pvp_${Date.now()}`;
-      io.to(`user:${challengerId}`).emit('pvp:start', {
-        duelId,
+      const created = createLivePvpMatch({
         mode: 'overworld',
         mapKey: payload?.mapKey || 'pehla',
-        opponentUserId: latestUser.id,
-        opponentName: myName,
-        enemies: myEnemies,
+        p1: { userId: challenger.id, displayName: cName, team: extractRealTeamFromSave(cSave) },
+        p2: { userId: latestUser.id, displayName: myName, team: extractRealTeamFromSave(save) },
       });
-      io.to(`user:${latestUser.id}`).emit('pvp:start', {
-        duelId,
-        mode: 'overworld',
-        mapKey: payload?.mapKey || 'pehla',
-        opponentUserId: challengerId,
-        opponentName: payload?.challengerName || 'Challenger',
-        enemies: challengerEnemies,
-      });
+      if (!created) {
+        io.to(`user:${latestUser.id}`).emit('notify:info', { text: 'Player is already in another battle!' });
+        return;
+      }
+
+      io.to(`user:${challenger.id}`).emit('pvp:start', created.p1View);
+      io.to(`user:${latestUser.id}`).emit('pvp:start', created.p2View);
     }
   );
+
+  socket.on('pvp:action', (payload: { duelId?: string; action?: PvpActionInput }) => {
+    const duelId = String(payload?.duelId ?? '').trim();
+    if (!duelId || !payload?.action) return;
+    const res = submitPvpAction(duelId, user.id, payload.action);
+    if (res.kind === 'error') {
+      socket.emit('notify:info', { text: res.error });
+      return;
+    }
+    if (res.kind === 'waiting') {
+      io.to(`user:${res.p1UserId}`).emit('pvp:state', res.p1View);
+      io.to(`user:${res.p2UserId}`).emit('pvp:state', res.p2View);
+      return;
+    }
+    io.to(`user:${res.p1UserId}`).emit('pvp:turn_resolved', { state: res.p1View, events: res.events });
+    io.to(`user:${res.p2UserId}`).emit('pvp:turn_resolved', { state: res.p2View, events: res.events });
+  });
 
   socket.on('world:leave', () => {
     const left = leaveWorldServer(socket.id);
@@ -976,6 +996,13 @@ io.on('connection', async (socket) => {
   );
 
   socket.on('disconnect', () => {
+    const pvpForfeit = forfeitUserPvpOnDisconnect(user.id);
+    if (pvpForfeit) {
+      io.to(`user:${pvpForfeit.opponentUserId}`).emit('pvp:turn_resolved', {
+        state: pvpForfeit.opponentView,
+        events: pvpForfeit.events,
+      });
+    }
     const left = leaveWorldServer(socket.id);
     if (left) {
       io.to(`world:${left.serverId}`).emit('world:players', {

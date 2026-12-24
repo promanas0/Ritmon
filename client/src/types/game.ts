@@ -239,6 +239,9 @@ export interface BattleRequest {
   rewardPlayerXp: number;
   canRun: boolean;
   canCapture: boolean;
+  /** When present, BattleOverlay runs in REAL server-synchronized 2-player Live PvP mode! */
+  pvpDuelId?: string;
+  pvpInitialView?: unknown;
 }
 
 export interface BattleResult {

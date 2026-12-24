@@ -93,14 +93,63 @@ export type LiveNotification =
       text: string;
     };
 
-export interface IncomingPvpStart {
+export interface PvpMonSnapshot {
+  uid: string;
+  speciesId: string;
+  name: string;
+  level: number;
+  hp: number;
+  maxHp: number;
+  atkStage: number;
+  defStage: number;
+  moveIds: string[];
+  isUpgraded: boolean;
+}
+
+export interface PvpActionInput {
+  type: 'move' | 'switch' | 'item' | 'run';
+  moveId?: string;
+  switchIndex?: number;
+  itemId?: string;
+  itemName?: string;
+  healAmount?: number;
+}
+
+export interface PvpTurnEvent {
+  kind: 'move' | 'switch' | 'heal' | 'faint' | 'end';
+  actorUserId: string;
+  targetUserId?: string;
+  moveId?: string;
+  moveName?: string;
+  damage?: number;
+  superEff?: boolean;
+  missed?: boolean;
+  statText?: string;
+  healAmount?: number;
+  newHp?: number;
+  newActiveIndex?: number;
+  text: string;
+}
+
+export interface PvpPerspectiveView {
   duelId: string;
   mode: 'arena' | 'overworld';
   mapKey: string;
+  turn: number;
+  status: 'active' | 'ended';
+  winnerUserId: string | null;
+  youUserId: string;
   opponentUserId: string;
   opponentName: string;
-  enemies: { speciesId: string; level: number }[];
+  youTeam: PvpMonSnapshot[];
+  youActiveIdx: number;
+  opponentTeam: PvpMonSnapshot[];
+  opponentActiveIdx: number;
+  waitingForOpponent: boolean;
+  opponentLockedIn: boolean;
 }
+
+export type IncomingPvpStart = PvpPerspectiveView;
 
 export function useGlobalChat(
   token: string | null,
@@ -118,12 +167,14 @@ export function useGlobalChat(
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [worldServerInfo, setWorldServerInfo] = useState<WorldServerInfo | null>(null);
   const [notifications, setNotifications] = useState<LiveNotification[]>([]);
+  const [pvpLiveState, setPvpLiveState] = useState<PvpPerspectiveView | null>(null);
 
   const socketRef = useRef<Socket | null>(null);
   const remotePlayersRef = useRef<LiveWorldPlayer[]>([]);
   const onWorldJoinedCbRef = useRef<((info: WorldServerInfo) => void) | null>(null);
   const onPvpStartRef = useRef(onPvpStart);
   onPvpStartRef.current = onPvpStart;
+  const onPvpTurnResolvedRef = useRef<((payload: { state: PvpPerspectiveView; events: PvpTurnEvent[] }) => void) | null>(null);
   const myProfileRef = useRef(myProfile);
   myProfileRef.current = myProfile;
   const isOpenRef = useRef(isOpen);
@@ -344,7 +395,17 @@ export function useGlobalChat(
     });
 
     socket.on('pvp:start', (payload: IncomingPvpStart) => {
+      setPvpLiveState(payload);
       onPvpStartRef.current?.(payload);
+    });
+
+    socket.on('pvp:state', (view: PvpPerspectiveView) => {
+      setPvpLiveState(view);
+    });
+
+    socket.on('pvp:turn_resolved', (payload: { state: PvpPerspectiveView; events: PvpTurnEvent[] }) => {
+      setPvpLiveState(payload.state);
+      onPvpTurnResolvedRef.current?.(payload);
     });
 
     // ==================== 12-PLAYER OPEN-WORLD LIVE SERVER EVENTS ====================
@@ -578,6 +639,19 @@ export function useGlobalChat(
     []
   );
 
+  const sendPvpAction = useCallback((duelId: string, action: PvpActionInput) => {
+    if (socketRef.current?.connected) {
+      socketRef.current.emit('pvp:action', { duelId, action });
+    }
+  }, []);
+
+  const registerPvpTurnListener = useCallback(
+    (cb: ((payload: { state: PvpPerspectiveView; events: PvpTurnEvent[] }) => void) | null) => {
+      onPvpTurnResolvedRef.current = cb;
+    },
+    []
+  );
+
   const loadDirectThread = useCallback(
     async (partnerId: string) => {
       if (!token || !partnerId) return;
@@ -678,6 +752,9 @@ export function useGlobalChat(
     sendWorldInvite,
     sendPvpChallenge,
     respondPvpChallenge,
+    sendPvpAction,
+    registerPvpTurnListener,
+    pvpLiveState,
     loadDirectThread,
     sendDirectMessage,
   };

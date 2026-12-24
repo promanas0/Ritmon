@@ -100,9 +100,8 @@ const GIRL_HOUSE_TILE = { x: 20, y: 12 }; // Tucked beside House 1!
 const GIRL_REUNITED_TILE = { x: 64, y: 20 };
 
 // Map 3 (pehla3) & Map 2 (pehla2) "Anya's Wild Honey" Quest coordinates
-const FARMER_TILE = { x: 42, y: 40 }; // Standing right beside Thatched Farmhouse (pehla3_house05) on pehla3!
-const GRAVE_TILE = { x: 28, y: 15 };  // Ancient stone grave inside Map 2 Forest Maze (pehla2)!
-const BEEFY_TILE = { x: 28, y: 16 };  // Lv.10 Beefy guarding Wild Honey right in front of the grave!
+const FARMER_TILE = { x: 42, y: 40 };  // Standing right beside Thatched Farmhouse (pehla3_house05) on pehla3!
+const BEEFY_TILE = { x: 60.5, y: 37.5 }; // Lv.10 Beefy directly in front of the REAL 2x2 Stone Grave Monument (60..61, 35..36) in pehla2 SE Secret Glade!
 
 // Pure JS JSON cache so map/house exits NEVER call Phaser Loader during transitions (ZERO blank-screen race!)
 const MAP_JSON_CACHE = new Map<string, TiledJsonStub>();
@@ -472,30 +471,8 @@ export class WorldScene extends Phaser.Scene {
     // Real map tall-grass tiles already exist in the Tiled layers (ritmon_river 16..19, ritmon_jungle 7, base 48..49)!
     // No synthetic stamped grass patches are added — stepping on real map tall grass animates & spawns wild Ritmons!
 
-    // Map 2 (pehla2 — Forest Maze): Ancient Forest Grave + Lv.10 Beefy guarding Wild Honey!
+    // Map 2 (pehla2 — Forest Maze): Lv.10 Beefy hovering right in front of the REAL 2x2 Stone Grave (60..61, 35..36)!
     if (this.descriptor.key === 'pehla2') {
-      const gx = GRAVE_TILE.x * 32 + 16;
-      const gy = GRAVE_TILE.y * 32 + 16;
-      if (this.textures.exists('ancient_grave')) {
-        const graveImg = this.add.image(gx, gy - 4, 'ancient_grave').setDepth(5.2);
-        const graveBox = this.add.rectangle(gx, gy + 4, 24, 16);
-        graveBox.setVisible(false);
-        this.physics.add.existing(graveBox, true);
-        colliders.add(graveBox);
-        this.add
-          .text(gx, gy - 26, 'Old Forest Grave', {
-            fontFamily: 'Segoe UI, sans-serif',
-            fontSize: '9px',
-            fontStyle: 'bold',
-            color: '#cbd5e1',
-            stroke: '#090e1a',
-            strokeThickness: 2,
-          })
-          .setOrigin(0.5)
-          .setDepth(16);
-        void graveImg;
-      }
-
       const honeyDefeated =
         save.honeyQuest === 'got_honey' ||
         save.honeyQuest === 'completed' ||
@@ -503,15 +480,15 @@ export class WorldScene extends Phaser.Scene {
         SESSION_DEFEATED_TRAINERS.has('quest_honey_beefy');
 
       if (!honeyDefeated) {
-        const bx = BEEFY_TILE.x * 32 + 16;
-        const by = BEEFY_TILE.y * 32 + 16;
+        const bx = BEEFY_TILE.x * 32;
+        const by = BEEFY_TILE.y * 32;
         const shadow = this.add.ellipse(bx, by + 12, 22, 8, 0x000000, 0.36).setDepth(4.8);
-        const aura = this.add.circle(bx, by, 18, 0xfacc15, 0.18).setDepth(4.9);
-        this.tweens.add({ targets: aura, scale: 1.25, alpha: 0.34, duration: 750, yoyo: true, repeat: -1 });
+        const aura = this.add.circle(bx, by, 18, 0xfacc15, 0.22).setDepth(4.9);
+        this.tweens.add({ targets: aura, scale: 1.28, alpha: 0.38, duration: 750, yoyo: true, repeat: -1 });
 
         const beefySpr = this.add
           .image(bx, by - 2, this.textures.exists('ow_beefy') ? 'ow_beefy' : 'icon_wild_honey')
-          .setScale(1.25)
+          .setScale(1.3)
           .setDepth(5.8);
         this.tweens.add({ targets: beefySpr, y: by - 8, duration: 550, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
@@ -533,14 +510,14 @@ export class WorldScene extends Phaser.Scene {
 
         this.interactables.push({
           id: 'quest_honey_beefy_spot',
-          label: 'Confront Lv.10 Beefy (Wild Honey)',
+          label: 'Battle Lv.10 Beefy (Wild Honey)',
           kind: 'quest_honey_boss',
           title: 'Wild Beefy · LV.10',
           portrait: '/sprites/ritmons/battle/beefy.png',
           body: '',
           x: bx,
           y: by,
-          radius: 64,
+          radius: 66,
         });
       }
     }
@@ -1013,10 +990,11 @@ export class WorldScene extends Phaser.Scene {
     this.highlightRing.setDepth(4);
     this.highlightRing.setVisible(false);
 
-    // Camera Follow + silky fast fade in
+    // Camera Follow — smooth zero-jitter follow (roundPixels=false + clean half/integer zoom eliminates walk vibration!)
     const cam = this.cameras.main;
     cam.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
-    cam.startFollow(this.player, true, 0.14, 0.14);
+    cam.roundPixels = false;
+    cam.startFollow(this.player, false, 0.24, 0.24);
     this.updateCameraZoom();
     this.scale.off('resize', this.updateCameraZoom, this);
     this.scale.on('resize', this.updateCameraZoom, this);
@@ -1744,8 +1722,9 @@ export class WorldScene extends Phaser.Scene {
     const w = this.scale.width;
     const h = this.scale.height;
     const isMobileLandscape = h <= 520 && w > h;
-    const baseZoom = isMobileLandscape ? 1.55 : w < 640 ? 1.5 : w < 1024 ? 1.95 : 2.35;
-    this.cameras.main.setZoom(this.descriptor.isInterior ? Math.min(2.6, baseZoom + 0.3) : baseZoom);
+    // Clean exact 1.5 / 2.0 zooms eliminate sub-pixel camera beat-frequency vibration while walking!
+    const baseZoom = isMobileLandscape ? 1.5 : w < 640 ? 1.5 : w < 1024 ? 2.0 : 2.0;
+    this.cameras.main.setZoom(this.descriptor.isInterior ? baseZoom + 0.5 : baseZoom);
   }
 
   private triggerPortal(portal: PortalZone): void {
@@ -1996,7 +1975,7 @@ export class WorldScene extends Phaser.Scene {
       this.player.play(`${this.outfitId}_idle_${this.facing}`, true);
     }
 
-    this.playerLabel.setPosition(this.player.x, this.player.y - 22);
+    this.playerLabel.setPosition(Math.round(this.player.x), Math.round(this.player.y - 22));
 
     // 0. LIVE 12-PLAYER MULTIPLAYER SYNC (85ms while moving + 1500ms heartbeat when idle so players NEVER desync!)
     const isMovingNow = vx !== 0 || vy !== 0;
@@ -2193,6 +2172,41 @@ export class WorldScene extends Phaser.Scene {
           this.triggerPortal(p);
           return;
         }
+      }
+    }
+
+    // Auto-start Lv.10 Beefy fight the moment the player walks close to it in front of the Forest Maze Grave!
+    if (
+      this.descriptor.key === 'pehla2' &&
+      this.honeyBossObjects.length > 0 &&
+      time >= this.battleCooldownUntil &&
+      time >= this.blockCooldownUntil &&
+      save.collection.length > 0 &&
+      (save.honeyQuest === 'accepted' || save.honeyQuest === 'talked_anya')
+    ) {
+      const bx = BEEFY_TILE.x * 32;
+      const by = BEEFY_TILE.y * 32;
+      const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, bx, by);
+      if (d <= 56 && this.hasAliveTeamMember(save)) {
+        this.battleCooldownUntil = time + 5000;
+        this.blockCooldownUntil = time + 5000;
+        this.player.setVelocity(0, 0);
+        soundFx.playAmbush(true);
+        this.cameras.main.flash(220, 255, 255, 255, false);
+        bridge.onStartBattle({
+          kind: 'trainer',
+          mapKey: 'pehla2',
+          trainerId: 'quest_honey_beefy',
+          opponentName: 'Wild Beefy',
+          opponentTitle: 'Forest Honey Guardian',
+          introLine: 'A fierce Lv.10 Beefy guarding the old forest grave attacks immediately to protect its Wild Honey!',
+          enemies: [{ speciesId: 'beefy', level: 10 }],
+          rewardCoins: 180,
+          rewardPlayerXp: 95,
+          canRun: true,
+          canCapture: false,
+        });
+        return;
       }
     }
 

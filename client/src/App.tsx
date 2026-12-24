@@ -119,13 +119,15 @@ export function App() {
       kind: 'trainer',
       mapKey: pvp.mapKey,
       opponentName: pvp.opponentName,
-      opponentTitle: pvp.mode === 'arena' ? 'ARENA PVP DUEL' : 'LIVE PVP DUEL',
-      introLine: `⚔ Live PvP Duel against ${pvp.opponentName} has begun!`,
-      enemies: pvp.enemies.length ? pvp.enemies : [{ speciesId: 'firebud', level: 5 }],
+      opponentTitle: pvp.mode === 'arena' ? 'LIVE ARENA PVP' : 'LIVE PVP DUEL',
+      introLine: `⚔ Live Synchronized PvP Duel vs ${pvp.opponentName}! Pick your move!`,
+      enemies: pvp.opponentTeam.map((m) => ({ speciesId: m.speciesId, level: m.level })),
       rewardCoins: 180,
       rewardPlayerXp: 90,
-      canRun: pvp.mode !== 'arena',
+      canRun: true,
       canCapture: false,
+      pvpDuelId: pvp.duelId,
+      pvpInitialView: pvp,
     });
   }, []);
 
@@ -717,6 +719,9 @@ export function App() {
           typeChart={typeChart}
           vfxSheet={vfxSheet}
           items={items}
+          livePvpView={chat.pvpLiveState}
+          onSendPvpAction={chat.sendPvpAction}
+          registerPvpTurnListener={chat.registerPvpTurnListener}
           onConsumeItem={consumeInventoryItem}
           onFinish={handleBattleFinish}
         />

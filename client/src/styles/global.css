@@ -4041,3 +4041,62 @@ body,
     grid-template-columns: 160px 1fr;
   }
 }
+
+
+/* ==================== ROOMY D-PAD DIRECTIONAL BUTTON GAPS (UP / DOWN / LEFT / RIGHT) ==================== */
+.emu-dpad {
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.52) 48%, rgba(15, 23, 42, 0.18) 100%);
+}
+
+.emu-dpad-arm--up {
+  inline-size: 30%;
+  block-size: 30%;
+  inset-inline-start: 35%;
+  inset-block-start: 3%;
+  border-radius: 12px;
+}
+
+.emu-dpad-arm--down {
+  inline-size: 30%;
+  block-size: 30%;
+  inset-inline-start: 35%;
+  inset-block-end: 3%;
+  border-radius: 12px;
+}
+
+.emu-dpad-arm--left {
+  inline-size: 30%;
+  block-size: 30%;
+  inset-inline-start: 3%;
+  inset-block-start: 35%;
+  border-radius: 12px;
+}
+
+.emu-dpad-arm--right {
+  inline-size: 30%;
+  block-size: 30%;
+  inset-inline-end: 3%;
+  inset-block-start: 35%;
+  border-radius: 12px;
+}
+
+.emu-dpad-center {
+  inline-size: 20%;
+  block-size: 20%;
+  inset-inline-start: 40%;
+  inset-block-start: 40%;
+  opacity: 0.55;
+}
+
+
+.pvp-wait-banner {
+  grid-column: 1 / -1;
+  padding: 0.35rem 0.7rem;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1.5px solid #38bdf8;
+  color: #bae6fd;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-align: center;
+}

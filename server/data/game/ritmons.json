@@ -1,0 +1,4486 @@
+{
+  "count": 70,
+  "spriteFormat": {
+    "battle": {
+      "width": 96,
+      "height": 96
+    },
+    "overworld": {
+      "width": 32,
+      "height": 32
+    }
+  },
+  "starters": [
+    "lilbloom",
+    "firebud",
+    "aquapup"
+  ],
+  "ritmons": [
+    {
+      "dex": 1,
+      "id": "lilbloom",
+      "name": "Lilbloom",
+      "stage": "base",
+      "rarity": "starter",
+      "types": [
+        "Grass"
+      ],
+      "stats": {
+        "hp": 48,
+        "atk": 46,
+        "def": 48,
+        "spa": 58,
+        "spd": 55,
+        "spe": 52
+      },
+      "moves": [
+        "tackle",
+        "vine_whip",
+        "razor_leaf",
+        "thorn_crush"
+      ],
+      "evolvesTo": "plantbeast",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla_lab.tmx",
+        "pehla2.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/lilbloom.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/lilbloom.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "vine_whip"
+        },
+        {
+          "level": 10,
+          "moveId": "razor_leaf"
+        },
+        {
+          "level": 15,
+          "moveId": "thorn_crush"
+        },
+        {
+          "level": 20,
+          "moveId": "solar_bloom"
+        }
+      ],
+      "upgradeName": "Plantbeast",
+      "title": "Verdant Ritmon",
+      "ability": {
+        "name": "Overgrow Spirit",
+        "desc": "Draws sunlight through its leaves to amplify Grass moves."
+      },
+      "heightCm": 72,
+      "weightKg": 29,
+      "description": "Lilbloom is an agile Grass Ritmon found in Green Valley Research Lab & Mystic Forest Maze. It channels forest sunlight through living leaves and roots. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Plantbeast!"
+    },
+    {
+      "dex": 2,
+      "id": "firebud",
+      "name": "Firebud",
+      "stage": "base",
+      "rarity": "starter",
+      "types": [
+        "Fire"
+      ],
+      "stats": {
+        "hp": 44,
+        "atk": 54,
+        "def": 42,
+        "spa": 64,
+        "spd": 48,
+        "spe": 60
+      },
+      "moves": [
+        "tackle",
+        "ember_spark",
+        "flame_charge",
+        "lava_eruption"
+      ],
+      "evolvesTo": "flamekong",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla_lab.tmx",
+        "pehla4.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/firebud.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/firebud.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "ember_spark"
+        },
+        {
+          "level": 10,
+          "moveId": "flame_charge"
+        },
+        {
+          "level": 15,
+          "moveId": "lava_eruption"
+        },
+        {
+          "level": 20,
+          "moveId": "fire_blast"
+        }
+      ],
+      "upgradeName": "Flamekong",
+      "title": "Blazing Ritmon",
+      "ability": {
+        "name": "Blaze Core",
+        "desc": "Ignites inner embers to intensify Fire strikes in fierce fights."
+      },
+      "heightCm": 89,
+      "weightKg": 12,
+      "description": "Firebud is an agile Fire Ritmon found in Green Valley Research Lab & Frost Mountain Pass. It radiates intense inner embers that flare brighter in tough duels. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Flamekong!"
+    },
+    {
+      "dex": 3,
+      "id": "aquapup",
+      "name": "Aquapup",
+      "stage": "base",
+      "rarity": "starter",
+      "types": [
+        "Water"
+      ],
+      "stats": {
+        "hp": 50,
+        "atk": 48,
+        "def": 52,
+        "spa": 60,
+        "spd": 54,
+        "spe": 50
+      },
+      "moves": [
+        "tackle",
+        "water_splash",
+        "aqua_tackle",
+        "hydro_surge"
+      ],
+      "evolvesTo": "oceanlurker",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla_lab.tmx",
+        "pehla2.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/aquapup.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/aquapup.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "water_splash"
+        },
+        {
+          "level": 10,
+          "moveId": "aqua_tackle"
+        },
+        {
+          "level": 15,
+          "moveId": "hydro_surge"
+        },
+        {
+          "level": 20,
+          "moveId": "tidal_crush"
+        }
+      ],
+      "upgradeName": "Oceanlurker",
+      "title": "Tidal Ritmon",
+      "ability": {
+        "name": "Tide Surge",
+        "desc": "Channels rushing currents to power up Water bursts."
+      },
+      "heightCm": 106,
+      "weightKg": 29,
+      "description": "Aquapup is an agile Water Ritmon found in Green Valley Research Lab & Mystic Forest Maze. It glides effortlessly across streams while shaping pressurized waves. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Oceanlurker!"
+    },
+    {
+      "dex": 4,
+      "id": "rocky",
+      "name": "Rocky",
+      "stage": "base",
+      "rarity": "common",
+      "types": [
+        "Rock"
+      ],
+      "stats": {
+        "hp": 56,
+        "atk": 62,
+        "def": 72,
+        "spa": 30,
+        "spd": 42,
+        "spe": 32
+      },
+      "moves": [
+        "tackle",
+        "rock_throw",
+        "body_slam",
+        "sand_tomb"
+      ],
+      "evolvesTo": "ogrebrute",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla4.tmx",
+        "pehla6.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/rocky.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/rocky.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "rock_throw"
+        },
+        {
+          "level": 10,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 15,
+          "moveId": "sand_tomb"
+        },
+        {
+          "level": 20,
+          "moveId": "rock_smash"
+        }
+      ],
+      "upgradeName": "Ogrebrute",
+      "title": "Crag Ritmon",
+      "ability": {
+        "name": "Stone Shell",
+        "desc": "Hardened mineral plating absorbs physical impacts."
+      },
+      "heightCm": 65,
+      "weightKg": 12,
+      "description": "Rocky is an agile Rock Ritmon found in Frost Mountain Pass & Crystal Caverns. It armors itself in dense mineral plates forged deep under mountain cliffs. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Ogrebrute!"
+    },
+    {
+      "dex": 5,
+      "id": "shadowy",
+      "name": "Shadowy",
+      "stage": "base",
+      "rarity": "uncommon",
+      "types": [
+        "Shadow"
+      ],
+      "stats": {
+        "hp": 44,
+        "atk": 58,
+        "def": 40,
+        "spa": 62,
+        "spd": 48,
+        "spe": 68
+      },
+      "moves": [
+        "tackle",
+        "shadow_sneak",
+        "shadow_claw",
+        "void_pulse"
+      ],
+      "evolvesTo": "nightbeast",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla6.tmx",
+        "pehla7.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/shadowy.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/shadowy.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "shadow_sneak"
+        },
+        {
+          "level": 10,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 15,
+          "moveId": "void_pulse"
+        },
+        {
+          "level": 20,
+          "moveId": "nightmare_pulse"
+        }
+      ],
+      "upgradeName": "Nightbeast",
+      "title": "Umbral Ritmon",
+      "ability": {
+        "name": "Night Veil",
+        "desc": "Blends into shadows to strike with uncanny precision."
+      },
+      "heightCm": 82,
+      "weightKg": 29,
+      "description": "Shadowy is an agile Shadow Ritmon found in Crystal Caverns & Ancient Ruins & Lost Temple. It blends into twilight shadows before striking with spectral force. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Nightbeast!"
+    },
+    {
+      "dex": 6,
+      "id": "electro",
+      "name": "Electro",
+      "stage": "base",
+      "rarity": "uncommon",
+      "types": [
+        "Electric"
+      ],
+      "stats": {
+        "hp": 45,
+        "atk": 52,
+        "def": 42,
+        "spa": 66,
+        "spd": 48,
+        "spe": 74
+      },
+      "moves": [
+        "tackle",
+        "quick_claw",
+        "spark_dash",
+        "body_slam"
+      ],
+      "evolvesTo": "stormfang",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla2.tmx",
+        "pehla4.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/electro.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/electro.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "quick_claw"
+        },
+        {
+          "level": 10,
+          "moveId": "spark_dash"
+        },
+        {
+          "level": 15,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 20,
+          "moveId": "thunder_bolt"
+        }
+      ],
+      "upgradeName": "Stormfang",
+      "title": "Voltaic Ritmon",
+      "ability": {
+        "name": "Volt Dynamo",
+        "desc": "Stores static charges in its fur for rapid thunder bursts."
+      },
+      "heightCm": 99,
+      "weightKg": 12,
+      "description": "Electro is an agile Electric Ritmon found in Mystic Forest Maze & Frost Mountain Pass. It stores crackling static sparks that surge whenever it sprints. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Stormfang!"
+    },
+    {
+      "dex": 7,
+      "id": "plantoo",
+      "name": "Plantoo",
+      "stage": "base",
+      "rarity": "common",
+      "types": [
+        "Grass"
+      ],
+      "stats": {
+        "hp": 54,
+        "atk": 44,
+        "def": 56,
+        "spa": 58,
+        "spd": 58,
+        "spe": 42
+      },
+      "moves": [
+        "tackle",
+        "vine_whip",
+        "razor_leaf",
+        "thorn_crush"
+      ],
+      "evolvesTo": "plantbeast",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla2.tmx",
+        "pehla5.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/plantoo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/plantoo.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "vine_whip"
+        },
+        {
+          "level": 10,
+          "moveId": "razor_leaf"
+        },
+        {
+          "level": 15,
+          "moveId": "thorn_crush"
+        },
+        {
+          "level": 20,
+          "moveId": "solar_bloom"
+        }
+      ],
+      "upgradeName": "Plantbeast",
+      "title": "Verdant Ritmon",
+      "ability": {
+        "name": "Overgrow Spirit",
+        "desc": "Draws sunlight through its leaves to amplify Grass moves."
+      },
+      "heightCm": 58,
+      "weightKg": 29,
+      "description": "Plantoo is an agile Grass Ritmon found in Mystic Forest Maze & Dense Jungle & Mountain Gate. It channels forest sunlight through living leaves and roots. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Plantbeast!"
+    },
+    {
+      "dex": 8,
+      "id": "icey",
+      "name": "Icey",
+      "stage": "base",
+      "rarity": "uncommon",
+      "types": [
+        "Ice"
+      ],
+      "stats": {
+        "hp": 46,
+        "atk": 48,
+        "def": 46,
+        "spa": 62,
+        "spd": 54,
+        "spe": 58
+      },
+      "moves": [
+        "tackle",
+        "ice_shard",
+        "frost_bite",
+        "body_slam"
+      ],
+      "evolvesTo": "frosttusk",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla4.tmx",
+        "pehla6.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/icey.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/icey.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "ice_shard"
+        },
+        {
+          "level": 10,
+          "moveId": "frost_bite"
+        },
+        {
+          "level": 15,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 20,
+          "moveId": "blizzard_burst"
+        }
+      ],
+      "upgradeName": "Frosttusk",
+      "title": "Glacial Ritmon",
+      "ability": {
+        "name": "Frost Armor",
+        "desc": "Coats its body in crystalline rime that chills attackers."
+      },
+      "heightCm": 75,
+      "weightKg": 12,
+      "description": "Icey is an agile Ice Ritmon found in Frost Mountain Pass & Crystal Caverns. It crystallizes freezing mist around its body to chill incoming blows. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Frosttusk!"
+    },
+    {
+      "dex": 9,
+      "id": "lava",
+      "name": "Lava",
+      "stage": "base",
+      "rarity": "uncommon",
+      "types": [
+        "Fire",
+        "Rock"
+      ],
+      "stats": {
+        "hp": 55,
+        "atk": 58,
+        "def": 64,
+        "spa": 62,
+        "spd": 46,
+        "spe": 36
+      },
+      "moves": [
+        "tackle",
+        "ember_spark",
+        "rock_throw",
+        "sand_tomb"
+      ],
+      "evolvesTo": "lavaguard",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla4_hiddencave.tmx",
+        "pehla10.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/lava.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/lava.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "ember_spark"
+        },
+        {
+          "level": 10,
+          "moveId": "rock_throw"
+        },
+        {
+          "level": 15,
+          "moveId": "sand_tomb"
+        },
+        {
+          "level": 20,
+          "moveId": "lava_eruption"
+        }
+      ],
+      "upgradeName": "Lavaguard",
+      "title": "Blazing Rock Ritmon",
+      "ability": {
+        "name": "Blaze Core",
+        "desc": "Ignites inner embers to intensify Fire strikes in fierce fights."
+      },
+      "heightCm": 92,
+      "weightKg": 29,
+      "description": "Lava is an agile Fire / Rock Ritmon found in pehla4_hiddencave & Deep Underground Cavern. It radiates intense inner embers that flare brighter in tough duels. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Lavaguard!"
+    },
+    {
+      "dex": 10,
+      "id": "skully",
+      "name": "Skully",
+      "stage": "base",
+      "rarity": "common",
+      "types": [
+        "Undead"
+      ],
+      "stats": {
+        "hp": 46,
+        "atk": 56,
+        "def": 52,
+        "spa": 50,
+        "spd": 46,
+        "spe": 54
+      },
+      "moves": [
+        "tackle",
+        "shadow_sneak",
+        "bone_rush",
+        "soul_arrow"
+      ],
+      "evolvesTo": "bonearcher",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla6.tmx",
+        "pehla7.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/skully.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/skully.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "shadow_sneak"
+        },
+        {
+          "level": 10,
+          "moveId": "bone_rush"
+        },
+        {
+          "level": 15,
+          "moveId": "soul_arrow"
+        },
+        {
+          "level": 20,
+          "moveId": "nightmare_pulse"
+        }
+      ],
+      "upgradeName": "Bonearcher",
+      "title": "Spectral Ritmon",
+      "ability": {
+        "name": "Soul Guard",
+        "desc": "Ancient spectral energy bolsters its resilience in caves."
+      },
+      "heightCm": 109,
+      "weightKg": 12,
+      "description": "Skully is an agile Undead Ritmon found in Crystal Caverns & Ancient Ruins & Lost Temple. It carries ancient spirit energy awakened from forgotten ruins. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Bonearcher!"
+    },
+    {
+      "dex": 11,
+      "id": "mushy",
+      "name": "Mushy",
+      "stage": "base",
+      "rarity": "common",
+      "types": [
+        "Poison",
+        "Grass"
+      ],
+      "stats": {
+        "hp": 56,
+        "atk": 42,
+        "def": 54,
+        "spa": 60,
+        "spd": 58,
+        "spe": 38
+      },
+      "moves": [
+        "tackle",
+        "vine_whip",
+        "venom_splash",
+        "razor_leaf"
+      ],
+      "evolvesTo": "mushroomer",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla5.tmx",
+        "pehla6.tmx",
+        "pehla10.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/mushy.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/mushy.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "vine_whip"
+        },
+        {
+          "level": 10,
+          "moveId": "venom_splash"
+        },
+        {
+          "level": 15,
+          "moveId": "razor_leaf"
+        },
+        {
+          "level": 20,
+          "moveId": "sludge_bomb"
+        }
+      ],
+      "upgradeName": "Mushroomer",
+      "title": "Venomous Grass Ritmon",
+      "ability": {
+        "name": "Venom Gland",
+        "desc": "Coats claws and spores in potent forest toxins."
+      },
+      "heightCm": 68,
+      "weightKg": 29,
+      "description": "Mushy is an agile Poison / Grass Ritmon found in Dense Jungle & Mountain Gate & Crystal Caverns & Deep Underground Cavern. It brews potent jungle toxins that weaken even armored rivals. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Mushroomer!"
+    },
+    {
+      "dex": 12,
+      "id": "drago",
+      "name": "Drago",
+      "stage": "base",
+      "rarity": "rare",
+      "types": [
+        "Fire",
+        "Dragon"
+      ],
+      "stats": {
+        "hp": 52,
+        "atk": 64,
+        "def": 50,
+        "spa": 66,
+        "spd": 52,
+        "spe": 58
+      },
+      "moves": [
+        "quick_claw",
+        "ember_spark",
+        "dragon_claw",
+        "dragon_breath"
+      ],
+      "evolvesTo": "dracor",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla4_hiddencave.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/drago.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/drago.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "quick_claw"
+        },
+        {
+          "level": 5,
+          "moveId": "ember_spark"
+        },
+        {
+          "level": 10,
+          "moveId": "dragon_claw"
+        },
+        {
+          "level": 15,
+          "moveId": "dragon_breath"
+        },
+        {
+          "level": 20,
+          "moveId": "fire_blast"
+        }
+      ],
+      "upgradeName": "Dracor",
+      "title": "Blazing Dragon Ritmon",
+      "ability": {
+        "name": "Blaze Core",
+        "desc": "Ignites inner embers to intensify Fire strikes in fierce fights."
+      },
+      "heightCm": 85,
+      "weightKg": 12,
+      "description": "Drago is an agile Fire / Dragon Ritmon found in pehla4_hiddencave & Abyssal Crystal Heart. It radiates intense inner embers that flare brighter in tough duels. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Dracor!"
+    },
+    {
+      "dex": 13,
+      "id": "jelly",
+      "name": "Jelly",
+      "stage": "base",
+      "rarity": "common",
+      "types": [
+        "Water"
+      ],
+      "stats": {
+        "hp": 62,
+        "atk": 38,
+        "def": 48,
+        "spa": 58,
+        "spd": 64,
+        "spe": 44
+      },
+      "moves": [
+        "tackle",
+        "water_splash",
+        "aqua_tackle",
+        "hydro_surge"
+      ],
+      "evolvesTo": "nagaqueen",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla2.tmx",
+        "pehla6.tmx",
+        "pehla10.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/jelly.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/jelly.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "water_splash"
+        },
+        {
+          "level": 10,
+          "moveId": "aqua_tackle"
+        },
+        {
+          "level": 15,
+          "moveId": "hydro_surge"
+        },
+        {
+          "level": 20,
+          "moveId": "tidal_crush"
+        }
+      ],
+      "upgradeName": "Nagaqueen",
+      "title": "Tidal Ritmon",
+      "ability": {
+        "name": "Tide Surge",
+        "desc": "Channels rushing currents to power up Water bursts."
+      },
+      "heightCm": 102,
+      "weightKg": 29,
+      "description": "Jelly is an agile Water Ritmon found in Mystic Forest Maze & Crystal Caverns & Deep Underground Cavern. It glides effortlessly across streams while shaping pressurized waves. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Nagaqueen!"
+    },
+    {
+      "dex": 14,
+      "id": "bonez",
+      "name": "Bonez",
+      "stage": "base",
+      "rarity": "uncommon",
+      "types": [
+        "Undead",
+        "Rock"
+      ],
+      "stats": {
+        "hp": 54,
+        "atk": 60,
+        "def": 62,
+        "spa": 40,
+        "spd": 46,
+        "spe": 48
+      },
+      "moves": [
+        "tackle",
+        "rock_throw",
+        "bone_rush",
+        "sand_tomb"
+      ],
+      "evolvesTo": "necroknight",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla7.tmx",
+        "pehla10.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/bonez.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/bonez.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "rock_throw"
+        },
+        {
+          "level": 10,
+          "moveId": "bone_rush"
+        },
+        {
+          "level": 15,
+          "moveId": "sand_tomb"
+        },
+        {
+          "level": 20,
+          "moveId": "rock_smash"
+        }
+      ],
+      "upgradeName": "Necroknight",
+      "title": "Spectral Rock Ritmon",
+      "ability": {
+        "name": "Soul Guard",
+        "desc": "Ancient spectral energy bolsters its resilience in caves."
+      },
+      "heightCm": 61,
+      "weightKg": 12,
+      "description": "Bonez is an agile Undead / Rock Ritmon found in Ancient Ruins & Lost Temple & Deep Underground Cavern. It carries ancient spirit energy awakened from forgotten ruins. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Necroknight!"
+    },
+    {
+      "dex": 15,
+      "id": "toxic",
+      "name": "Toxic",
+      "stage": "base",
+      "rarity": "common",
+      "types": [
+        "Poison"
+      ],
+      "stats": {
+        "hp": 48,
+        "atk": 54,
+        "def": 46,
+        "spa": 62,
+        "spd": 50,
+        "spe": 56
+      },
+      "moves": [
+        "tackle",
+        "venom_splash",
+        "quick_claw",
+        "thorn_crush"
+      ],
+      "evolvesTo": "toxicrog",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla2.tmx",
+        "pehla5.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/toxic.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/toxic.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "venom_splash"
+        },
+        {
+          "level": 10,
+          "moveId": "quick_claw"
+        },
+        {
+          "level": 15,
+          "moveId": "thorn_crush"
+        },
+        {
+          "level": 20,
+          "moveId": "sludge_bomb"
+        }
+      ],
+      "upgradeName": "Toxicrog",
+      "title": "Venomous Ritmon",
+      "ability": {
+        "name": "Venom Gland",
+        "desc": "Coats claws and spores in potent forest toxins."
+      },
+      "heightCm": 78,
+      "weightKg": 29,
+      "description": "Toxic is an agile Poison Ritmon found in Mystic Forest Maze & Dense Jungle & Mountain Gate. It brews potent jungle toxins that weaken even armored rivals. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Toxicrog!"
+    },
+    {
+      "dex": 16,
+      "id": "candy",
+      "name": "Candy",
+      "stage": "base",
+      "rarity": "uncommon",
+      "types": [
+        "Fairy"
+      ],
+      "stats": {
+        "hp": 54,
+        "atk": 42,
+        "def": 48,
+        "spa": 64,
+        "spd": 66,
+        "spe": 58
+      },
+      "moves": [
+        "tackle",
+        "wind_gust",
+        "royal_command",
+        "sweet_spark"
+      ],
+      "evolvesTo": "spritewing",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla2.tmx",
+        "pehla9.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/candy.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/candy.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "wind_gust"
+        },
+        {
+          "level": 10,
+          "moveId": "royal_command"
+        },
+        {
+          "level": 15,
+          "moveId": "sweet_spark"
+        },
+        {
+          "level": 20,
+          "moveId": "sky_cyclone"
+        }
+      ],
+      "upgradeName": "Spritewing",
+      "title": "Radiant Ritmon",
+      "ability": {
+        "name": "Starlight Aura",
+        "desc": "Radiates mystical shimmer that weakens dark attacks."
+      },
+      "heightCm": 95,
+      "weightKg": 12,
+      "description": "Candy is an agile Fairy Ritmon found in Mystic Forest Maze & Giant Jungle Temple. It weaves shimmering starlight charms that dazzle wild opponents. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Spritewing!"
+    },
+    {
+      "dex": 17,
+      "id": "clocky",
+      "name": "Clocky",
+      "stage": "base",
+      "rarity": "rare",
+      "types": [
+        "Steel"
+      ],
+      "stats": {
+        "hp": 52,
+        "atk": 50,
+        "def": 68,
+        "spa": 64,
+        "spd": 62,
+        "spe": 46
+      },
+      "moves": [
+        "tackle",
+        "steel_fortress",
+        "iron_bash",
+        "body_slam"
+      ],
+      "evolvesTo": "clockwork",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla7.tmx",
+        "pehla7_temple.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/clocky.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/clocky.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "steel_fortress"
+        },
+        {
+          "level": 10,
+          "moveId": "iron_bash"
+        },
+        {
+          "level": 15,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 20,
+          "moveId": "chrono_gear"
+        }
+      ],
+      "upgradeName": "Clockwork",
+      "title": "Armored Ritmon",
+      "ability": {
+        "name": "Iron Will",
+        "desc": "Forged alloy plates reinforce defense and crushing slams."
+      },
+      "heightCm": 112,
+      "weightKg": 29,
+      "description": "Clocky is an agile Steel Ritmon found in Ancient Ruins & Lost Temple & pehla7_temple. It reinforces its frame with gleaming alloy capable of deflecting heavy strikes. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Clockwork!"
+    },
+    {
+      "dex": 18,
+      "id": "frosty",
+      "name": "Frosty",
+      "stage": "base",
+      "rarity": "uncommon",
+      "types": [
+        "Ice",
+        "Water"
+      ],
+      "stats": {
+        "hp": 50,
+        "atk": 50,
+        "def": 52,
+        "spa": 64,
+        "spd": 56,
+        "spe": 56
+      },
+      "moves": [
+        "tackle",
+        "ice_shard",
+        "water_splash",
+        "aqua_tackle"
+      ],
+      "evolvesTo": "frosttusk",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla4.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/frosty.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/frosty.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "ice_shard"
+        },
+        {
+          "level": 10,
+          "moveId": "water_splash"
+        },
+        {
+          "level": 15,
+          "moveId": "aqua_tackle"
+        },
+        {
+          "level": 20,
+          "moveId": "blizzard_burst"
+        }
+      ],
+      "upgradeName": "Frosttusk",
+      "title": "Glacial Water Ritmon",
+      "ability": {
+        "name": "Frost Armor",
+        "desc": "Coats its body in crystalline rime that chills attackers."
+      },
+      "heightCm": 71,
+      "weightKg": 12,
+      "description": "Frosty is an agile Ice / Water Ritmon found in Frost Mountain Pass & Abyssal Crystal Heart. It crystallizes freezing mist around its body to chill incoming blows. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Frosttusk!"
+    },
+    {
+      "dex": 19,
+      "id": "volcano",
+      "name": "Volcano",
+      "stage": "base",
+      "rarity": "rare",
+      "types": [
+        "Fire",
+        "Rock"
+      ],
+      "stats": {
+        "hp": 60,
+        "atk": 62,
+        "def": 68,
+        "spa": 68,
+        "spd": 50,
+        "spe": 34
+      },
+      "moves": [
+        "rock_throw",
+        "ember_spark",
+        "sand_tomb",
+        "lava_eruption"
+      ],
+      "evolvesTo": "lavaguard",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla4_hiddencave.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/volcano.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/volcano.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "rock_throw"
+        },
+        {
+          "level": 5,
+          "moveId": "ember_spark"
+        },
+        {
+          "level": 10,
+          "moveId": "sand_tomb"
+        },
+        {
+          "level": 15,
+          "moveId": "lava_eruption"
+        },
+        {
+          "level": 20,
+          "moveId": "fire_blast"
+        }
+      ],
+      "upgradeName": "Lavaguard",
+      "title": "Blazing Rock Ritmon",
+      "ability": {
+        "name": "Blaze Core",
+        "desc": "Ignites inner embers to intensify Fire strikes in fierce fights."
+      },
+      "heightCm": 88,
+      "weightKg": 29,
+      "description": "Volcano is an agile Fire / Rock Ritmon found in pehla4_hiddencave & Abyssal Crystal Heart. It radiates intense inner embers that flare brighter in tough duels. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Lavaguard!"
+    },
+    {
+      "dex": 20,
+      "id": "wingy",
+      "name": "Wingy",
+      "stage": "base",
+      "rarity": "common",
+      "types": [
+        "Wind"
+      ],
+      "stats": {
+        "hp": 46,
+        "atk": 50,
+        "def": 44,
+        "spa": 58,
+        "spd": 50,
+        "spe": 72
+      },
+      "moves": [
+        "tackle",
+        "wind_gust",
+        "quick_claw",
+        "body_slam"
+      ],
+      "evolvesTo": "phoenixblaze",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla2.tmx",
+        "pehla4.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/wingy.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/wingy.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "wind_gust"
+        },
+        {
+          "level": 10,
+          "moveId": "quick_claw"
+        },
+        {
+          "level": 15,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 20,
+          "moveId": "sky_cyclone"
+        }
+      ],
+      "upgradeName": "Phoenixblaze",
+      "title": "Tempest Ritmon",
+      "ability": {
+        "name": "Gale Wings",
+        "desc": "Rides high air currents for swift first strikes."
+      },
+      "heightCm": 105,
+      "weightKg": 12,
+      "description": "Wingy is an agile Wind Ritmon found in Mystic Forest Maze & Frost Mountain Pass. It rides high mountain updrafts with razor-sharp wing gusts. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Phoenixblaze!"
+    },
+    {
+      "dex": 21,
+      "id": "goofy",
+      "name": "Goofy",
+      "stage": "base",
+      "rarity": "common",
+      "types": [
+        "Poison",
+        "Water"
+      ],
+      "stats": {
+        "hp": 64,
+        "atk": 44,
+        "def": 50,
+        "spa": 56,
+        "spd": 56,
+        "spe": 36
+      },
+      "moves": [
+        "tackle",
+        "water_splash",
+        "venom_splash",
+        "aqua_tackle"
+      ],
+      "evolvesTo": "slimewiz",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla2.tmx",
+        "pehla5.tmx",
+        "pehla6.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/goofy.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/goofy.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "water_splash"
+        },
+        {
+          "level": 10,
+          "moveId": "venom_splash"
+        },
+        {
+          "level": 15,
+          "moveId": "aqua_tackle"
+        },
+        {
+          "level": 20,
+          "moveId": "sludge_bomb"
+        }
+      ],
+      "upgradeName": "Slimewiz",
+      "title": "Venomous Water Ritmon",
+      "ability": {
+        "name": "Venom Gland",
+        "desc": "Coats claws and spores in potent forest toxins."
+      },
+      "heightCm": 64,
+      "weightKg": 29,
+      "description": "Goofy is an agile Poison / Water Ritmon found in Mystic Forest Maze & Dense Jungle & Mountain Gate & Crystal Caverns. It brews potent jungle toxins that weaken even armored rivals. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Slimewiz!"
+    },
+    {
+      "dex": 22,
+      "id": "tentak",
+      "name": "Tentak",
+      "stage": "base",
+      "rarity": "uncommon",
+      "types": [
+        "Water",
+        "Shadow"
+      ],
+      "stats": {
+        "hp": 54,
+        "atk": 52,
+        "def": 48,
+        "spa": 66,
+        "spd": 58,
+        "spe": 50
+      },
+      "moves": [
+        "water_splash",
+        "shadow_sneak",
+        "shadow_claw",
+        "hydro_surge"
+      ],
+      "evolvesTo": "tentakra",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla6.tmx",
+        "pehla10.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/tentak.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/tentak.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "water_splash"
+        },
+        {
+          "level": 5,
+          "moveId": "shadow_sneak"
+        },
+        {
+          "level": 10,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 15,
+          "moveId": "hydro_surge"
+        },
+        {
+          "level": 20,
+          "moveId": "nightmare_pulse"
+        }
+      ],
+      "upgradeName": "Tentakra",
+      "title": "Tidal Shadow Ritmon",
+      "ability": {
+        "name": "Tide Surge",
+        "desc": "Channels rushing currents to power up Water bursts."
+      },
+      "heightCm": 81,
+      "weightKg": 12,
+      "description": "Tentak is an agile Water / Shadow Ritmon found in Crystal Caverns & Deep Underground Cavern. It glides effortlessly across streams while shaping pressurized waves. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Tentakra!"
+    },
+    {
+      "dex": 23,
+      "id": "crown",
+      "name": "Crown",
+      "stage": "base",
+      "rarity": "rare",
+      "types": [
+        "Normal",
+        "Fairy"
+      ],
+      "stats": {
+        "hp": 56,
+        "atk": 54,
+        "def": 56,
+        "spa": 58,
+        "spd": 58,
+        "spe": 54
+      },
+      "moves": [
+        "tackle",
+        "quick_claw",
+        "royal_command",
+        "sweet_spark"
+      ],
+      "evolvesTo": "shieldguard",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla7.tmx",
+        "pehla9.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/crown.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/crown.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "quick_claw"
+        },
+        {
+          "level": 10,
+          "moveId": "royal_command"
+        },
+        {
+          "level": 15,
+          "moveId": "sweet_spark"
+        },
+        {
+          "level": 20,
+          "moveId": "body_slam"
+        }
+      ],
+      "upgradeName": "Shieldguard",
+      "title": "Valiant Fairy Ritmon",
+      "ability": {
+        "name": "Brave Heart",
+        "desc": "Steady willpower powers relentless physical rushes."
+      },
+      "heightCm": 98,
+      "weightKg": 29,
+      "description": "Crown is an agile Normal / Fairy Ritmon found in Ancient Ruins & Lost Temple & Giant Jungle Temple. It adapts quickly to any terrain with fearless energy and loyal spirit. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Shieldguard!"
+    },
+    {
+      "dex": 24,
+      "id": "wolfie",
+      "name": "Wolfie",
+      "stage": "base",
+      "rarity": "uncommon",
+      "types": [
+        "Shadow",
+        "Ice"
+      ],
+      "stats": {
+        "hp": 48,
+        "atk": 64,
+        "def": 46,
+        "spa": 52,
+        "spd": 46,
+        "spe": 68
+      },
+      "moves": [
+        "quick_claw",
+        "frost_bite",
+        "shadow_claw",
+        "body_slam"
+      ],
+      "evolvesTo": "stormfang",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla2.tmx",
+        "pehla4.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/wolfie.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/wolfie.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "quick_claw"
+        },
+        {
+          "level": 5,
+          "moveId": "frost_bite"
+        },
+        {
+          "level": 10,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 15,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 20,
+          "moveId": "nightmare_pulse"
+        }
+      ],
+      "upgradeName": "Stormfang",
+      "title": "Umbral Ice Ritmon",
+      "ability": {
+        "name": "Night Veil",
+        "desc": "Blends into shadows to strike with uncanny precision."
+      },
+      "heightCm": 57,
+      "weightKg": 12,
+      "description": "Wolfie is an agile Shadow / Ice Ritmon found in Mystic Forest Maze & Frost Mountain Pass. It blends into twilight shadows before striking with spectral force. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Stormfang!"
+    },
+    {
+      "dex": 25,
+      "id": "pandro",
+      "name": "Pandro",
+      "stage": "base",
+      "rarity": "uncommon",
+      "types": [
+        "Grass",
+        "Normal"
+      ],
+      "stats": {
+        "hp": 62,
+        "atk": 62,
+        "def": 54,
+        "spa": 44,
+        "spd": 50,
+        "spe": 48
+      },
+      "moves": [
+        "tackle",
+        "vine_whip",
+        "quick_claw",
+        "body_slam"
+      ],
+      "evolvesTo": "ogrebrute",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla5.tmx",
+        "pehla9.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/pandro.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/pandro.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "vine_whip"
+        },
+        {
+          "level": 10,
+          "moveId": "quick_claw"
+        },
+        {
+          "level": 15,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 20,
+          "moveId": "thorn_crush"
+        }
+      ],
+      "upgradeName": "Ogrebrute",
+      "title": "Verdant Normal Ritmon",
+      "ability": {
+        "name": "Overgrow Spirit",
+        "desc": "Draws sunlight through its leaves to amplify Grass moves."
+      },
+      "heightCm": 74,
+      "weightKg": 29,
+      "description": "Pandro is an agile Grass / Normal Ritmon found in Dense Jungle & Mountain Gate & Giant Jungle Temple. It channels forest sunlight through living leaves and roots. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Ogrebrute!"
+    },
+    {
+      "dex": 26,
+      "id": "zombie",
+      "name": "Zombie",
+      "stage": "base",
+      "rarity": "common",
+      "types": [
+        "Undead",
+        "Poison"
+      ],
+      "stats": {
+        "hp": 62,
+        "atk": 60,
+        "def": 52,
+        "spa": 42,
+        "spd": 46,
+        "spe": 34
+      },
+      "moves": [
+        "tackle",
+        "venom_splash",
+        "bone_rush",
+        "body_slam"
+      ],
+      "evolvesTo": "zombiehulk",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla7.tmx",
+        "pehla10.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/zombie.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/zombie.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "venom_splash"
+        },
+        {
+          "level": 10,
+          "moveId": "bone_rush"
+        },
+        {
+          "level": 15,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 20,
+          "moveId": "soul_arrow"
+        }
+      ],
+      "upgradeName": "Zombiehulk",
+      "title": "Spectral Poison Ritmon",
+      "ability": {
+        "name": "Soul Guard",
+        "desc": "Ancient spectral energy bolsters its resilience in caves."
+      },
+      "heightCm": 91,
+      "weightKg": 12,
+      "description": "Zombie is an agile Undead / Poison Ritmon found in Ancient Ruins & Lost Temple & Deep Underground Cavern. It carries ancient spirit energy awakened from forgotten ruins. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Zombiehulk!"
+    },
+    {
+      "dex": 27,
+      "id": "mummy",
+      "name": "Mummy",
+      "stage": "base",
+      "rarity": "uncommon",
+      "types": [
+        "Undead",
+        "Rock"
+      ],
+      "stats": {
+        "hp": 56,
+        "atk": 54,
+        "def": 64,
+        "spa": 54,
+        "spd": 60,
+        "spe": 36
+      },
+      "moves": [
+        "tackle",
+        "shadow_sneak",
+        "sand_tomb",
+        "soul_arrow"
+      ],
+      "evolvesTo": "mummyboss",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla7.tmx",
+        "pehla7_temple.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/mummy.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/mummy.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "shadow_sneak"
+        },
+        {
+          "level": 10,
+          "moveId": "sand_tomb"
+        },
+        {
+          "level": 15,
+          "moveId": "soul_arrow"
+        },
+        {
+          "level": 20,
+          "moveId": "nightmare_pulse"
+        }
+      ],
+      "upgradeName": "Mummyboss",
+      "title": "Spectral Rock Ritmon",
+      "ability": {
+        "name": "Soul Guard",
+        "desc": "Ancient spectral energy bolsters its resilience in caves."
+      },
+      "heightCm": 108,
+      "weightKg": 29,
+      "description": "Mummy is an agile Undead / Rock Ritmon found in Ancient Ruins & Lost Temple & pehla7_temple. It carries ancient spirit energy awakened from forgotten ruins. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Mummyboss!"
+    },
+    {
+      "dex": 28,
+      "id": "ghosty",
+      "name": "Ghosty",
+      "stage": "base",
+      "rarity": "uncommon",
+      "types": [
+        "Shadow"
+      ],
+      "stats": {
+        "hp": 44,
+        "atk": 38,
+        "def": 42,
+        "spa": 68,
+        "spd": 58,
+        "spe": 62
+      },
+      "moves": [
+        "shadow_sneak",
+        "shadow_claw",
+        "void_pulse",
+        "body_slam"
+      ],
+      "evolvesTo": "ghosty_evo",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla6.tmx",
+        "pehla7.tmx",
+        "pehla10.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/ghosty.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/ghosty.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "shadow_sneak"
+        },
+        {
+          "level": 5,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 10,
+          "moveId": "void_pulse"
+        },
+        {
+          "level": 15,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 20,
+          "moveId": "nightmare_pulse"
+        }
+      ],
+      "upgradeName": "Phantom Ghosty",
+      "title": "Umbral Ritmon",
+      "ability": {
+        "name": "Night Veil",
+        "desc": "Blends into shadows to strike with uncanny precision."
+      },
+      "heightCm": 67,
+      "weightKg": 12,
+      "description": "Ghosty is an agile Shadow Ritmon found in Crystal Caverns & Ancient Ruins & Lost Temple & Deep Underground Cavern. It blends into twilight shadows before striking with spectral force. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Phantom Ghosty!"
+    },
+    {
+      "dex": 29,
+      "id": "pengu",
+      "name": "Pengu",
+      "stage": "base",
+      "rarity": "common",
+      "types": [
+        "Water",
+        "Ice"
+      ],
+      "stats": {
+        "hp": 54,
+        "atk": 50,
+        "def": 54,
+        "spa": 58,
+        "spd": 54,
+        "spe": 48
+      },
+      "moves": [
+        "tackle",
+        "water_splash",
+        "ice_shard",
+        "frost_bite"
+      ],
+      "evolvesTo": "pengu_evo",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla4.tmx",
+        "pehla6.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/pengu.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/pengu.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "water_splash"
+        },
+        {
+          "level": 10,
+          "moveId": "ice_shard"
+        },
+        {
+          "level": 15,
+          "moveId": "frost_bite"
+        },
+        {
+          "level": 20,
+          "moveId": "hydro_surge"
+        }
+      ],
+      "upgradeName": "King Pengu",
+      "title": "Tidal Ice Ritmon",
+      "ability": {
+        "name": "Tide Surge",
+        "desc": "Channels rushing currents to power up Water bursts."
+      },
+      "heightCm": 84,
+      "weightKg": 29,
+      "description": "Pengu is an agile Water / Ice Ritmon found in Frost Mountain Pass & Crystal Caverns. It glides effortlessly across streams while shaping pressurized waves. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty King Pengu!"
+    },
+    {
+      "dex": 30,
+      "id": "beefy",
+      "name": "Beefy",
+      "stage": "base",
+      "rarity": "common",
+      "types": [
+        "Electric",
+        "Wind"
+      ],
+      "stats": {
+        "hp": 46,
+        "atk": 58,
+        "def": 44,
+        "spa": 54,
+        "spd": 46,
+        "spe": 70
+      },
+      "moves": [
+        "tackle",
+        "wind_gust",
+        "spark_dash",
+        "body_slam"
+      ],
+      "evolvesTo": "beefy_evo",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla2.tmx",
+        "pehla5.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/beefy.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/beefy.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "wind_gust"
+        },
+        {
+          "level": 10,
+          "moveId": "spark_dash"
+        },
+        {
+          "level": 15,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 20,
+          "moveId": "thunder_bolt"
+        }
+      ],
+      "upgradeName": "Hornet Beefy",
+      "title": "Voltaic Wind Ritmon",
+      "ability": {
+        "name": "Volt Dynamo",
+        "desc": "Stores static charges in its fur for rapid thunder bursts."
+      },
+      "heightCm": 101,
+      "weightKg": 12,
+      "description": "Beefy is an agile Electric / Wind Ritmon found in Mystic Forest Maze & Dense Jungle & Mountain Gate. It stores crackling static sparks that surge whenever it sprints. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Hornet Beefy!"
+    },
+    {
+      "dex": 31,
+      "id": "crabby",
+      "name": "Crabby",
+      "stage": "base",
+      "rarity": "common",
+      "types": [
+        "Water",
+        "Rock"
+      ],
+      "stats": {
+        "hp": 50,
+        "atk": 66,
+        "def": 64,
+        "spa": 40,
+        "spd": 42,
+        "spe": 48
+      },
+      "moves": [
+        "tackle",
+        "quick_claw",
+        "aqua_tackle",
+        "sand_tomb"
+      ],
+      "evolvesTo": "crabby_evo",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla2.tmx",
+        "pehla4.tmx",
+        "pehla6.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/crabby.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/crabby.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "quick_claw"
+        },
+        {
+          "level": 10,
+          "moveId": "aqua_tackle"
+        },
+        {
+          "level": 15,
+          "moveId": "sand_tomb"
+        },
+        {
+          "level": 20,
+          "moveId": "tidal_crush"
+        }
+      ],
+      "upgradeName": "Titan Crabby",
+      "title": "Tidal Rock Ritmon",
+      "ability": {
+        "name": "Tide Surge",
+        "desc": "Channels rushing currents to power up Water bursts."
+      },
+      "heightCm": 60,
+      "weightKg": 29,
+      "description": "Crabby is an agile Water / Rock Ritmon found in Mystic Forest Maze & Frost Mountain Pass & Crystal Caverns. It glides effortlessly across streams while shaping pressurized waves. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Titan Crabby!"
+    },
+    {
+      "dex": 32,
+      "id": "spicy",
+      "name": "Spicy",
+      "stage": "base",
+      "rarity": "uncommon",
+      "types": [
+        "Grass",
+        "Fire"
+      ],
+      "stats": {
+        "hp": 52,
+        "atk": 54,
+        "def": 56,
+        "spa": 62,
+        "spd": 50,
+        "spe": 46
+      },
+      "moves": [
+        "tackle",
+        "vine_whip",
+        "ember_spark",
+        "flame_charge"
+      ],
+      "evolvesTo": "spicy_evo",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla5.tmx",
+        "pehla7.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/spicy.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/spicy.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "vine_whip"
+        },
+        {
+          "level": 10,
+          "moveId": "ember_spark"
+        },
+        {
+          "level": 15,
+          "moveId": "flame_charge"
+        },
+        {
+          "level": 20,
+          "moveId": "solar_bloom"
+        }
+      ],
+      "upgradeName": "Blaze Spicy",
+      "title": "Verdant Fire Ritmon",
+      "ability": {
+        "name": "Overgrow Spirit",
+        "desc": "Draws sunlight through its leaves to amplify Grass moves."
+      },
+      "heightCm": 77,
+      "weightKg": 12,
+      "description": "Spicy is an agile Grass / Fire Ritmon found in Dense Jungle & Mountain Gate & Ancient Ruins & Lost Temple. It channels forest sunlight through living leaves and roots. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Blaze Spicy!"
+    },
+    {
+      "dex": 33,
+      "id": "metal",
+      "name": "Metal",
+      "stage": "base",
+      "rarity": "uncommon",
+      "types": [
+        "Steel"
+      ],
+      "stats": {
+        "hp": 56,
+        "atk": 62,
+        "def": 74,
+        "spa": 42,
+        "spd": 52,
+        "spe": 38
+      },
+      "moves": [
+        "tackle",
+        "steel_fortress",
+        "iron_bash",
+        "rock_smash"
+      ],
+      "evolvesTo": "metal_evo",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla4.tmx",
+        "pehla6.tmx",
+        "pehla10.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/metal.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/metal.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "steel_fortress"
+        },
+        {
+          "level": 10,
+          "moveId": "iron_bash"
+        },
+        {
+          "level": 15,
+          "moveId": "rock_smash"
+        },
+        {
+          "level": 20,
+          "moveId": "chrono_gear"
+        }
+      ],
+      "upgradeName": "Titan Metal",
+      "title": "Armored Ritmon",
+      "ability": {
+        "name": "Iron Will",
+        "desc": "Forged alloy plates reinforce defense and crushing slams."
+      },
+      "heightCm": 94,
+      "weightKg": 29,
+      "description": "Metal is an agile Steel Ritmon found in Frost Mountain Pass & Crystal Caverns & Deep Underground Cavern. It reinforces its frame with gleaming alloy capable of deflecting heavy strikes. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Titan Metal!"
+    },
+    {
+      "dex": 34,
+      "id": "void",
+      "name": "Void",
+      "stage": "base",
+      "rarity": "rare",
+      "types": [
+        "Void",
+        "Shadow"
+      ],
+      "stats": {
+        "hp": 50,
+        "atk": 46,
+        "def": 50,
+        "spa": 76,
+        "spd": 66,
+        "spe": 62
+      },
+      "moves": [
+        "shadow_sneak",
+        "void_pulse",
+        "shadow_claw",
+        "nightmare_pulse"
+      ],
+      "evolvesTo": "void_evo",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla10.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/void.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/void.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "shadow_sneak"
+        },
+        {
+          "level": 5,
+          "moveId": "void_pulse"
+        },
+        {
+          "level": 10,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 15,
+          "moveId": "nightmare_pulse"
+        },
+        {
+          "level": 20,
+          "moveId": "void_beam"
+        }
+      ],
+      "upgradeName": "Abyssal Void",
+      "title": "Abyssal Shadow Ritmon",
+      "ability": {
+        "name": "Astral Rift",
+        "desc": "Bends space around itself to fire devastating void beams."
+      },
+      "heightCm": 111,
+      "weightKg": 12,
+      "description": "Void is an agile Void / Shadow Ritmon found in Deep Underground Cavern & Abyssal Crystal Heart. It bends arcane dimensional ripples from the deepest crystal caverns. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Abyssal Void!"
+    },
+    {
+      "dex": 35,
+      "id": "rexx",
+      "name": "Rexx",
+      "stage": "base",
+      "rarity": "rare",
+      "types": [
+        "Fire",
+        "Dragon"
+      ],
+      "stats": {
+        "hp": 56,
+        "atk": 68,
+        "def": 52,
+        "spa": 58,
+        "spd": 46,
+        "spe": 56
+      },
+      "moves": [
+        "tackle",
+        "flame_charge",
+        "dragon_claw",
+        "lava_eruption"
+      ],
+      "evolvesTo": "rexx_evo",
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla5.tmx",
+        "pehla9.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/rexx.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/rexx.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "flame_charge"
+        },
+        {
+          "level": 10,
+          "moveId": "dragon_claw"
+        },
+        {
+          "level": 15,
+          "moveId": "lava_eruption"
+        },
+        {
+          "level": 20,
+          "moveId": "fire_blast"
+        }
+      ],
+      "upgradeName": "Apex Rexx",
+      "title": "Blazing Dragon Ritmon",
+      "ability": {
+        "name": "Blaze Core",
+        "desc": "Ignites inner embers to intensify Fire strikes in fierce fights."
+      },
+      "heightCm": 70,
+      "weightKg": 29,
+      "description": "Rexx is an agile Fire / Dragon Ritmon found in Dense Jungle & Mountain Gate & Giant Jungle Temple. It radiates intense inner embers that flare brighter in tough duels. As it levels up (Lv.1→20) it unlocks new signature powers, and at Lv.50 it evolves into the mighty Apex Rexx!"
+    },
+    {
+      "dex": 36,
+      "id": "spritewing",
+      "name": "Spritewing",
+      "stage": "evolved",
+      "rarity": "rare",
+      "types": [
+        "Fairy",
+        "Wind"
+      ],
+      "stats": {
+        "hp": 72,
+        "atk": 66,
+        "def": 64,
+        "spa": 96,
+        "spd": 90,
+        "spe": 102
+      },
+      "moves": [
+        "sweet_spark",
+        "wind_gust",
+        "royal_command",
+        "razor_leaf"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla5.tmx",
+        "pehla9.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/spritewing.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/spritewing.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "sweet_spark"
+        },
+        {
+          "level": 5,
+          "moveId": "wind_gust"
+        },
+        {
+          "level": 10,
+          "moveId": "royal_command"
+        },
+        {
+          "level": 15,
+          "moveId": "razor_leaf"
+        },
+        {
+          "level": 20,
+          "moveId": "sky_cyclone"
+        }
+      ],
+      "upgradeName": "Apex Spritewing",
+      "title": "Apex Radiant Wind Ritmon",
+      "ability": {
+        "name": "Starlight Aura",
+        "desc": "Radiates mystical shimmer that weakens dark attacks."
+      },
+      "heightCm": 217,
+      "weightKg": 120,
+      "description": "Spritewing is a formidable rare Fairy / Wind Ritmon sighted in Dense Jungle & Mountain Gate & Giant Jungle Temple. It weaves shimmering starlight charms that dazzle wild opponents, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 37,
+      "id": "slimewiz",
+      "name": "Slimewiz",
+      "stage": "evolved",
+      "rarity": "rare",
+      "types": [
+        "Poison",
+        "Fairy"
+      ],
+      "stats": {
+        "hp": 86,
+        "atk": 58,
+        "def": 70,
+        "spa": 98,
+        "spd": 92,
+        "spe": 68
+      },
+      "moves": [
+        "venom_splash",
+        "water_splash",
+        "royal_command",
+        "sweet_spark"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla6.tmx",
+        "pehla10.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/slimewiz.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/slimewiz.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "venom_splash"
+        },
+        {
+          "level": 5,
+          "moveId": "water_splash"
+        },
+        {
+          "level": 10,
+          "moveId": "royal_command"
+        },
+        {
+          "level": 15,
+          "moveId": "sweet_spark"
+        },
+        {
+          "level": 20,
+          "moveId": "sludge_bomb"
+        }
+      ],
+      "upgradeName": "Apex Slimewiz",
+      "title": "Apex Venomous Fairy Ritmon",
+      "ability": {
+        "name": "Venom Gland",
+        "desc": "Coats claws and spores in potent forest toxins."
+      },
+      "heightCm": 234,
+      "weightKg": 137,
+      "description": "Slimewiz is a formidable rare Poison / Fairy Ritmon sighted in Crystal Caverns & Deep Underground Cavern. It brews potent jungle toxins that weaken even armored rivals, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 38,
+      "id": "shieldguard",
+      "name": "Shieldguard",
+      "stage": "evolved",
+      "rarity": "epic",
+      "types": [
+        "Steel",
+        "Normal"
+      ],
+      "stats": {
+        "hp": 92,
+        "atk": 88,
+        "def": 112,
+        "spa": 62,
+        "spd": 86,
+        "spe": 58
+      },
+      "moves": [
+        "iron_bash",
+        "quick_claw",
+        "steel_fortress",
+        "royal_command"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla7_temple.tmx",
+        "pehla9_temple.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/shieldguard.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/shieldguard.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "iron_bash"
+        },
+        {
+          "level": 5,
+          "moveId": "quick_claw"
+        },
+        {
+          "level": 10,
+          "moveId": "steel_fortress"
+        },
+        {
+          "level": 15,
+          "moveId": "royal_command"
+        },
+        {
+          "level": 20,
+          "moveId": "body_slam"
+        }
+      ],
+      "upgradeName": "Apex Shieldguard",
+      "title": "Apex Armored Normal Ritmon",
+      "ability": {
+        "name": "Iron Will",
+        "desc": "Forged alloy plates reinforce defense and crushing slams."
+      },
+      "heightCm": 251,
+      "weightKg": 154,
+      "description": "Shieldguard is a formidable epic Steel / Normal Ritmon sighted in pehla7_temple & pehla9_temple. It reinforces its frame with gleaming alloy capable of deflecting heavy strikes, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 39,
+      "id": "nightbeast",
+      "name": "Nightbeast",
+      "stage": "evolved",
+      "rarity": "epic",
+      "types": [
+        "Shadow"
+      ],
+      "stats": {
+        "hp": 82,
+        "atk": 104,
+        "def": 72,
+        "spa": 88,
+        "spd": 76,
+        "spe": 98
+      },
+      "moves": [
+        "shadow_sneak",
+        "quick_claw",
+        "shadow_claw",
+        "void_pulse"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla9.tmx",
+        "pehla10.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/nightbeast.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/nightbeast.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "shadow_sneak"
+        },
+        {
+          "level": 5,
+          "moveId": "quick_claw"
+        },
+        {
+          "level": 10,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 15,
+          "moveId": "void_pulse"
+        },
+        {
+          "level": 20,
+          "moveId": "nightmare_pulse"
+        }
+      ],
+      "upgradeName": "Apex Nightbeast",
+      "title": "Apex Umbral Ritmon",
+      "ability": {
+        "name": "Night Veil",
+        "desc": "Blends into shadows to strike with uncanny precision."
+      },
+      "heightCm": 158,
+      "weightKg": 171,
+      "description": "Nightbeast is a formidable epic Shadow Ritmon sighted in Giant Jungle Temple & Deep Underground Cavern & Abyssal Crystal Heart. It blends into twilight shadows before striking with spectral force, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 40,
+      "id": "flamekong",
+      "name": "Flamekong",
+      "stage": "evolved",
+      "rarity": "epic",
+      "types": [
+        "Fire"
+      ],
+      "stats": {
+        "hp": 88,
+        "atk": 106,
+        "def": 78,
+        "spa": 96,
+        "spd": 72,
+        "spe": 86
+      },
+      "moves": [
+        "flame_charge",
+        "ember_spark",
+        "body_slam",
+        "lava_eruption"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla9.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/flamekong.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/flamekong.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "flame_charge"
+        },
+        {
+          "level": 5,
+          "moveId": "ember_spark"
+        },
+        {
+          "level": 10,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 15,
+          "moveId": "lava_eruption"
+        },
+        {
+          "level": 20,
+          "moveId": "fire_blast"
+        }
+      ],
+      "upgradeName": "Apex Flamekong",
+      "title": "Apex Blazing Ritmon",
+      "ability": {
+        "name": "Blaze Core",
+        "desc": "Ignites inner embers to intensify Fire strikes in fierce fights."
+      },
+      "heightCm": 175,
+      "weightKg": 188,
+      "description": "Flamekong is a formidable epic Fire Ritmon sighted in Giant Jungle Temple & Abyssal Crystal Heart. It radiates intense inner embers that flare brighter in tough duels, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 41,
+      "id": "dracor",
+      "name": "Dracor",
+      "stage": "evolved",
+      "rarity": "boss",
+      "types": [
+        "Dragon",
+        "Fire"
+      ],
+      "stats": {
+        "hp": 96,
+        "atk": 108,
+        "def": 86,
+        "spa": 112,
+        "spd": 88,
+        "spe": 94
+      },
+      "moves": [
+        "dragon_claw",
+        "flame_charge",
+        "dragon_breath",
+        "sky_cyclone"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/dracor.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/dracor.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "dragon_claw"
+        },
+        {
+          "level": 5,
+          "moveId": "flame_charge"
+        },
+        {
+          "level": 10,
+          "moveId": "dragon_breath"
+        },
+        {
+          "level": 15,
+          "moveId": "sky_cyclone"
+        },
+        {
+          "level": 20,
+          "moveId": "fire_blast"
+        }
+      ],
+      "upgradeName": "Apex Dracor",
+      "title": "Apex Draconic Fire Ritmon",
+      "ability": {
+        "name": "Draconic Might",
+        "desc": "Unleashes ancient drake energy during intense battles."
+      },
+      "heightCm": 192,
+      "weightKg": 205,
+      "description": "Dracor is a formidable boss Dragon / Fire Ritmon sighted in Abyssal Crystal Heart. It commands fierce draconic power revered by veteran Ritmon masters, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 42,
+      "id": "necroknight",
+      "name": "Necroknight",
+      "stage": "evolved",
+      "rarity": "epic",
+      "types": [
+        "Undead",
+        "Steel"
+      ],
+      "stats": {
+        "hp": 88,
+        "atk": 102,
+        "def": 98,
+        "spa": 84,
+        "spd": 80,
+        "spe": 66
+      },
+      "moves": [
+        "iron_bash",
+        "steel_fortress",
+        "shadow_claw",
+        "soul_arrow"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla7_temple.tmx",
+        "pehla10.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/necroknight.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/necroknight.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "iron_bash"
+        },
+        {
+          "level": 5,
+          "moveId": "steel_fortress"
+        },
+        {
+          "level": 10,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 15,
+          "moveId": "soul_arrow"
+        },
+        {
+          "level": 20,
+          "moveId": "nightmare_pulse"
+        }
+      ],
+      "upgradeName": "Apex Necroknight",
+      "title": "Apex Spectral Steel Ritmon",
+      "ability": {
+        "name": "Soul Guard",
+        "desc": "Ancient spectral energy bolsters its resilience in caves."
+      },
+      "heightCm": 209,
+      "weightKg": 82,
+      "description": "Necroknight is a formidable epic Undead / Steel Ritmon sighted in pehla7_temple & Deep Underground Cavern. It carries ancient spirit energy awakened from forgotten ruins, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 43,
+      "id": "bonearcher",
+      "name": "Bonearcher",
+      "stage": "evolved",
+      "rarity": "rare",
+      "types": [
+        "Undead",
+        "Ice"
+      ],
+      "stats": {
+        "hp": 74,
+        "atk": 90,
+        "def": 68,
+        "spa": 88,
+        "spd": 72,
+        "spe": 92
+      },
+      "moves": [
+        "bone_rush",
+        "ice_shard",
+        "shadow_sneak",
+        "frost_bite"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla7.tmx",
+        "pehla10.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/bonearcher.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/bonearcher.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "bone_rush"
+        },
+        {
+          "level": 5,
+          "moveId": "ice_shard"
+        },
+        {
+          "level": 10,
+          "moveId": "shadow_sneak"
+        },
+        {
+          "level": 15,
+          "moveId": "frost_bite"
+        },
+        {
+          "level": 20,
+          "moveId": "soul_arrow"
+        }
+      ],
+      "upgradeName": "Apex Bonearcher",
+      "title": "Apex Spectral Ice Ritmon",
+      "ability": {
+        "name": "Soul Guard",
+        "desc": "Ancient spectral energy bolsters its resilience in caves."
+      },
+      "heightCm": 226,
+      "weightKg": 99,
+      "description": "Bonearcher is a formidable rare Undead / Ice Ritmon sighted in Ancient Ruins & Lost Temple & Deep Underground Cavern. It carries ancient spirit energy awakened from forgotten ruins, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 44,
+      "id": "deathserpent",
+      "name": "Deathserpent",
+      "stage": "evolved",
+      "rarity": "epic",
+      "types": [
+        "Undead",
+        "Poison"
+      ],
+      "stats": {
+        "hp": 86,
+        "atk": 96,
+        "def": 78,
+        "spa": 96,
+        "spd": 84,
+        "spe": 88
+      },
+      "moves": [
+        "sludge_bomb",
+        "venom_splash",
+        "bone_rush",
+        "shadow_claw"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla9_temple.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/deathserpent.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/deathserpent.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "sludge_bomb"
+        },
+        {
+          "level": 5,
+          "moveId": "venom_splash"
+        },
+        {
+          "level": 10,
+          "moveId": "bone_rush"
+        },
+        {
+          "level": 15,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 20,
+          "moveId": "nightmare_pulse"
+        }
+      ],
+      "upgradeName": "Apex Deathserpent",
+      "title": "Apex Spectral Poison Ritmon",
+      "ability": {
+        "name": "Soul Guard",
+        "desc": "Ancient spectral energy bolsters its resilience in caves."
+      },
+      "heightCm": 243,
+      "weightKg": 116,
+      "description": "Deathserpent is a formidable epic Undead / Poison Ritmon sighted in pehla9_temple & Abyssal Crystal Heart. It carries ancient spirit energy awakened from forgotten ruins, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 45,
+      "id": "sandwarrior",
+      "name": "Sandwarrior",
+      "stage": "evolved",
+      "rarity": "rare",
+      "types": [
+        "Rock",
+        "Undead"
+      ],
+      "stats": {
+        "hp": 84,
+        "atk": 92,
+        "def": 96,
+        "spa": 76,
+        "spd": 82,
+        "spe": 62
+      },
+      "moves": [
+        "rock_smash",
+        "bone_rush",
+        "sand_tomb",
+        "body_slam"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla7.tmx",
+        "pehla7_temple.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/sandwarrior.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/sandwarrior.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "rock_smash"
+        },
+        {
+          "level": 5,
+          "moveId": "bone_rush"
+        },
+        {
+          "level": 10,
+          "moveId": "sand_tomb"
+        },
+        {
+          "level": 15,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 20,
+          "moveId": "soul_arrow"
+        }
+      ],
+      "upgradeName": "Apex Sandwarrior",
+      "title": "Apex Crag Undead Ritmon",
+      "ability": {
+        "name": "Stone Shell",
+        "desc": "Hardened mineral plating absorbs physical impacts."
+      },
+      "heightCm": 260,
+      "weightKg": 133,
+      "description": "Sandwarrior is a formidable rare Rock / Undead Ritmon sighted in Ancient Ruins & Lost Temple & pehla7_temple. It armors itself in dense mineral plates forged deep under mountain cliffs, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 46,
+      "id": "toxicrog",
+      "name": "Toxicrog",
+      "stage": "evolved",
+      "rarity": "rare",
+      "types": [
+        "Poison",
+        "Grass"
+      ],
+      "stats": {
+        "hp": 86,
+        "atk": 84,
+        "def": 76,
+        "spa": 96,
+        "spd": 84,
+        "spe": 78
+      },
+      "moves": [
+        "venom_splash",
+        "vine_whip",
+        "razor_leaf",
+        "thorn_crush"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla5.tmx",
+        "pehla9.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/toxicrog.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/toxicrog.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "venom_splash"
+        },
+        {
+          "level": 5,
+          "moveId": "vine_whip"
+        },
+        {
+          "level": 10,
+          "moveId": "razor_leaf"
+        },
+        {
+          "level": 15,
+          "moveId": "thorn_crush"
+        },
+        {
+          "level": 20,
+          "moveId": "sludge_bomb"
+        }
+      ],
+      "upgradeName": "Apex Toxicrog",
+      "title": "Apex Venomous Grass Ritmon",
+      "ability": {
+        "name": "Venom Gland",
+        "desc": "Coats claws and spores in potent forest toxins."
+      },
+      "heightCm": 167,
+      "weightKg": 150,
+      "description": "Toxicrog is a formidable rare Poison / Grass Ritmon sighted in Dense Jungle & Mountain Gate & Giant Jungle Temple. It brews potent jungle toxins that weaken even armored rivals, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 47,
+      "id": "ironclaw",
+      "name": "Ironclaw",
+      "stage": "evolved",
+      "rarity": "epic",
+      "types": [
+        "Steel",
+        "Rock"
+      ],
+      "stats": {
+        "hp": 90,
+        "atk": 108,
+        "def": 106,
+        "spa": 58,
+        "spd": 74,
+        "spe": 68
+      },
+      "moves": [
+        "iron_bash",
+        "quick_claw",
+        "steel_fortress",
+        "sand_tomb"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla10.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/ironclaw.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/ironclaw.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "iron_bash"
+        },
+        {
+          "level": 5,
+          "moveId": "quick_claw"
+        },
+        {
+          "level": 10,
+          "moveId": "steel_fortress"
+        },
+        {
+          "level": 15,
+          "moveId": "sand_tomb"
+        },
+        {
+          "level": 20,
+          "moveId": "rock_smash"
+        }
+      ],
+      "upgradeName": "Apex Ironclaw",
+      "title": "Apex Armored Rock Ritmon",
+      "ability": {
+        "name": "Iron Will",
+        "desc": "Forged alloy plates reinforce defense and crushing slams."
+      },
+      "heightCm": 184,
+      "weightKg": 167,
+      "description": "Ironclaw is a formidable epic Steel / Rock Ritmon sighted in Deep Underground Cavern & Abyssal Crystal Heart. It reinforces its frame with gleaming alloy capable of deflecting heavy strikes, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 48,
+      "id": "phoenixblaze",
+      "name": "Phoenixblaze",
+      "stage": "evolved",
+      "rarity": "boss",
+      "types": [
+        "Fire",
+        "Wind"
+      ],
+      "stats": {
+        "hp": 92,
+        "atk": 88,
+        "def": 78,
+        "spa": 118,
+        "spd": 94,
+        "spe": 106
+      },
+      "moves": [
+        "ember_spark",
+        "wind_gust",
+        "sky_cyclone",
+        "lava_eruption"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/phoenixblaze.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/phoenixblaze.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "ember_spark"
+        },
+        {
+          "level": 5,
+          "moveId": "wind_gust"
+        },
+        {
+          "level": 10,
+          "moveId": "sky_cyclone"
+        },
+        {
+          "level": 15,
+          "moveId": "lava_eruption"
+        },
+        {
+          "level": 20,
+          "moveId": "fire_blast"
+        }
+      ],
+      "upgradeName": "Apex Phoenixblaze",
+      "title": "Apex Blazing Wind Ritmon",
+      "ability": {
+        "name": "Blaze Core",
+        "desc": "Ignites inner embers to intensify Fire strikes in fierce fights."
+      },
+      "heightCm": 201,
+      "weightKg": 184,
+      "description": "Phoenixblaze is a formidable boss Fire / Wind Ritmon sighted in Abyssal Crystal Heart. It radiates intense inner embers that flare brighter in tough duels, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 49,
+      "id": "oceanlurker",
+      "name": "Oceanlurker",
+      "stage": "evolved",
+      "rarity": "epic",
+      "types": [
+        "Water"
+      ],
+      "stats": {
+        "hp": 104,
+        "atk": 102,
+        "def": 88,
+        "spa": 96,
+        "spd": 84,
+        "spe": 72
+      },
+      "moves": [
+        "aqua_tackle",
+        "water_splash",
+        "frost_bite",
+        "hydro_surge"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla6.tmx",
+        "pehla10.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/oceanlurker.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/oceanlurker.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "aqua_tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "water_splash"
+        },
+        {
+          "level": 10,
+          "moveId": "frost_bite"
+        },
+        {
+          "level": 15,
+          "moveId": "hydro_surge"
+        },
+        {
+          "level": 20,
+          "moveId": "tidal_crush"
+        }
+      ],
+      "upgradeName": "Apex Oceanlurker",
+      "title": "Apex Tidal Ritmon",
+      "ability": {
+        "name": "Tide Surge",
+        "desc": "Channels rushing currents to power up Water bursts."
+      },
+      "heightCm": 218,
+      "weightKg": 201,
+      "description": "Oceanlurker is a formidable epic Water Ritmon sighted in Crystal Caverns & Deep Underground Cavern & Abyssal Crystal Heart. It glides effortlessly across streams while shaping pressurized waves, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 50,
+      "id": "vampress",
+      "name": "Vampress",
+      "stage": "evolved",
+      "rarity": "epic",
+      "types": [
+        "Shadow",
+        "Wind"
+      ],
+      "stats": {
+        "hp": 78,
+        "atk": 88,
+        "def": 70,
+        "spa": 104,
+        "spd": 88,
+        "spe": 100
+      },
+      "moves": [
+        "shadow_claw",
+        "wind_gust",
+        "soul_arrow",
+        "sky_cyclone"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla7_temple.tmx",
+        "pehla10.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/vampress.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/vampress.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 5,
+          "moveId": "wind_gust"
+        },
+        {
+          "level": 10,
+          "moveId": "soul_arrow"
+        },
+        {
+          "level": 15,
+          "moveId": "sky_cyclone"
+        },
+        {
+          "level": 20,
+          "moveId": "nightmare_pulse"
+        }
+      ],
+      "upgradeName": "Apex Vampress",
+      "title": "Apex Umbral Wind Ritmon",
+      "ability": {
+        "name": "Night Veil",
+        "desc": "Blends into shadows to strike with uncanny precision."
+      },
+      "heightCm": 235,
+      "weightKg": 78,
+      "description": "Vampress is a formidable epic Shadow / Wind Ritmon sighted in pehla7_temple & Deep Underground Cavern. It blends into twilight shadows before striking with spectral force, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 51,
+      "id": "ghostblade",
+      "name": "Ghostblade",
+      "stage": "evolved",
+      "rarity": "epic",
+      "types": [
+        "Shadow",
+        "Ice"
+      ],
+      "stats": {
+        "hp": 76,
+        "atk": 106,
+        "def": 72,
+        "spa": 96,
+        "spd": 82,
+        "spe": 96
+      },
+      "moves": [
+        "shadow_claw",
+        "ice_shard",
+        "frost_bite",
+        "void_pulse"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla10.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/ghostblade.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/ghostblade.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 5,
+          "moveId": "ice_shard"
+        },
+        {
+          "level": 10,
+          "moveId": "frost_bite"
+        },
+        {
+          "level": 15,
+          "moveId": "void_pulse"
+        },
+        {
+          "level": 20,
+          "moveId": "nightmare_pulse"
+        }
+      ],
+      "upgradeName": "Apex Ghostblade",
+      "title": "Apex Umbral Ice Ritmon",
+      "ability": {
+        "name": "Night Veil",
+        "desc": "Blends into shadows to strike with uncanny precision."
+      },
+      "heightCm": 252,
+      "weightKg": 95,
+      "description": "Ghostblade is a formidable epic Shadow / Ice Ritmon sighted in Deep Underground Cavern & Abyssal Crystal Heart. It blends into twilight shadows before striking with spectral force, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 52,
+      "id": "ogrebrute",
+      "name": "Ogrebrute",
+      "stage": "evolved",
+      "rarity": "rare",
+      "types": [
+        "Rock",
+        "Normal"
+      ],
+      "stats": {
+        "hp": 106,
+        "atk": 110,
+        "def": 94,
+        "spa": 48,
+        "spd": 66,
+        "spe": 52
+      },
+      "moves": [
+        "body_slam",
+        "tackle",
+        "quick_claw",
+        "royal_command"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla4.tmx",
+        "pehla5.tmx",
+        "pehla10.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/ogrebrute.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/ogrebrute.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 5,
+          "moveId": "tackle"
+        },
+        {
+          "level": 10,
+          "moveId": "quick_claw"
+        },
+        {
+          "level": 15,
+          "moveId": "royal_command"
+        },
+        {
+          "level": 20,
+          "moveId": "rock_smash"
+        }
+      ],
+      "upgradeName": "Apex Ogrebrute",
+      "title": "Apex Crag Normal Ritmon",
+      "ability": {
+        "name": "Stone Shell",
+        "desc": "Hardened mineral plating absorbs physical impacts."
+      },
+      "heightCm": 159,
+      "weightKg": 112,
+      "description": "Ogrebrute is a formidable rare Rock / Normal Ritmon sighted in Frost Mountain Pass & Dense Jungle & Mountain Gate & Deep Underground Cavern. It armors itself in dense mineral plates forged deep under mountain cliffs, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 53,
+      "id": "lavaguard",
+      "name": "Lavaguard",
+      "stage": "evolved",
+      "rarity": "epic",
+      "types": [
+        "Fire",
+        "Rock"
+      ],
+      "stats": {
+        "hp": 98,
+        "atk": 100,
+        "def": 112,
+        "spa": 104,
+        "spd": 80,
+        "spe": 54
+      },
+      "moves": [
+        "rock_smash",
+        "flame_charge",
+        "sand_tomb",
+        "lava_eruption"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla10.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/lavaguard.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/lavaguard.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "rock_smash"
+        },
+        {
+          "level": 5,
+          "moveId": "flame_charge"
+        },
+        {
+          "level": 10,
+          "moveId": "sand_tomb"
+        },
+        {
+          "level": 15,
+          "moveId": "lava_eruption"
+        },
+        {
+          "level": 20,
+          "moveId": "fire_blast"
+        }
+      ],
+      "upgradeName": "Apex Lavaguard",
+      "title": "Apex Blazing Rock Ritmon",
+      "ability": {
+        "name": "Blaze Core",
+        "desc": "Ignites inner embers to intensify Fire strikes in fierce fights."
+      },
+      "heightCm": 176,
+      "weightKg": 129,
+      "description": "Lavaguard is a formidable epic Fire / Rock Ritmon sighted in Deep Underground Cavern & Abyssal Crystal Heart. It radiates intense inner embers that flare brighter in tough duels, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 54,
+      "id": "plantbeast",
+      "name": "Plantbeast",
+      "stage": "evolved",
+      "rarity": "epic",
+      "types": [
+        "Grass",
+        "Poison"
+      ],
+      "stats": {
+        "hp": 96,
+        "atk": 98,
+        "def": 86,
+        "spa": 102,
+        "spd": 88,
+        "spe": 66
+      },
+      "moves": [
+        "thorn_crush",
+        "venom_splash",
+        "razor_leaf",
+        "sludge_bomb"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla5.tmx",
+        "pehla9.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/plantbeast.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/plantbeast.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "thorn_crush"
+        },
+        {
+          "level": 5,
+          "moveId": "venom_splash"
+        },
+        {
+          "level": 10,
+          "moveId": "razor_leaf"
+        },
+        {
+          "level": 15,
+          "moveId": "sludge_bomb"
+        },
+        {
+          "level": 20,
+          "moveId": "solar_bloom"
+        }
+      ],
+      "upgradeName": "Apex Plantbeast",
+      "title": "Apex Verdant Poison Ritmon",
+      "ability": {
+        "name": "Overgrow Spirit",
+        "desc": "Draws sunlight through its leaves to amplify Grass moves."
+      },
+      "heightCm": 193,
+      "weightKg": 146,
+      "description": "Plantbeast is a formidable epic Grass / Poison Ritmon sighted in Dense Jungle & Mountain Gate & Giant Jungle Temple. It channels forest sunlight through living leaves and roots, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 55,
+      "id": "nagaqueen",
+      "name": "Nagaqueen",
+      "stage": "evolved",
+      "rarity": "epic",
+      "types": [
+        "Water",
+        "Poison"
+      ],
+      "stats": {
+        "hp": 90,
+        "atk": 84,
+        "def": 80,
+        "spa": 108,
+        "spd": 98,
+        "spe": 86
+      },
+      "moves": [
+        "hydro_surge",
+        "venom_splash",
+        "royal_command",
+        "sludge_bomb"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla9.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/nagaqueen.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/nagaqueen.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "hydro_surge"
+        },
+        {
+          "level": 5,
+          "moveId": "venom_splash"
+        },
+        {
+          "level": 10,
+          "moveId": "royal_command"
+        },
+        {
+          "level": 15,
+          "moveId": "sludge_bomb"
+        },
+        {
+          "level": 20,
+          "moveId": "tidal_crush"
+        }
+      ],
+      "upgradeName": "Apex Nagaqueen",
+      "title": "Apex Tidal Poison Ritmon",
+      "ability": {
+        "name": "Tide Surge",
+        "desc": "Channels rushing currents to power up Water bursts."
+      },
+      "heightCm": 210,
+      "weightKg": 163,
+      "description": "Nagaqueen is a formidable epic Water / Poison Ritmon sighted in Giant Jungle Temple & Abyssal Crystal Heart. It glides effortlessly across streams while shaping pressurized waves, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 56,
+      "id": "stormfang",
+      "name": "Stormfang",
+      "stage": "evolved",
+      "rarity": "epic",
+      "types": [
+        "Electric",
+        "Ice"
+      ],
+      "stats": {
+        "hp": 82,
+        "atk": 104,
+        "def": 76,
+        "spa": 102,
+        "spd": 78,
+        "spe": 108
+      },
+      "moves": [
+        "spark_dash",
+        "frost_bite",
+        "body_slam",
+        "thunder_bolt"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla4.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/stormfang.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/stormfang.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "spark_dash"
+        },
+        {
+          "level": 5,
+          "moveId": "frost_bite"
+        },
+        {
+          "level": 10,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 15,
+          "moveId": "thunder_bolt"
+        },
+        {
+          "level": 20,
+          "moveId": "blizzard_burst"
+        }
+      ],
+      "upgradeName": "Apex Stormfang",
+      "title": "Apex Voltaic Ice Ritmon",
+      "ability": {
+        "name": "Volt Dynamo",
+        "desc": "Stores static charges in its fur for rapid thunder bursts."
+      },
+      "heightCm": 227,
+      "weightKg": 180,
+      "description": "Stormfang is a formidable epic Electric / Ice Ritmon sighted in Frost Mountain Pass & Abyssal Crystal Heart. It stores crackling static sparks that surge whenever it sprints, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 57,
+      "id": "mushroomer",
+      "name": "Mushroomer",
+      "stage": "evolved",
+      "rarity": "rare",
+      "types": [
+        "Poison",
+        "Grass"
+      ],
+      "stats": {
+        "hp": 96,
+        "atk": 76,
+        "def": 88,
+        "spa": 94,
+        "spd": 92,
+        "spe": 58
+      },
+      "moves": [
+        "sludge_bomb",
+        "razor_leaf",
+        "body_slam",
+        "thorn_crush"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla6.tmx",
+        "pehla10.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/mushroomer.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/mushroomer.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "sludge_bomb"
+        },
+        {
+          "level": 5,
+          "moveId": "razor_leaf"
+        },
+        {
+          "level": 10,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 15,
+          "moveId": "thorn_crush"
+        },
+        {
+          "level": 20,
+          "moveId": "solar_bloom"
+        }
+      ],
+      "upgradeName": "Apex Mushroomer",
+      "title": "Apex Venomous Grass Ritmon",
+      "ability": {
+        "name": "Venom Gland",
+        "desc": "Coats claws and spores in potent forest toxins."
+      },
+      "heightCm": 244,
+      "weightKg": 197,
+      "description": "Mushroomer is a formidable rare Poison / Grass Ritmon sighted in Crystal Caverns & Deep Underground Cavern & Abyssal Crystal Heart. It brews potent jungle toxins that weaken even armored rivals, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 58,
+      "id": "clockwork",
+      "name": "Clockwork",
+      "stage": "evolved",
+      "rarity": "epic",
+      "types": [
+        "Steel",
+        "Electric"
+      ],
+      "stats": {
+        "hp": 88,
+        "atk": 86,
+        "def": 108,
+        "spa": 104,
+        "spd": 96,
+        "spe": 72
+      },
+      "moves": [
+        "chrono_gear",
+        "spark_dash",
+        "steel_fortress",
+        "iron_bash"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla7_temple.tmx",
+        "pehla9_temple.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/clockwork.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/clockwork.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "chrono_gear"
+        },
+        {
+          "level": 5,
+          "moveId": "spark_dash"
+        },
+        {
+          "level": 10,
+          "moveId": "steel_fortress"
+        },
+        {
+          "level": 15,
+          "moveId": "iron_bash"
+        },
+        {
+          "level": 20,
+          "moveId": "thunder_bolt"
+        }
+      ],
+      "upgradeName": "Apex Clockwork",
+      "title": "Apex Armored Electric Ritmon",
+      "ability": {
+        "name": "Iron Will",
+        "desc": "Forged alloy plates reinforce defense and crushing slams."
+      },
+      "heightCm": 261,
+      "weightKg": 74,
+      "description": "Clockwork is a formidable epic Steel / Electric Ritmon sighted in pehla7_temple & pehla9_temple. It reinforces its frame with gleaming alloy capable of deflecting heavy strikes, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 59,
+      "id": "tentakra",
+      "name": "Tentakra",
+      "stage": "evolved",
+      "rarity": "epic",
+      "types": [
+        "Water",
+        "Shadow"
+      ],
+      "stats": {
+        "hp": 92,
+        "atk": 86,
+        "def": 82,
+        "spa": 106,
+        "spd": 94,
+        "spe": 76
+      },
+      "moves": [
+        "hydro_surge",
+        "aqua_tackle",
+        "shadow_claw",
+        "nightmare_pulse"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla10.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/tentakra.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/tentakra.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "hydro_surge"
+        },
+        {
+          "level": 5,
+          "moveId": "aqua_tackle"
+        },
+        {
+          "level": 10,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 15,
+          "moveId": "nightmare_pulse"
+        },
+        {
+          "level": 20,
+          "moveId": "tidal_crush"
+        }
+      ],
+      "upgradeName": "Apex Tentakra",
+      "title": "Apex Tidal Shadow Ritmon",
+      "ability": {
+        "name": "Tide Surge",
+        "desc": "Channels rushing currents to power up Water bursts."
+      },
+      "heightCm": 168,
+      "weightKg": 91,
+      "description": "Tentakra is a formidable epic Water / Shadow Ritmon sighted in Deep Underground Cavern & Abyssal Crystal Heart. It glides effortlessly across streams while shaping pressurized waves, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 60,
+      "id": "frosttusk",
+      "name": "Frosttusk",
+      "stage": "evolved",
+      "rarity": "epic",
+      "types": [
+        "Ice",
+        "Rock"
+      ],
+      "stats": {
+        "hp": 108,
+        "atk": 108,
+        "def": 96,
+        "spa": 84,
+        "spd": 76,
+        "spe": 64
+      },
+      "moves": [
+        "frost_bite",
+        "sand_tomb",
+        "body_slam",
+        "rock_smash"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla4.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/frosttusk.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/frosttusk.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "frost_bite"
+        },
+        {
+          "level": 5,
+          "moveId": "sand_tomb"
+        },
+        {
+          "level": 10,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 15,
+          "moveId": "rock_smash"
+        },
+        {
+          "level": 20,
+          "moveId": "blizzard_burst"
+        }
+      ],
+      "upgradeName": "Apex Frosttusk",
+      "title": "Apex Glacial Rock Ritmon",
+      "ability": {
+        "name": "Frost Armor",
+        "desc": "Coats its body in crystalline rime that chills attackers."
+      },
+      "heightCm": 185,
+      "weightKg": 108,
+      "description": "Frosttusk is a formidable epic Ice / Rock Ritmon sighted in Frost Mountain Pass & Abyssal Crystal Heart. It crystallizes freezing mist around its body to chill incoming blows, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 61,
+      "id": "zombiehulk",
+      "name": "Zombiehulk",
+      "stage": "evolved",
+      "rarity": "rare",
+      "types": [
+        "Undead",
+        "Poison"
+      ],
+      "stats": {
+        "hp": 108,
+        "atk": 104,
+        "def": 88,
+        "spa": 66,
+        "spd": 72,
+        "spe": 50
+      },
+      "moves": [
+        "body_slam",
+        "venom_splash",
+        "bone_rush",
+        "shadow_claw"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla7.tmx",
+        "pehla10.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/zombiehulk.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/zombiehulk.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 5,
+          "moveId": "venom_splash"
+        },
+        {
+          "level": 10,
+          "moveId": "bone_rush"
+        },
+        {
+          "level": 15,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 20,
+          "moveId": "sludge_bomb"
+        }
+      ],
+      "upgradeName": "Apex Zombiehulk",
+      "title": "Apex Spectral Poison Ritmon",
+      "ability": {
+        "name": "Soul Guard",
+        "desc": "Ancient spectral energy bolsters its resilience in caves."
+      },
+      "heightCm": 202,
+      "weightKg": 125,
+      "description": "Zombiehulk is a formidable rare Undead / Poison Ritmon sighted in Ancient Ruins & Lost Temple & Deep Underground Cavern. It carries ancient spirit energy awakened from forgotten ruins, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 62,
+      "id": "mummyboss",
+      "name": "Mummyboss",
+      "stage": "evolved",
+      "rarity": "boss",
+      "types": [
+        "Undead",
+        "Rock"
+      ],
+      "stats": {
+        "hp": 98,
+        "atk": 92,
+        "def": 104,
+        "spa": 106,
+        "spd": 102,
+        "spe": 68
+      },
+      "moves": [
+        "sand_tomb",
+        "royal_command",
+        "bone_rush",
+        "soul_arrow"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla7_temple.tmx",
+        "pehla9_temple.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/mummyboss.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/mummyboss.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "sand_tomb"
+        },
+        {
+          "level": 5,
+          "moveId": "royal_command"
+        },
+        {
+          "level": 10,
+          "moveId": "bone_rush"
+        },
+        {
+          "level": 15,
+          "moveId": "soul_arrow"
+        },
+        {
+          "level": 20,
+          "moveId": "nightmare_pulse"
+        }
+      ],
+      "upgradeName": "Apex Mummyboss",
+      "title": "Apex Spectral Rock Ritmon",
+      "ability": {
+        "name": "Soul Guard",
+        "desc": "Ancient spectral energy bolsters its resilience in caves."
+      },
+      "heightCm": 219,
+      "weightKg": 142,
+      "description": "Mummyboss is a formidable boss Undead / Rock Ritmon sighted in pehla7_temple & pehla9_temple. It carries ancient spirit energy awakened from forgotten ruins, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 63,
+      "id": "ghosty_evo",
+      "name": "Phantom Ghosty",
+      "stage": "evolved",
+      "rarity": "rare",
+      "types": [
+        "Shadow"
+      ],
+      "stats": {
+        "hp": 76,
+        "atk": 62,
+        "def": 68,
+        "spa": 108,
+        "spd": 94,
+        "spe": 96
+      },
+      "moves": [
+        "shadow_sneak",
+        "shadow_claw",
+        "void_pulse",
+        "body_slam"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla10.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/ghosty_evo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/ghosty_evo.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "shadow_sneak"
+        },
+        {
+          "level": 5,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 10,
+          "moveId": "void_pulse"
+        },
+        {
+          "level": 15,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 20,
+          "moveId": "nightmare_pulse"
+        }
+      ],
+      "upgradeName": "Apex Phantom Ghosty",
+      "title": "Apex Umbral Ritmon",
+      "ability": {
+        "name": "Night Veil",
+        "desc": "Blends into shadows to strike with uncanny precision."
+      },
+      "heightCm": 236,
+      "weightKg": 159,
+      "description": "Phantom Ghosty is a formidable rare Shadow Ritmon sighted in Deep Underground Cavern & Abyssal Crystal Heart. It blends into twilight shadows before striking with spectral force, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 64,
+      "id": "pengu_evo",
+      "name": "King Pengu",
+      "stage": "evolved",
+      "rarity": "rare",
+      "types": [
+        "Water",
+        "Ice"
+      ],
+      "stats": {
+        "hp": 92,
+        "atk": 82,
+        "def": 88,
+        "spa": 96,
+        "spd": 88,
+        "spe": 74
+      },
+      "moves": [
+        "aqua_tackle",
+        "royal_command",
+        "frost_bite",
+        "hydro_surge"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla6.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/pengu_evo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/pengu_evo.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "aqua_tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "royal_command"
+        },
+        {
+          "level": 10,
+          "moveId": "frost_bite"
+        },
+        {
+          "level": 15,
+          "moveId": "hydro_surge"
+        },
+        {
+          "level": 20,
+          "moveId": "blizzard_burst"
+        }
+      ],
+      "upgradeName": "Apex King Pengu",
+      "title": "Apex Tidal Ice Ritmon",
+      "ability": {
+        "name": "Tide Surge",
+        "desc": "Channels rushing currents to power up Water bursts."
+      },
+      "heightCm": 253,
+      "weightKg": 176,
+      "description": "King Pengu is a formidable rare Water / Ice Ritmon sighted in Crystal Caverns & Abyssal Crystal Heart. It glides effortlessly across streams while shaping pressurized waves, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 65,
+      "id": "beefy_evo",
+      "name": "Hornet Beefy",
+      "stage": "evolved",
+      "rarity": "rare",
+      "types": [
+        "Electric",
+        "Wind"
+      ],
+      "stats": {
+        "hp": 74,
+        "atk": 96,
+        "def": 70,
+        "spa": 88,
+        "spd": 72,
+        "spe": 108
+      },
+      "moves": [
+        "spark_dash",
+        "wind_gust",
+        "quick_claw",
+        "sky_cyclone"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla5.tmx",
+        "pehla9.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/beefy_evo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/beefy_evo.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "spark_dash"
+        },
+        {
+          "level": 5,
+          "moveId": "wind_gust"
+        },
+        {
+          "level": 10,
+          "moveId": "quick_claw"
+        },
+        {
+          "level": 15,
+          "moveId": "sky_cyclone"
+        },
+        {
+          "level": 20,
+          "moveId": "thunder_bolt"
+        }
+      ],
+      "upgradeName": "Apex Hornet Beefy",
+      "title": "Apex Voltaic Wind Ritmon",
+      "ability": {
+        "name": "Volt Dynamo",
+        "desc": "Stores static charges in its fur for rapid thunder bursts."
+      },
+      "heightCm": 160,
+      "weightKg": 193,
+      "description": "Hornet Beefy is a formidable rare Electric / Wind Ritmon sighted in Dense Jungle & Mountain Gate & Giant Jungle Temple. It stores crackling static sparks that surge whenever it sprints, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 66,
+      "id": "crabby_evo",
+      "name": "Titan Crabby",
+      "stage": "evolved",
+      "rarity": "rare",
+      "types": [
+        "Water",
+        "Rock"
+      ],
+      "stats": {
+        "hp": 86,
+        "atk": 108,
+        "def": 104,
+        "spa": 64,
+        "spd": 68,
+        "spe": 72
+      },
+      "moves": [
+        "aqua_tackle",
+        "quick_claw",
+        "sand_tomb",
+        "rock_smash"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla6.tmx",
+        "pehla10.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/crabby_evo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/crabby_evo.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "aqua_tackle"
+        },
+        {
+          "level": 5,
+          "moveId": "quick_claw"
+        },
+        {
+          "level": 10,
+          "moveId": "sand_tomb"
+        },
+        {
+          "level": 15,
+          "moveId": "rock_smash"
+        },
+        {
+          "level": 20,
+          "moveId": "tidal_crush"
+        }
+      ],
+      "upgradeName": "Apex Titan Crabby",
+      "title": "Apex Tidal Rock Ritmon",
+      "ability": {
+        "name": "Tide Surge",
+        "desc": "Channels rushing currents to power up Water bursts."
+      },
+      "heightCm": 177,
+      "weightKg": 70,
+      "description": "Titan Crabby is a formidable rare Water / Rock Ritmon sighted in Crystal Caverns & Deep Underground Cavern. It glides effortlessly across streams while shaping pressurized waves, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 67,
+      "id": "spicy_evo",
+      "name": "Blaze Spicy",
+      "stage": "evolved",
+      "rarity": "rare",
+      "types": [
+        "Grass",
+        "Fire"
+      ],
+      "stats": {
+        "hp": 86,
+        "atk": 88,
+        "def": 88,
+        "spa": 100,
+        "spd": 82,
+        "spe": 76
+      },
+      "moves": [
+        "thorn_crush",
+        "flame_charge",
+        "razor_leaf",
+        "solar_bloom"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla7.tmx",
+        "pehla9.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/spicy_evo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/spicy_evo.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "thorn_crush"
+        },
+        {
+          "level": 5,
+          "moveId": "flame_charge"
+        },
+        {
+          "level": 10,
+          "moveId": "razor_leaf"
+        },
+        {
+          "level": 15,
+          "moveId": "solar_bloom"
+        },
+        {
+          "level": 20,
+          "moveId": "fire_blast"
+        }
+      ],
+      "upgradeName": "Apex Blaze Spicy",
+      "title": "Apex Verdant Fire Ritmon",
+      "ability": {
+        "name": "Overgrow Spirit",
+        "desc": "Draws sunlight through its leaves to amplify Grass moves."
+      },
+      "heightCm": 194,
+      "weightKg": 87,
+      "description": "Blaze Spicy is a formidable rare Grass / Fire Ritmon sighted in Ancient Ruins & Lost Temple & Giant Jungle Temple. It channels forest sunlight through living leaves and roots, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 68,
+      "id": "metal_evo",
+      "name": "Titan Metal",
+      "stage": "evolved",
+      "rarity": "epic",
+      "types": [
+        "Steel"
+      ],
+      "stats": {
+        "hp": 94,
+        "atk": 102,
+        "def": 118,
+        "spa": 68,
+        "spd": 84,
+        "spe": 58
+      },
+      "moves": [
+        "iron_bash",
+        "steel_fortress",
+        "body_slam",
+        "rock_smash"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla10.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/metal_evo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/metal_evo.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "iron_bash"
+        },
+        {
+          "level": 5,
+          "moveId": "steel_fortress"
+        },
+        {
+          "level": 10,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 15,
+          "moveId": "rock_smash"
+        },
+        {
+          "level": 20,
+          "moveId": "chrono_gear"
+        }
+      ],
+      "upgradeName": "Apex Titan Metal",
+      "title": "Apex Armored Ritmon",
+      "ability": {
+        "name": "Iron Will",
+        "desc": "Forged alloy plates reinforce defense and crushing slams."
+      },
+      "heightCm": 211,
+      "weightKg": 104,
+      "description": "Titan Metal is a formidable epic Steel Ritmon sighted in Deep Underground Cavern & Abyssal Crystal Heart. It reinforces its frame with gleaming alloy capable of deflecting heavy strikes, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 69,
+      "id": "void_evo",
+      "name": "Abyssal Void",
+      "stage": "evolved",
+      "rarity": "boss",
+      "types": [
+        "Void",
+        "Shadow"
+      ],
+      "stats": {
+        "hp": 96,
+        "atk": 80,
+        "def": 88,
+        "spa": 128,
+        "spd": 112,
+        "spe": 98
+      },
+      "moves": [
+        "void_pulse",
+        "shadow_sneak",
+        "shadow_claw",
+        "nightmare_pulse"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/void_evo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/void_evo.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "void_pulse"
+        },
+        {
+          "level": 5,
+          "moveId": "shadow_sneak"
+        },
+        {
+          "level": 10,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 15,
+          "moveId": "nightmare_pulse"
+        },
+        {
+          "level": 20,
+          "moveId": "void_beam"
+        }
+      ],
+      "upgradeName": "Apex Abyssal Void",
+      "title": "Apex Abyssal Shadow Ritmon",
+      "ability": {
+        "name": "Astral Rift",
+        "desc": "Bends space around itself to fire devastating void beams."
+      },
+      "heightCm": 228,
+      "weightKg": 121,
+      "description": "Abyssal Void is a formidable boss Void / Shadow Ritmon sighted in Abyssal Crystal Heart. It bends arcane dimensional ripples from the deepest crystal caverns, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 70,
+      "id": "rexx_evo",
+      "name": "Apex Rexx",
+      "stage": "evolved",
+      "rarity": "boss",
+      "types": [
+        "Dragon",
+        "Fire"
+      ],
+      "stats": {
+        "hp": 102,
+        "atk": 118,
+        "def": 90,
+        "spa": 98,
+        "spd": 78,
+        "spe": 92
+      },
+      "moves": [
+        "flame_charge",
+        "quick_claw",
+        "dragon_claw",
+        "dragon_breath"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": 50,
+      "habitats": [
+        "pehla9_temple.tmx",
+        "pehla11.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/rexx_evo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/rexx_evo.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "flame_charge"
+        },
+        {
+          "level": 5,
+          "moveId": "quick_claw"
+        },
+        {
+          "level": 10,
+          "moveId": "dragon_claw"
+        },
+        {
+          "level": 15,
+          "moveId": "dragon_breath"
+        },
+        {
+          "level": 20,
+          "moveId": "fire_blast"
+        }
+      ],
+      "upgradeName": "Apex Apex Rexx",
+      "title": "Apex Draconic Fire Ritmon",
+      "ability": {
+        "name": "Draconic Might",
+        "desc": "Unleashes ancient drake energy during intense battles."
+      },
+      "heightCm": 245,
+      "weightKg": 138,
+      "description": "Apex Rexx is a formidable boss Dragon / Fire Ritmon sighted in pehla9_temple & Abyssal Crystal Heart. It commands fierce draconic power revered by veteran Ritmon masters, dominating arenas with high-tier mastery and fierce elemental blasts."
+    }
+  ]
+}

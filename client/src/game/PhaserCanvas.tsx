@@ -107,7 +107,7 @@ export function PhaserCanvas(props: PhaserCanvasProps) {
       height: parent.clientHeight || window.innerHeight,
       backgroundColor: '#13281d',
       pixelArt: true,
-      roundPixels: true,
+      roundPixels: false,
       antialias: false,
       powerPreference: 'high-performance',
       scale: {

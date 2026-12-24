@@ -18,6 +18,12 @@ import {
 } from '../../game/battle/ritmonMath';
 import { soundFx } from '../../game/audio/soundFx';
 import { BattleMapBackdrop } from './BattleMapBackdrop';
+import type {
+  PvpActionInput,
+  PvpMonSnapshot,
+  PvpPerspectiveView,
+  PvpTurnEvent,
+} from '../../state/useGlobalChat';
 
 interface BattleOverlayProps {
   request: BattleRequest;
@@ -28,6 +34,11 @@ interface BattleOverlayProps {
   typeChart: TypeChart;
   vfxSheet: VfxSheetMeta | null;
   items: ItemDef[];
+  livePvpView?: PvpPerspectiveView | null;
+  onSendPvpAction?: (duelId: string, action: PvpActionInput) => void;
+  registerPvpTurnListener?: (
+    cb: ((payload: { state: PvpPerspectiveView; events: PvpTurnEvent[] }) => void) | null
+  ) => void;
   onConsumeItem: (itemId: string) => void;
   onFinish: (result: BattleResult) => void;
 }
@@ -53,14 +64,33 @@ export function BattleOverlay({
   typeChart,
   vfxSheet,
   items,
+  livePvpView,
+  onSendPvpAction,
+  registerPvpTurnListener,
   onConsumeItem,
   onFinish,
 }: BattleOverlayProps) {
   const spMap = useMemo(() => new Map(ritmons.map((r) => [r.id, r])), [ritmons]);
   const moveMap = useMemo(() => new Map(moves.map((m) => [m.id, m])), [moves]);
+  const initPvp = (request.pvpInitialView as PvpPerspectiveView | undefined) ?? null;
+  const isLivePvp = Boolean(request.pvpDuelId && initPvp);
 
-  // Persistent HP + Level-Gated Moves + Lv.50 Upgrade Form!
+  const mapPvpTeam = (snaps: PvpMonSnapshot[]): Combatant[] =>
+    snaps.map((m) => ({
+      uid: m.uid,
+      species: spMap.get(m.speciesId) ?? ritmons[0],
+      level: m.level,
+      hp: m.hp,
+      maxHp: m.maxHp,
+      atkStage: m.atkStage,
+      defStage: m.defStage,
+      moveIds: m.moveIds,
+      isUpgraded: m.isUpgraded,
+    }));
+
+  // Persistent HP + Level-Gated Moves + Lv.50 Upgrade Form (or exact server-synced Live PvP teams!)
   const [playerTeam, setPlayerTeam] = useState<Combatant[]>(() => {
+    if (initPvp) return mapPvpTeam(initPvp.youTeam);
     const active = save.activeTeamIds
       .map((id) => save.collection.find((c) => c.instanceId === id))
       .filter((x): x is NonNullable<typeof x> => Boolean(x));
@@ -86,8 +116,9 @@ export function BattleOverlay({
       .filter((x): x is Combatant => Boolean(x));
   });
 
-  const [enemyTeam, setEnemyTeam] = useState<Combatant[]>(() =>
-    request.enemies
+  const [enemyTeam, setEnemyTeam] = useState<Combatant[]>(() => {
+    if (initPvp) return mapPvpTeam(initPvp.opponentTeam);
+    return request.enemies
       .map((e, idx) => {
         const sp = spMap.get(e.speciesId) ?? ritmons[0];
         const isUpgraded = e.level >= 50 || sp.stage === 'evolved';
@@ -104,14 +135,16 @@ export function BattleOverlay({
           isUpgraded,
         };
       })
-      .filter(Boolean)
-  );
+      .filter(Boolean);
+  });
 
   const [pIdx, setPIdx] = useState(() => {
+    if (initPvp) return initPvp.youActiveIdx;
     const alive = playerTeam.findIndex((c) => c.hp > 0);
     return alive >= 0 ? alive : 0;
   });
-  const [eIdx, setEIdx] = useState(0);
+  const [eIdx, setEIdx] = useState(() => (initPvp ? initPvp.opponentActiveIdx : 0));
+  const [pvpWaiting, setPvpWaiting] = useState(false);
   const [panel, setPanel] = useState<'moves' | 'bag' | 'team'>('moves');
   const [busy, setBusy] = useState(true);
   const [sendoutStage, setSendoutStage] = useState<'hero' | 'orb' | 'pop' | 'done'>('hero');
@@ -363,7 +396,17 @@ export function BattleOverlay({
   };
 
   const handleMove = async (move: MoveDef) => {
-    if (busy || ended || recruitPrompt || !pMon || !eMon) return;
+    if (busy || ended || recruitPrompt || pvpWaiting || !pMon || !eMon) return;
+
+    // REAL SYNCHRONIZED 2-PLAYER LIVE PVP: send chosen move to server & wait for BOTH players!
+    if (isLivePvp && request.pvpDuelId && onSendPvpAction) {
+      soundFx.playUiConfirm();
+      setPvpWaiting(true);
+      pushLog(`You chose ${move.name}! Waiting for ${request.opponentName}...`);
+      onSendPvpAction(request.pvpDuelId, { type: 'move', moveId: move.id });
+      return;
+    }
+
     setBusy(true);
 
     let curPTeam = [...playerTeam];
@@ -469,8 +512,28 @@ export function BattleOverlay({
   };
 
   const handleUseItem = async (item: ItemDef) => {
-    if (busy || ended || recruitPrompt || !pMon || !eMon) return;
+    if (busy || ended || recruitPrompt || pvpWaiting || !pMon || !eMon) return;
     if ((save.inventory[item.id] ?? 0) <= 0) return;
+
+    if (isLivePvp && request.pvpDuelId && onSendPvpAction) {
+      if (item.category === 'heal' && item.healAmount) {
+        if (pMon.hp >= pMon.maxHp) {
+          pushLog(`${pMon.species.name} already has full HP!`);
+          return;
+        }
+        onConsumeItem(item.id);
+        setPanel('moves');
+        setPvpWaiting(true);
+        pushLog(`Queued ${item.name}! Waiting for ${request.opponentName}...`);
+        onSendPvpAction(request.pvpDuelId, {
+          type: 'item',
+          itemId: item.id,
+          itemName: item.name,
+          healAmount: item.healAmount,
+        });
+      }
+      return;
+    }
 
     setBusy(true);
     setPanel('moves');
@@ -526,7 +589,15 @@ export function BattleOverlay({
   };
 
   const handleSwitch = async (nextIndex: number) => {
-    if (busy || ended || recruitPrompt || nextIndex === pIdx || playerTeam[nextIndex]?.hp <= 0) return;
+    if (busy || ended || recruitPrompt || pvpWaiting || nextIndex === pIdx || playerTeam[nextIndex]?.hp <= 0) return;
+    if (isLivePvp && request.pvpDuelId && onSendPvpAction) {
+      soundFx.playUiConfirm();
+      setPanel('moves');
+      setPvpWaiting(true);
+      pushLog(`Switching to ${playerTeam[nextIndex].species.name}... Waiting for ${request.opponentName}...`);
+      onSendPvpAction(request.pvpDuelId, { type: 'switch', switchIndex: nextIndex });
+      return;
+    }
     setPIdx(nextIndex);
     setPanel('moves');
     await playSendOutAnimation(playerTeam[nextIndex].species.name);
@@ -537,6 +608,12 @@ export function BattleOverlay({
 
   const handleRun = () => {
     if (busy || ended || recruitPrompt) return;
+    if (isLivePvp && request.pvpDuelId && onSendPvpAction) {
+      soundFx.playUiConfirm();
+      setPvpWaiting(true);
+      onSendPvpAction(request.pvpDuelId, { type: 'run' });
+      return;
+    }
     if (!request.canRun) {
       soundFx.playHit(false);
       pushLog("Can't escape! This is a fierce battle you must win!");
@@ -553,6 +630,105 @@ export function BattleOverlay({
     });
   };
 
+  // Subscribe to Server-Authoritative Synchronized PvP Turn Resolution!
+  useEffect(() => {
+    if (!isLivePvp || !registerPvpTurnListener || !initPvp) return;
+    const myUid = initPvp.youUserId;
+
+    registerPvpTurnListener(async ({ state, events }) => {
+      if (state.duelId !== request.pvpDuelId) return;
+      setBusy(true);
+      setPvpWaiting(false);
+
+      let curPIdx = pIdx;
+      let curEIdx = eIdx;
+
+      for (const ev of events) {
+        const isMeActor = ev.actorUserId === myUid;
+        pushLog(ev.text);
+
+        if (ev.kind === 'switch' && typeof ev.newActiveIndex === 'number') {
+          if (isMeActor) {
+            curPIdx = ev.newActiveIndex;
+            setPIdx(ev.newActiveIndex);
+          } else {
+            curEIdx = ev.newActiveIndex;
+            setEIdx(ev.newActiveIndex);
+          }
+          soundFx.playSummon();
+          await wait(340);
+          continue;
+        }
+
+        if (ev.kind === 'heal') {
+          soundFx.playHeal();
+          const target: 'player' | 'enemy' = isMeActor ? 'player' : 'enemy';
+          if (typeof ev.newHp === 'number') {
+            if (isMeActor) {
+              setPlayerTeam((prev) => prev.map((c, i) => (i === curPIdx ? { ...c, hp: ev.newHp! } : c)));
+            } else {
+              setEnemyTeam((prev) => prev.map((c, i) => (i === curEIdx ? { ...c, hp: ev.newHp! } : c)));
+            }
+          }
+          setDmgPopup({ id: Date.now(), target, text: `+${ev.healAmount ?? 50} HP`, isHeal: true });
+          await wait(700);
+          setDmgPopup(null);
+          continue;
+        }
+
+        if (ev.kind === 'move') {
+          const mv = (ev.moveId ? moveMap.get(ev.moveId) : undefined) ?? moves[0];
+          const actor: 'player' | 'enemy' = isMeActor ? 'player' : 'enemy';
+          const dmgText = ev.missed ? 'MISS' : ev.statText ? ev.statText : ev.damage ? `-${ev.damage}` : undefined;
+          if (mv) {
+            await playAttackAnimation(actor, mv, dmgText, Boolean(ev.superEff));
+          }
+          if (typeof ev.newHp === 'number') {
+            const targetIsMe = ev.targetUserId === myUid;
+            if (targetIsMe) {
+              setPlayerTeam((prev) => prev.map((c, i) => (i === curPIdx ? { ...c, hp: ev.newHp! } : c)));
+            } else {
+              setEnemyTeam((prev) => prev.map((c, i) => (i === curEIdx ? { ...c, hp: ev.newHp! } : c)));
+            }
+          }
+          await wait(160);
+          continue;
+        }
+
+        if (ev.kind === 'faint') {
+          await wait(280);
+        }
+      }
+
+      const syncedYou = mapPvpTeam(state.youTeam);
+      const syncedOpp = mapPvpTeam(state.opponentTeam);
+      setPlayerTeam(syncedYou);
+      setEnemyTeam(syncedOpp);
+      setPIdx(state.youActiveIdx);
+      setEIdx(state.opponentActiveIdx);
+
+      if (state.status === 'ended') {
+        const iWon = state.winnerUserId === myUid;
+        if (iWon) soundFx.playVictory();
+        setEnded({
+          outcome: iWon ? 'win' : 'lose',
+          request,
+          updatedTeamHp: buildHpSnapshot(syncedYou),
+          ritmonXpGained: iWon ? 75 : 25,
+          playerXpGained: iWon ? 90 : 20,
+          coinsGained: iWon ? 180 : 0,
+        });
+      }
+
+      setBusy(false);
+    });
+
+    return () => {
+      registerPvpTurnListener(null);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLivePvp, request.pvpDuelId, registerPvpTurnListener]);
+
   if (!pMon || !eMon) return null;
 
   const pMoves = pMon.moveIds.map((id) => moveMap.get(id)).filter((x): x is MoveDef => Boolean(x));
@@ -568,8 +744,13 @@ export function BattleOverlay({
             : `${(request.opponentTitle ?? 'TRAINER BATTLE').toUpperCase()} · ${request.opponentName.toUpperCase()}`}
         </strong>
         <span className="panel-badge">
-          {!request.canRun ? 'NO ESCAPE · ' : ''}
-          {request.kind === 'rival' ? 'FIRST RIVAL DUEL' : request.kind.toUpperCase()}
+          {isLivePvp
+            ? pvpWaiting || livePvpView?.waitingForOpponent
+              ? `⏳ WAITING FOR ${request.opponentName.toUpperCase()}...`
+              : livePvpView?.opponentLockedIn
+                ? `⚡ ${request.opponentName.toUpperCase()} READY — PICK MOVE!`
+                : `LIVE PVP · TURN ${livePvpView?.turn ?? 1}`
+            : `${!request.canRun ? 'NO ESCAPE · ' : ''}${request.kind === 'rival' ? 'FIRST RIVAL DUEL' : request.kind.toUpperCase()}`}
         </span>
       </header>
 
@@ -829,6 +1010,11 @@ export function BattleOverlay({
           </div>
         ) : (
           <div className="battle-controls">
+            {isLivePvp && (pvpWaiting || livePvpView?.waitingForOpponent) && (
+              <div className="pvp-wait-banner">
+                ⏳ Move locked in! Waiting for <strong>{request.opponentName}</strong>...
+              </div>
+            )}
             <div className="battle-tabs">
               <button type="button" className="rpg-btn" aria-pressed={panel === 'moves'} onClick={() => setPanel('moves')}>
                 ⚔ FIGHT
@@ -859,7 +1045,7 @@ export function BattleOverlay({
                     key={mv.id}
                     type="button"
                     className="battle-move-btn"
-                    disabled={busy}
+                    disabled={busy || pvpWaiting}
                     onClick={() => handleMove(mv)}
                   >
                     <div className="move-row-top">
