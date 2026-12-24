@@ -145,6 +145,21 @@ export function App() {
     [applyBattleResult]
   );
 
+  const handleEnterArena = useCallback(
+    (arenaMapKey: 'arena_1v1' | 'arena_2v2' | 'arena_4v4' | 'arena_20p') => {
+      const spawns: Record<typeof arenaMapKey, { x: number; y: number; name: string }> = {
+        arena_1v1: { x: 10 * 32 + 16, y: 12 * 32 + 16, name: '1v1 Duel Stadium' },
+        arena_2v2: { x: 7 * 32 + 16, y: 17 * 32 + 16, name: '2v2 River Colosseum' },
+        arena_4v4: { x: 6 * 32 + 16, y: 23 * 32 + 16, name: '4v4 Grand Colosseum' },
+        arena_20p: { x: 48 * 32 + 16, y: 36 * 32 + 16, name: '20P Grand Emperor Colosseum' },
+      };
+      const sp = spawns[arenaMapKey];
+      saveWorldLocation(arenaMapKey, sp.name, sp.x, sp.y, 'right');
+      setScreen('world');
+    },
+    [saveWorldLocation]
+  );
+
   const activeMoveLearn = pendingMoveLearns[0] ?? null;
   const activeMoveLearnInst = activeMoveLearn
     ? save.collection.find((c) => c.instanceId === activeMoveLearn.instanceId)
@@ -182,21 +197,6 @@ export function App() {
       />
     );
   }
-
-  const handleEnterArena = useCallback(
-    (arenaMapKey: 'arena_1v1' | 'arena_2v2' | 'arena_4v4' | 'arena_20p') => {
-      const spawns: Record<typeof arenaMapKey, { x: number; y: number; name: string }> = {
-        arena_1v1: { x: 10 * 32 + 16, y: 12 * 32 + 16, name: '1v1 Duel Stadium' },
-        arena_2v2: { x: 7 * 32 + 16, y: 17 * 32 + 16, name: '2v2 River Colosseum' },
-        arena_4v4: { x: 6 * 32 + 16, y: 23 * 32 + 16, name: '4v4 Grand Colosseum' },
-        arena_20p: { x: 48 * 32 + 16, y: 36 * 32 + 16, name: '20P Grand Emperor Colosseum' },
-      };
-      const sp = spawns[arenaMapKey];
-      saveWorldLocation(arenaMapKey, sp.name, sp.x, sp.y, 'right');
-      setScreen('world');
-    },
-    [saveWorldLocation]
-  );
 
   if (screen === 'battle_rooms') {
     return (
