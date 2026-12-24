@@ -59,6 +59,7 @@ export interface WorldSceneBridge {
   onUpdateHoneyQuest: (status: HoneyQuestStatus, completeWithReward?: boolean) => void;
   onUpdateForestHuntQuest: (status: ForestHuntQuestStatus, grantReward?: boolean) => void;
   onUpdateMountainBrotherQuest: (status: MountainBrotherQuestStatus, grantReward?: boolean) => void;
+  onClaimCaveTreasure?: () => boolean;
 }
 
 interface WorldSceneInitData {
@@ -111,8 +112,9 @@ const BROTHER_SAM_TILE = { x: 6, y: 22 };      // Worried little brother right a
 const BROTHER_LEO_TILE = { x: 74, y: 27 };     // Trapped older brother at far East end of Map 4!
 const BROTHER_REUNITED_TILE = { x: 7, y: 22 }; // Reunited beside Sam at Map 4 start!
 
-// Map 3 (pehla3) & Map 2 (pehla2) "Anya's Wild Honey" Quest coordinates
+// Map 3 (pehla3) & Map 2 (pehla2) "Anya's Wild Honey" Quest coordinates + Map 3 Side Treasure Hint NPC
 const FARMER_TILE = { x: 42, y: 40 };  // Standing right beside Thatched Farmhouse (pehla3_house05) on pehla3!
+const TREASURE_HINT_NPC_TILE = { x: 46, y: 24 }; // Standing on the side of Map 3 telling players about Map 4 Cave Treasure Box!
 const BEEFY_TILE = { x: 60.5, y: 37.5 }; // Lv.10 Beefy directly in front of the REAL 2x2 Stone Grave Monument (60..61, 35..36) in pehla2 SE Secret Glade!
 
 // Pure JS JSON cache so map/house exits NEVER call Phaser Loader during transitions (ZERO blank-screen race!)
@@ -173,6 +175,9 @@ export class WorldScene extends Phaser.Scene {
   private leoPip?: Phaser.GameObjects.Text;
   private leoSurroundMonsters: Phaser.GameObjects.GameObject[] = [];
   private leoFollowTrail: { x: number; y: number }[] = [];
+  // Map 4 Hidden Cave Treasure Box visuals
+  private caveChestSprite?: Phaser.GameObjects.Image;
+  private caveChestPip?: Phaser.GameObjects.Text;
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd?: {
     W: Phaser.Input.Keyboard.Key;
@@ -283,6 +288,8 @@ export class WorldScene extends Phaser.Scene {
     this.leoPip = undefined;
     this.leoSurroundMonsters = [];
     this.leoFollowTrail = [];
+    this.caveChestSprite = undefined;
+    this.caveChestPip = undefined;
     this.girlSprite = undefined;
     this.girlShadow = undefined;
     this.girlLabel = undefined;
@@ -766,6 +773,108 @@ export class WorldScene extends Phaser.Scene {
         x: fx,
         y: fy,
         radius: 66,
+      });
+
+      // Explorer Rowan standing on the side of Map 3 telling players about the Map 4 Cave Treasure Box!
+      const rx = TREASURE_HINT_NPC_TILE.x * 32 + 16;
+      const ry = TREASURE_HINT_NPC_TILE.y * 32 + 16;
+      this.placeCharacterVisual(colliders, rx, ry, 'npc_mystic');
+      this.add
+        .text(rx, ry - 27, 'Explorer Rowan', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#7dd3fc',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      const rowanPip = this.add
+        .text(rx, ry - 40, save.caveTreasureClaimed ? '✔' : '💎', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: save.caveTreasureClaimed ? '#4ade80' : '#facc15',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      this.tweens.add({ targets: rowanPip, y: ry - 45, duration: 640, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+
+      this.interactables.push({
+        id: 'quest_map3_treasure_hint',
+        label: 'Talk to Explorer Rowan',
+        kind: 'quest_treasure_hint',
+        title: 'Explorer Rowan · Treasure Seeker',
+        portrait: '/sprites/npcs/npc_mystic.png',
+        body: '',
+        x: rx,
+        y: ry,
+        radius: 66,
+      });
+    }
+
+    // Map 4 Hidden Mountain Cave (pehla4_hiddencave): Secret Golden Treasure Chest (5x EXP Potion + 5x High EXP Potion!)
+    if (this.descriptor.key === 'pehla4_hiddencave') {
+      const cx = 11 * 32 + 32; // Exact center of Hidden_Cave_Treasure marker (352..416, 128..160)
+      const cy = 4 * 32 + 16;
+      const claimed = Boolean(save.caveTreasureClaimed);
+
+      this.caveChestSprite = this.add
+        .image(cx, cy, claimed ? 'treasure_chest_open' : 'treasure_chest_closed')
+        .setScale(1.25)
+        .setDepth(6.4);
+
+      if (!claimed) {
+        const glow = this.add.circle(cx, cy, 22, 0xfacc15, 0.2).setDepth(6.1);
+        this.tweens.add({
+          targets: glow,
+          scale: 1.3,
+          alpha: 0.06,
+          duration: 850,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      }
+
+      this.caveChestPip = this.add
+        .text(cx, cy - 26, claimed ? '✔ OPENED' : '✨ TREASURE BOX', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: claimed ? '#86efac' : '#fde047',
+          backgroundColor: '#090e1a',
+          padding: { x: 4, y: 1 },
+          stroke: '#000000',
+          strokeThickness: 2,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+
+      if (!claimed) {
+        this.tweens.add({
+          targets: this.caveChestPip,
+          y: cy - 31,
+          duration: 620,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      }
+
+      this.interactables.push({
+        id: 'map4_cave_treasure_box',
+        label: claimed ? 'Inspect Empty Treasure Chest' : 'Open Cave Treasure Box ✨',
+        kind: 'cave_treasure_box',
+        title: 'Ancient Cave Treasure Box',
+        portrait: '/sprites/icons/high_exp_potion.png',
+        body: '',
+        x: cx,
+        y: cy + 20,
+        radius: 64,
       });
     }
 
@@ -1713,6 +1822,64 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
+  // ==================== MAP 3 TREASURE HINT NPC & MAP 4 CAVE TREASURE BOX (5x EXP + 5x HIGH EXP POTION) ====================
+  private openTreasureHintDialogue(): void {
+    const save = this.getBridge().getSave();
+    soundFx.playUiConfirm();
+    if (save.caveTreasureClaimed) {
+      this.openDialogue({
+        title: 'Explorer Rowan · Treasure Seeker',
+        body: `You actually found the hidden Treasure Box inside the Mountain Pass cave, ${save.displayName}! Use those 5x EXP Potions and 5x High EXP Potions from your Bag to power up your Ritmons!`,
+        tag: 'TREASURE FOUND ✔',
+        portrait: '/sprites/npcs/npc_mystic.png',
+        actions: [{ id: 'close', label: '✔ Thanks, Rowan!', variant: 'accept' }],
+      });
+      return;
+    }
+
+    this.openDialogue({
+      title: 'Explorer Rowan · Treasure Seeker',
+      body: 'Psst! Listen closely, traveler! Inside the hidden cave on the 4th map (Mountain Pass), there is a secret Treasure Box containing 5x EXP Potions (+150 EXP each) and 5x High EXP Potions (+500 EXP each)! You cannot buy these rare potions in any Item Shop — go explore the cave and claim them!',
+      tag: 'SECRET TREASURE RUMOR',
+      portrait: '/sprites/npcs/npc_mystic.png',
+      actions: [{ id: 'close', label: '✔ I will search the Map 4 Cave!', variant: 'gold' }],
+    });
+  }
+
+  private openCaveTreasureBox(): void {
+    const bridge = this.getBridge();
+    const save = bridge.getSave();
+
+    if (save.caveTreasureClaimed) {
+      soundFx.playUiConfirm();
+      this.openDialogue({
+        title: 'Ancient Cave Treasure Box',
+        body: 'The ancient Treasure Box is already empty. You have claimed the 5x EXP Potions and 5x High EXP Potions — check your Bag to use them on your Ritmons!',
+        tag: 'ALREADY CLAIMED',
+        portrait: '/sprites/icons/exp_potion.png',
+        actions: [{ id: 'close', label: '✔ Close', variant: 'neutral' }],
+      });
+      return;
+    }
+
+    const ok = bridge.onClaimCaveTreasure?.();
+    if (ok) {
+      soundFx.playVictory();
+      this.caveChestSprite?.setTexture('treasure_chest_open');
+      this.caveChestPip?.setText('✔ OPENED').setColor('#86efac');
+      const chestInter = this.interactables.find((i) => i.id === 'map4_cave_treasure_box');
+      if (chestInter) chestInter.label = 'Inspect Empty Treasure Chest';
+
+      this.openDialogue({
+        title: '✨ Cave Treasure Box Opened!',
+        body: 'You opened the hidden Mountain Cave Treasure Box and discovered rare non-shop items: 5x EXP Potion (+150 EXP each) and 5x High EXP Potion (+500 EXP each)! Open your Bag anytime to use them on your Ritmons!',
+        tag: '+5 EXP POTION · +5 HIGH EXP POTION',
+        portrait: '/sprites/icons/high_exp_potion.png',
+        actions: [{ id: 'close', label: '🎉 Awesome! Put in Bag', variant: 'accept' }],
+      });
+    }
+  }
+
   public handleDialogueAction(actionId: string): void {
     const bridge = this.getBridge();
     const save = bridge.getSave();
@@ -2291,6 +2458,14 @@ export class WorldScene extends Phaser.Scene {
     }
     if (this.nearby.kind === 'quest_brother_leo') {
       this.openLeoDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'quest_treasure_hint') {
+      this.openTreasureHintDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'cave_treasure_box') {
+      this.openCaveTreasureBox();
       return;
     }
     if (this.nearby.kind === 'trainer' && this.nearby.trainerId) {

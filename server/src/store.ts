@@ -209,6 +209,7 @@ export function createDefaultPlayerSave(displayName: string, playerCode: string)
     forestHuntQuest: 'not_started',
     forestHuntCount: 0,
     mountainBrotherQuest: 'not_started',
+    caveTreasureClaimed: false,
     defeatedTrainers: [],
     discoveredAreas: ['Ritmon Research Lab'],
     inventory: {

@@ -9,8 +9,7 @@ interface MainLobbyProps {
   currentOutfit: CharacterOutfit;
   ritmons: RitmonSpecies[];
   onNavigate: (screen: AppScreen) => void;
-  onOpenChat: () => void;
-  unreadChatCount: number;
+  unreadDmCount?: number;
   onLogout: () => void;
   onPlay: () => void;
 }
@@ -21,8 +20,7 @@ export function MainLobby({
   currentOutfit,
   ritmons,
   onNavigate,
-  onOpenChat,
-  unreadChatCount,
+  unreadDmCount = 0,
   onLogout,
   onPlay,
 }: MainLobbyProps) {
@@ -75,10 +73,6 @@ export function MainLobby({
               <img src="/sprites/icons/coin.png" alt="Coins" width={24} height={24} className="pixel-art" />
               <span>{save.coins}</span>
             </div>
-            <button type="button" className="stumble-icon-btn chat-hud-btn" onClick={onOpenChat}>
-              💬 Chat
-              {unreadChatCount > 0 && <span className="chat-unread-badge">{unreadChatCount}</span>}
-            </button>
             <button type="button" className="stumble-icon-btn" onClick={() => void toggleGameFullscreen()}>
               ⛶ Full
             </button>
@@ -124,11 +118,12 @@ export function MainLobby({
 
             <button
               type="button"
-              className="stumble-tile-btn stumble-tile-btn--purple"
+              className="stumble-tile-btn stumble-tile-btn--purple chat-hud-btn"
               onClick={() => onNavigate('friends')}
             >
               <span className="stumble-tile-glyph" aria-hidden="true">👥</span>
-              <span>FRIENDS</span>
+              <span>FRIENDS &amp; DM</span>
+              {unreadDmCount > 0 && <span className="chat-unread-badge">{unreadDmCount}</span>}
             </button>
           </nav>
 

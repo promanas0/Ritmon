@@ -50,6 +50,7 @@ interface PhaserCanvasProps {
   onUpdateHoneyQuest: (status: HoneyQuestStatus, completeWithReward?: boolean) => void;
   onUpdateForestHuntQuest: (status: ForestHuntQuestStatus, grantReward?: boolean) => void;
   onUpdateMountainBrotherQuest: (status: MountainBrotherQuestStatus, grantReward?: boolean) => void;
+  onClaimCaveTreasure: () => boolean;
   onGameReady: (api: {
     interact: () => void;
     dismissDialogue: () => void;
@@ -106,6 +107,7 @@ export function PhaserCanvas(props: PhaserCanvasProps) {
         propsRef.current.onUpdateForestHuntQuest(status, grantReward),
       onUpdateMountainBrotherQuest: (status, grantReward) =>
         propsRef.current.onUpdateMountainBrotherQuest(status, grantReward),
+      onClaimCaveTreasure: () => propsRef.current.onClaimCaveTreasure(),
     };
 
     const game = new Phaser.Game({

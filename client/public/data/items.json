@@ -43,6 +43,30 @@
       "icon": "/sprites/icons/wild_honey.png",
       "color": "#facc15",
       "description": "Rare golden forest honey guarded by a Lv.10 Beefy near the old Forest Maze grave. Not sold in any shop!"
+    },
+    {
+      "id": "exp_potion",
+      "name": "EXP Potion",
+      "category": "boost",
+      "rarity": "rare",
+      "price": 0,
+      "shopHidden": true,
+      "xpAmount": 150,
+      "icon": "/sprites/icons/exp_potion.png",
+      "color": "#38bdf8",
+      "description": "Rare glowing potion that grants +150 EXP to any Ritmon. Cannot be bought in any Item Shop!"
+    },
+    {
+      "id": "high_exp_potion",
+      "name": "High EXP Potion",
+      "category": "boost",
+      "rarity": "epic",
+      "price": 0,
+      "shopHidden": true,
+      "xpAmount": 500,
+      "icon": "/sprites/icons/high_exp_potion.png",
+      "color": "#facc15",
+      "description": "Ultra-rare golden elixir that grants +500 EXP to any Ritmon. Cannot be bought in any Item Shop!"
     }
   ]
 }

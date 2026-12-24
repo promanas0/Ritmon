@@ -11,6 +11,10 @@ interface ItemShopOverlayProps {
   mode: 'shop' | 'bag';
   onBuy: (itemId: string) => { ok: boolean; message: string };
   onUseHeal: (itemId: string, instanceId: string) => boolean;
+  onUseExpPotion?: (
+    itemId: string,
+    instanceId: string
+  ) => { ok: boolean; leveledUp: boolean; newLevel: number; xpAdded: number };
   onReorderTeam?: (orderedIds: string[]) => void;
   onClose: () => void;
 }
@@ -32,6 +36,7 @@ export function ItemShopOverlay({
   mode,
   onBuy,
   onUseHeal,
+  onUseExpPotion,
   onReorderTeam,
   onClose,
 }: ItemShopOverlayProps) {
@@ -319,6 +324,34 @@ export function ItemShopOverlay({
                             </button>
                           );
                         })}
+                      {onUseExpPotion &&
+                        items
+                          .filter((it) => Boolean(it.xpAmount) && (save.inventory[it.id] ?? 0) > 0)
+                          .map((it) => {
+                            const qty = save.inventory[it.id] ?? 0;
+                            return (
+                              <button
+                                key={it.id}
+                                type="button"
+                                className="rpg-btn rpg-btn--gold"
+                                disabled={qty <= 0}
+                                onClick={() => {
+                                  const r = onUseExpPotion(it.id, inst.instanceId);
+                                  if (r.ok) {
+                                    soundFx.playQuestComplete();
+                                    setNotice(
+                                      r.leveledUp
+                                        ? `⭐ Used ${it.name}! ${sp?.name} gained +${r.xpAdded} EXP and leveled up to LV.${r.newLevel}!`
+                                        : `⭐ Used ${it.name}! ${sp?.name} gained +${r.xpAdded} EXP!`
+                                    );
+                                  }
+                                }}
+                              >
+                                <img src={it.icon} alt="" width={20} height={20} className="pixel-art" />+{it.xpAmount}{' '}
+                                EXP ({qty})
+                              </button>
+                            );
+                          })}
                     </div>
                   </div>
                 );

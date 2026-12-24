@@ -76,6 +76,7 @@ export interface ItemDef {
   price: number;
   shopHidden?: boolean;
   healAmount?: number;
+  xpAmount?: number;
   catchBonus?: number;
   boostStat?: 'atk' | 'def' | 'spe';
   icon: string;
@@ -165,6 +166,7 @@ export interface PlayerSave {
   forestHuntQuest: ForestHuntQuestStatus;
   forestHuntCount: number;
   mountainBrotherQuest: MountainBrotherQuestStatus;
+  caveTreasureClaimed: boolean;
   defeatedTrainers: string[];
   discoveredAreas: string[];
   inventory: Record<string, number>;
@@ -208,6 +210,8 @@ export interface InteractableTarget {
     | 'quest_forest_ranger'
     | 'quest_brother_sam'
     | 'quest_brother_leo'
+    | 'quest_treasure_hint'
+    | 'cave_treasure_box'
     | 'pvp_player';
   title: string;
   body: string;

@@ -137,6 +137,7 @@ function createFallbackSave(): PlayerSave {
     forestHuntQuest: 'not_started',
     forestHuntCount: 0,
     mountainBrotherQuest: 'not_started',
+    caveTreasureClaimed: false,
     defeatedTrainers: [],
     discoveredAreas: ['Ritmon Research Lab'],
     inventory: {
@@ -183,6 +184,7 @@ function normalizeSave(raw?: Partial<PlayerSave>): PlayerSave {
     forestHuntQuest: raw.forestHuntQuest ?? 'not_started',
     forestHuntCount: typeof raw.forestHuntCount === 'number' ? raw.forestHuntCount : 0,
     mountainBrotherQuest: raw.mountainBrotherQuest ?? 'not_started',
+    caveTreasureClaimed: Boolean(raw.caveTreasureClaimed),
     defeatedTrainers: Array.isArray(raw.defeatedTrainers) ? raw.defeatedTrainers : [],
     inventory: { ...base.inventory, ...(raw.inventory ?? {}) },
     hud: { ...base.hud, ...(raw.hud ?? {}) },
@@ -426,6 +428,65 @@ export function useGameStore() {
     },
     [items, updateSave]
   );
+
+  const useExpPotionOutOfBattle = useCallback(
+    (itemId: string, instanceId: string): { ok: boolean; leveledUp: boolean; newLevel: number; xpAdded: number } => {
+      const item = items.find((i) => i.id === itemId);
+      if (!item || !item.xpAmount) return { ok: false, leveledUp: false, newLevel: 0, xpAdded: 0 };
+      const spMap = new Map(ritmons.map((r) => [r.id, r]));
+      let ok = false;
+      let leveledUp = false;
+      let newLevel = 0;
+      const newlyQueuedLearns: PendingMoveLearn[] = [];
+
+      updateSave((prev) => {
+        if ((prev.inventory[itemId] ?? 0) <= 0) return prev;
+        const target = prev.collection.find((c) => c.instanceId === instanceId);
+        if (!target) return prev;
+        ok = true;
+        const prog = applyRitmonXp(target, item.xpAmount!, spMap);
+        const hpDelta = Math.max(0, prog.updated.maxHp - target.maxHp);
+        const updatedMon = {
+          ...prog.updated,
+          currentHp: Math.min(prog.updated.maxHp, target.currentHp + hpDelta),
+        };
+        leveledUp = updatedMon.level > target.level;
+        newLevel = updatedMon.level;
+        if (prog.pendingMoveLearns.length > 0) {
+          newlyQueuedLearns.push(...prog.pendingMoveLearns);
+        }
+        return {
+          ...prev,
+          inventory: { ...prev.inventory, [itemId]: prev.inventory[itemId] - 1 },
+          collection: prev.collection.map((c) => (c.instanceId === instanceId ? updatedMon : c)),
+        };
+      });
+
+      if (newlyQueuedLearns.length > 0) {
+        setPendingMoveLearns((prev) => [...prev, ...newlyQueuedLearns]);
+      }
+      return { ok, leveledUp, newLevel, xpAdded: item.xpAmount };
+    },
+    [items, ritmons, updateSave]
+  );
+
+  const claimCaveTreasure = useCallback((): boolean => {
+    let claimed = false;
+    updateSave((prev) => {
+      if (prev.caveTreasureClaimed) return prev;
+      claimed = true;
+      return {
+        ...prev,
+        caveTreasureClaimed: true,
+        inventory: {
+          ...prev.inventory,
+          exp_potion: (prev.inventory.exp_potion ?? 0) + 5,
+          high_exp_potion: (prev.inventory.high_exp_potion ?? 0) + 5,
+        },
+      };
+    });
+    return claimed;
+  }, [updateSave]);
 
   const healAllRitmons = useCallback(() => {
     const spMap = new Map(ritmons.map((r) => [r.id, r]));
@@ -729,6 +790,8 @@ export function useGameStore() {
     buyItem,
     consumeInventoryItem,
     useHealItemOutOfBattle,
+    useExpPotionOutOfBattle,
+    claimCaveTreasure,
     healAllRitmons,
     replaceRitmonMove,
     skipPendingMoveLearn,

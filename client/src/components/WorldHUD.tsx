@@ -36,52 +36,57 @@ export function WorldHUD({
   onReturnToLobby,
 }: WorldHUDProps) {
   const dpadRef = useRef<HTMLDivElement | null>(null);
+  const upArmRef = useRef<HTMLDivElement | null>(null);
+  const downArmRef = useRef<HTMLDivElement | null>(null);
+  const leftArmRef = useRef<HTMLDivElement | null>(null);
+  const rightArmRef = useRef<HTMLDivElement | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
-  const lastDirRef = useRef({ up: false, down: false, left: false, right: false });
-  const [activeDir, setActiveDir] = useState({ up: false, down: false, left: false, right: false });
+  const lastDirRef = useRef<'none' | 'up' | 'down' | 'left' | 'right'>('none');
   const [touchRun, setTouchRun] = useState(false);
   const [dismissPortraitTip, setDismissPortraitTip] = useState(false);
 
-  const applyDirState = (up: boolean, down: boolean, left: boolean, right: boolean) => {
-    virtualInputRef.current.dx = (right ? 1 : 0) - (left ? 1 : 0);
-    virtualInputRef.current.dy = (down ? 1 : 0) - (up ? 1 : 0);
-    const prev = lastDirRef.current;
-    if (prev.up !== up || prev.down !== down || prev.left !== left || prev.right !== right) {
-      lastDirRef.current = { up, down, left, right };
-      setActiveDir({ up, down, left, right });
-    }
+  // Zero-React-re-render DOM class toggle + pure 4-way cardinal lock eliminates direction-switch stutter on mobile!
+  const applyCardinalDir = (dir: 'none' | 'up' | 'down' | 'left' | 'right') => {
+    virtualInputRef.current.dx = dir === 'right' ? 1 : dir === 'left' ? -1 : 0;
+    virtualInputRef.current.dy = dir === 'down' ? 1 : dir === 'up' ? -1 : 0;
+    if (lastDirRef.current === dir) return;
+    lastDirRef.current = dir;
+    upArmRef.current?.classList.toggle('is-pressed', dir === 'up');
+    downArmRef.current?.classList.toggle('is-pressed', dir === 'down');
+    leftArmRef.current?.classList.toggle('is-pressed', dir === 'left');
+    rightArmRef.current?.classList.toggle('is-pressed', dir === 'right');
   };
 
   const updateDpadFromPointer = (e: React.PointerEvent<HTMLDivElement>, active: boolean) => {
     const el = dpadRef.current;
     if (!el || !active) {
       activePointerIdRef.current = null;
-      applyDirState(false, false, false, false);
+      applyCardinalDir('none');
       return;
     }
 
     const rect = el.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const rx = e.clientX - cx;
-    const ry = e.clientY - cy;
+    const rx = e.clientX - (rect.left + rect.width / 2);
+    const ry = e.clientY - (rect.top + rect.height / 2);
     const dist = Math.hypot(rx, ry);
-    const wasMoving = lastDirRef.current.up || lastDirRef.current.down || lastDirRef.current.left || lastDirRef.current.right;
-    // Hysteresis deadzone prevents thumb micro-tremors near center from flickering walk ON/OFF!
-    const deadZone = rect.width * (wasMoving ? 0.08 : 0.14);
+    const wasMoving = lastDirRef.current !== 'none';
+    const deadZone = rect.width * (wasMoving ? 0.07 : 0.12);
 
     if (dist < deadZone) {
-      applyDirState(false, false, false, false);
+      applyCardinalDir('none');
       return;
     }
 
-    const deg = (Math.atan2(ry, rx) * 180) / Math.PI;
-    const right = deg > -56 && deg < 56;
-    const left = deg > 124 || deg < -124;
-    const down = deg > 34 && deg < 146;
-    const up = deg < -34 && deg > -146;
-
-    applyDirState(up, down, left, right);
+    const ax = Math.abs(rx);
+    const ay = Math.abs(ry);
+    const prev = lastDirRef.current;
+    // Slight axis hysteresis prevents 45-degree edge flicker when tapping a new arm!
+    const horizBias = prev === 'left' || prev === 'right' ? 1.12 : prev === 'up' || prev === 'down' ? 0.88 : 1;
+    if (ax * horizBias >= ay) {
+      applyCardinalDir(rx >= 0 ? 'right' : 'left');
+    } else {
+      applyCardinalDir(ry >= 0 ? 'down' : 'up');
+    }
   };
 
   const dlg = hudState.activeDialogue;
@@ -224,6 +229,7 @@ export function WorldHUD({
             className="emu-dpad"
             role="application"
             aria-label="Emulator directional D-Pad"
+            onContextMenu={(e) => e.preventDefault()}
             onPointerDown={(e) => {
               if (activePointerIdRef.current !== null && activePointerIdRef.current !== e.pointerId) return;
               activePointerIdRef.current = e.pointerId;
@@ -251,10 +257,10 @@ export function WorldHUD({
               updateDpadFromPointer(e, false);
             }}
           >
-            <div className={`emu-dpad-arm emu-dpad-arm--up ${activeDir.up ? 'is-pressed' : ''}`}>▲</div>
-            <div className={`emu-dpad-arm emu-dpad-arm--down ${activeDir.down ? 'is-pressed' : ''}`}>▼</div>
-            <div className={`emu-dpad-arm emu-dpad-arm--left ${activeDir.left ? 'is-pressed' : ''}`}>◀</div>
-            <div className={`emu-dpad-arm emu-dpad-arm--right ${activeDir.right ? 'is-pressed' : ''}`}>▶</div>
+            <div ref={upArmRef} className="emu-dpad-arm emu-dpad-arm--up">▲</div>
+            <div ref={downArmRef} className="emu-dpad-arm emu-dpad-arm--down">▼</div>
+            <div ref={leftArmRef} className="emu-dpad-arm emu-dpad-arm--left">◀</div>
+            <div ref={rightArmRef} className="emu-dpad-arm emu-dpad-arm--right">▶</div>
             <div className="emu-dpad-center" />
           </div>
 

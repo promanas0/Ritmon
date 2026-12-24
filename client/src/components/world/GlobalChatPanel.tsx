@@ -3,7 +3,7 @@ import type { GlobalChatMessage, WorldServerInfo } from '../../state/useGlobalCh
 import { soundFx } from '../../game/audio/soundFx';
 import { apiUrl } from '../../config/api';
 
-interface DmPlayer {
+export interface DmPlayer {
   id: string;
   playerCode: string;
   username: string;
@@ -24,6 +24,8 @@ interface GlobalChatPanelProps {
   connected: boolean;
   errorMsg: string | null;
   defaultTab?: 'global' | 'server' | 'dm';
+  dmOnly?: boolean;
+  initialPartner?: DmPlayer | null;
   currentLocation?: { mapKey: string; areaName: string; tileX: number; tileY: number } | null;
   onSendGlobal: (
     body: string,
@@ -63,6 +65,8 @@ export function GlobalChatPanel({
   connected,
   errorMsg,
   defaultTab = 'global',
+  dmOnly = false,
+  initialPartner = null,
   currentLocation,
   onSendGlobal,
   onSendServer,
@@ -70,12 +74,20 @@ export function GlobalChatPanel({
   onSendDm,
   onClose,
 }: GlobalChatPanelProps) {
-  const [tab, setTab] = useState<'global' | 'server' | 'dm'>(defaultTab);
+  const [tab, setTab] = useState<'global' | 'server' | 'dm'>(dmOnly ? 'dm' : defaultTab === 'dm' ? 'global' : defaultTab);
   const [draft, setDraft] = useState('');
   const [playerQuery, setPlayerQuery] = useState('');
   const [allPlayers, setAllPlayers] = useState<DmPlayer[]>([]);
-  const [activePartner, setActivePartner] = useState<DmPlayer | null>(null);
+  const [activePartner, setActivePartner] = useState<DmPlayer | null>(initialPartner);
   const listRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (initialPartner) {
+      setActivePartner(initialPartner);
+      onLoadDm(initialPartner.id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialPartner?.id]);
 
   const qLower = playerQuery.trim().toLowerCase();
   const players = qLower
@@ -119,19 +131,6 @@ export function GlobalChatPanel({
     onLoadDm(p.id);
   };
 
-  const openDmFromSender = (m: GlobalChatMessage) => {
-    if (m.senderId === myUserId) return;
-    const partner: DmPlayer = {
-      id: m.senderId,
-      playerCode: m.senderCode,
-      username: m.senderName,
-      displayName: m.senderName,
-      level: 1,
-    };
-    setTab('dm');
-    selectPartner(partner);
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!draft.trim()) return;
@@ -162,11 +161,11 @@ export function GlobalChatPanel({
       <section className="overlay-card chat-modal-card chat-modal-card--wide">
         <div className="overlay-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-            <h2 className="dialog-title">💬 RITMON CHAT</h2>
+            <h2 className="dialog-title">{dmOnly ? '📩 FRIENDS DM CHAT' : '💬 RITMON CHAT'}</h2>
             <span className="chat-online-pill">
               <span className={`chat-dot ${connected ? 'chat-dot--live' : ''}`} />
               {onlineCount} Online
-              {worldServerInfo ? ` · ${worldServerInfo.serverName} (${worldServerInfo.count}/${worldServerInfo.maxPlayers})` : ''}
+              {!dmOnly && worldServerInfo ? ` · ${worldServerInfo.serverName} (${worldServerInfo.count}/${worldServerInfo.maxPlayers})` : ''}
             </span>
           </div>
           <button type="button" className="rpg-btn" onClick={onClose}>
@@ -174,18 +173,17 @@ export function GlobalChatPanel({
           </button>
         </div>
 
-        {/* 3 Side-by-Side Chat Tabs: Global | Server Chat | Direct Chat (DM) */}
-        <div className="auth-tabs" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', maxInlineSize: '520px' }}>
-          <button type="button" className="auth-tab" aria-selected={tab === 'global'} onClick={() => setTab('global')}>
-            🌍 Global ({messages.length})
-          </button>
-          <button type="button" className="auth-tab" aria-selected={tab === 'server'} onClick={() => setTab('server')}>
-            🖥 Server ({serverMessages.length})
-          </button>
-          <button type="button" className="auth-tab" aria-selected={tab === 'dm'} onClick={() => setTab('dm')}>
-            📩 Direct (DM)
-          </button>
-        </div>
+        {/* Clean tabs: DM lives inside Friends; World Chat shows Global & Server */}
+        {!dmOnly && (
+          <div className="auth-tabs" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', maxInlineSize: '380px' }}>
+            <button type="button" className="auth-tab" aria-selected={tab === 'global'} onClick={() => setTab('global')}>
+              🌍 Global ({messages.length})
+            </button>
+            <button type="button" className="auth-tab" aria-selected={tab === 'server'} onClick={() => setTab('server')}>
+              🖥 Server ({serverMessages.length})
+            </button>
+          </div>
+        )}
 
         {tab === 'dm' ? (
           <div className="dm-split-layout">
@@ -285,16 +283,6 @@ export function GlobalChatPanel({
                         {m.senderName}
                       </strong>
                       <span className="chat-code-tag">{m.senderCode}</span>
-                      {!isMine && (
-                        <button
-                          type="button"
-                          className="dm-quick-btn"
-                          title={`Direct Message ${m.senderName}`}
-                          onClick={() => openDmFromSender(m)}
-                        >
-                          📩 DM
-                        </button>
-                      )}
                       <span className="chat-time">{formatTime(m.createdAt)}</span>
                     </div>
                     <div className="chat-bubble-body">{m.body}</div>

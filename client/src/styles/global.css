@@ -2108,6 +2108,7 @@ input:focus-visible {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
   touch-action: none;
   user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .emu-dpad-arm {
@@ -2120,7 +2121,6 @@ input:focus-visible {
   color: #cbd5e1;
   font-size: 0.88rem;
   font-weight: 900;
-  transition: background 80ms ease;
 }
 
 .emu-dpad-arm.is-pressed {
@@ -4247,6 +4247,65 @@ body,
 .battle-xp-card.has-xp {
   border-color: rgba(250, 204, 21, 0.7);
   background: linear-gradient(90deg, rgba(56, 189, 248, 0.1), #0e1628);
+}
+
+/* Straight Left-Aligned Battle HP (Top) & EXP (Bottom) Rows */
+.battle-stat-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+}
+
+.battle-stat-line {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: center;
+  gap: 0.38rem;
+}
+
+.battle-stat-key {
+  font-family: var(--font-pixel);
+  font-size: 0.62rem;
+  font-weight: 900;
+  text-align: start;
+  letter-spacing: 0.04em;
+}
+
+.battle-stat-key--hp {
+  color: #4ade80;
+}
+
+.battle-stat-key--exp {
+  color: #38bdf8;
+}
+
+.battle-stat-val {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #e2e8f0;
+  text-align: end;
+  min-inline-size: 46px;
+}
+
+.battle-stat-val--exp {
+  color: #7dd3fc;
+}
+
+@media (pointer: coarse), (max-width: 920px), (max-height: 560px) {
+  .battle-stat-line {
+    grid-template-columns: 24px 1fr auto;
+    gap: 0.22rem;
+  }
+
+  .battle-stat-key {
+    font-size: 0.52rem;
+  }
+
+  .battle-stat-val {
+    font-size: 0.54rem;
+    min-inline-size: 34px;
+  }
 }
 
 /* Mobile-only compact EXP summary & toast so 16:9 landscape phones never clip Continue */

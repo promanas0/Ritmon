@@ -5,7 +5,7 @@ import { AuthScreen } from './components/AuthScreen';
 import { MainLobby } from './components/MainLobby';
 import { CharactersPage } from './components/pages/CharactersPage';
 import { RitmonsPage } from './components/pages/RitmonsPage';
-import { BattleRoomsPage, FriendsPage, SettingsPage } from './components/pages/LobbySubPages';
+import { BattleRoomsPage, FriendsPage, SettingsPage, type DmPartnerInfo } from './components/pages/LobbySubPages';
 import type { ArenaLaunchPayload } from './components/pages/BattleRoomsPage';
 import { PhaserCanvas } from './game/PhaserCanvas';
 import { markTrainerDefeatedSync } from './game/scenes/WorldScene';
@@ -56,6 +56,7 @@ export function App() {
   const [shopMode, setShopMode] = useState<'shop' | 'bag' | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatDefaultTab, setChatDefaultTab] = useState<'global' | 'server' | 'dm'>('global');
+  const [dmInitialPartner, setDmInitialPartner] = useState<DmPartnerInfo | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [healNurseTitle, setHealNurseTitle] = useState<string | null>(null);
   const [activeBattle, setActiveBattle] = useState<BattleRequest | null>(null);
@@ -96,6 +97,8 @@ export function App() {
     buyItem,
     consumeInventoryItem,
     useHealItemOutOfBattle,
+    useExpPotionOutOfBattle,
+    claimCaveTreasure,
     healAllRitmons,
     replaceRitmonMove,
     skipPendingMoveLearn,
@@ -472,6 +475,8 @@ export function App() {
       connected={chat.connected}
       errorMsg={chat.errorMsg}
       defaultTab={chatDefaultTab}
+      dmOnly={screen === 'friends'}
+      initialPartner={screen === 'friends' ? dmInitialPartner : null}
       currentLocation={
         screen === 'world'
           ? {
@@ -546,7 +551,9 @@ export function App() {
         <FriendsPage
           user={user}
           token={token}
-          onOpenDmChat={() => {
+          unreadDmCount={chat.unreadDmCount}
+          onOpenDmChat={(partner) => {
+            setDmInitialPartner(partner ?? null);
             setChatDefaultTab('dm');
             setChatOpen(true);
           }}
@@ -583,15 +590,10 @@ export function App() {
           currentOutfit={currentOutfit}
           ritmons={ritmons}
           onNavigate={setScreen}
-          onOpenChat={() => {
-            setChatDefaultTab('dm');
-            setChatOpen(true);
-          }}
-          unreadChatCount={chat.unreadCount}
+          unreadDmCount={chat.unreadDmCount}
           onLogout={handleLogout}
           onPlay={handlePlay}
         />
-        {chatModal}
       </>
     );
   }
@@ -632,6 +634,7 @@ export function App() {
         onUpdateHoneyQuest={setHoneyQuest}
         onUpdateForestHuntQuest={setForestHuntQuest}
         onUpdateMountainBrotherQuest={setMountainBrotherQuest}
+        onClaimCaveTreasure={claimCaveTreasure}
         onGameReady={handleGameReady}
       />
 
@@ -676,6 +679,7 @@ export function App() {
           mode={shopMode}
           onBuy={buyItem}
           onUseHeal={useHealItemOutOfBattle}
+          onUseExpPotion={useExpPotionOutOfBattle}
           onReorderTeam={reorderActiveTeam}
           onClose={() => setShopMode(null)}
         />

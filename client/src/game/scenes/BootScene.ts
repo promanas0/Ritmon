@@ -89,6 +89,46 @@ export class BootScene extends Phaser.Scene {
       g.destroy();
     }
 
+    // Crisp pixel-art Golden Treasure Chest (closed & opened) for Map 4 Hidden Cave!
+    if (!this.textures.exists('treasure_chest_closed')) {
+      const g = this.add.graphics();
+      g.fillStyle(0x090e1a, 0.45);
+      g.fillEllipse(16, 29, 26, 8);
+      g.fillStyle(0x451a03, 1);
+      g.fillRoundedRect(3, 8, 26, 20, 3);
+      g.fillStyle(0x92400e, 1);
+      g.fillRect(5, 10, 22, 16);
+      g.fillStyle(0xb45309, 1);
+      g.fillRect(5, 10, 22, 6);
+      g.fillStyle(0xfacc15, 1);
+      g.fillRect(4, 15, 24, 3);
+      g.fillRect(6, 9, 3, 18);
+      g.fillRect(23, 9, 3, 18);
+      g.fillStyle(0xfef08a, 1);
+      g.fillRect(14, 14, 4, 5);
+      g.generateTexture('treasure_chest_closed', 32, 32);
+      g.destroy();
+    }
+    if (!this.textures.exists('treasure_chest_open')) {
+      const g = this.add.graphics();
+      g.fillStyle(0x090e1a, 0.4);
+      g.fillEllipse(16, 29, 26, 8);
+      g.fillStyle(0x451a03, 1);
+      g.fillRoundedRect(3, 5, 26, 10, 3);
+      g.fillStyle(0x78350f, 1);
+      g.fillRect(5, 7, 22, 6);
+      g.fillStyle(0x1e293b, 1);
+      g.fillRect(5, 13, 22, 5);
+      g.fillStyle(0x92400e, 1);
+      g.fillRect(4, 17, 24, 11);
+      g.fillStyle(0xfacc15, 1);
+      g.fillRect(4, 16, 24, 2);
+      g.fillRect(6, 17, 3, 10);
+      g.fillRect(23, 17, 3, 10);
+      g.generateTexture('treasure_chest_open', 32, 32);
+      g.destroy();
+    }
+
     // Swaying grass blade tuft overlay used ONLY when the player steps into a real map tall-grass tile!
     if (!this.textures.exists('sway_grass_tuft')) {
       const g = this.add.graphics();

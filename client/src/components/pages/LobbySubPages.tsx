@@ -27,14 +27,24 @@ interface PlayerSearchResult {
   online?: boolean;
 }
 
+export interface DmPartnerInfo {
+  id: string;
+  playerCode: string;
+  username: string;
+  displayName: string;
+  level: number;
+  online?: boolean;
+}
+
 interface FriendsPageProps {
   user: AuthUser;
   token: string | null;
-  onOpenDmChat?: () => void;
+  unreadDmCount?: number;
+  onOpenDmChat?: (partner?: DmPartnerInfo) => void;
   onBack: () => void;
 }
 
-export function FriendsPage({ user, token, onOpenDmChat, onBack }: FriendsPageProps) {
+export function FriendsPage({ user, token, unreadDmCount = 0, onOpenDmChat, onBack }: FriendsPageProps) {
   const [query, setQuery] = useState('');
   const [allPlayers, setAllPlayers] = useState<PlayerSearchResult[]>([]);
   const [friends, setFriends] = useState<FriendEntry[]>([]);
@@ -165,8 +175,16 @@ export function FriendsPage({ user, token, onOpenDmChat, onBack }: FriendsPagePr
         <button type="button" className="rpg-btn rpg-btn--gold" onClick={onBack}>
           ← Back to Lobby
         </button>
-        <h1 className="subpage-title">👥 FRIENDS &amp; REQUESTS</h1>
-        <span className="player-code">YOUR ID: {user.playerCode}</span>
+        <h1 className="subpage-title">👥 FRIENDS &amp; DM CHAT</h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          {onOpenDmChat && (
+            <button type="button" className="rpg-btn rpg-btn--gold chat-hud-btn" onClick={() => onOpenDmChat()}>
+              📩 DM Chat
+              {unreadDmCount > 0 && <span className="chat-unread-badge">{unreadDmCount}</span>}
+            </button>
+          )}
+          <span className="player-code">YOUR ID: {user.playerCode}</span>
+        </div>
       </header>
 
       <main className="subpage-grid subpage-grid--2col">
@@ -243,8 +261,21 @@ export function FriendsPage({ user, token, onOpenDmChat, onBack }: FriendsPagePr
                   </div>
                   <div style={{ display: 'flex', gap: '0.35rem' }}>
                     {onOpenDmChat && (
-                      <button type="button" className="rpg-btn" onClick={onOpenDmChat}>
-                        📩 Chat
+                      <button
+                        type="button"
+                        className="rpg-btn rpg-btn--gold"
+                        onClick={() =>
+                          onOpenDmChat({
+                            id: f.userId,
+                            playerCode: f.playerCode,
+                            username: f.username,
+                            displayName: f.displayName,
+                            level: f.level,
+                            online: f.online,
+                          })
+                        }
+                      >
+                        📩 DM
                       </button>
                     )}
                     <button

@@ -149,7 +149,6 @@ export function BattleOverlay({
   const [panel, setPanel] = useState<'moves' | 'bag' | 'team'>('moves');
   const [busy, setBusy] = useState(true);
   const [sendoutStage, setSendoutStage] = useState<'hero' | 'orb' | 'pop' | 'done'>('hero');
-  const [log, setLog] = useState<string[]>([request.introLine]);
   const [expToast, setExpToast] = useState<string | null>(null);
   // Track which player Ritmons ACTUALLY participated against the current enemy Ritmon (only participants earn EXP!)
   const participatedCurEnemyRef = useRef<Set<string>>(
@@ -180,7 +179,7 @@ export function BattleOverlay({
   const pMon = playerTeam[pIdx];
   const eMon = enemyTeam[eIdx];
 
-  const pushLog = (line: string) => setLog((prev) => [...prev.slice(-4), line]);
+  const pushLog = (_line: string) => {};
   const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
   const playSendOutAnimation = async (monName: string) => {
@@ -858,23 +857,31 @@ export function BattleOverlay({
                 </strong>
                 <span className="level-badge">LV.{pMon.level}</span>
               </div>
-              <div className="hp-bar-track">
-                <div
-                  className="hp-bar-fill"
-                  style={{
-                    inlineSize: `${pHpPct}%`,
-                    background: pHpPct < 25 ? '#f43f5e' : pHpPct < 55 ? '#f59e0b' : '#22c55e',
-                  }}
-                />
-              </div>
-              <div className="hud-sub">
-                HP {pMon.hp}/{pMon.maxHp} · {pMon.species.types.join(' / ')}
-              </div>
-              <div className="exp-bar-track" style={{ marginTop: '0.15rem' }}>
-                <div className="exp-bar-fill" style={{ inlineSize: `${pXpPct}%` }} />
-              </div>
-              <div className="hud-sub" style={{ fontSize: '0.62rem', color: '#7dd3fc' }}>
-                EXP {pXpCur}/{pXpNeed}
+              <div className="battle-stat-rows">
+                <div className="battle-stat-line">
+                  <span className="battle-stat-key battle-stat-key--hp">HP</span>
+                  <div className="hp-bar-track">
+                    <div
+                      className="hp-bar-fill"
+                      style={{
+                        inlineSize: `${pHpPct}%`,
+                        background: pHpPct < 25 ? '#f43f5e' : pHpPct < 55 ? '#f59e0b' : '#22c55e',
+                      }}
+                    />
+                  </div>
+                  <span className="battle-stat-val">
+                    {pMon.hp}/{pMon.maxHp}
+                  </span>
+                </div>
+                <div className="battle-stat-line">
+                  <span className="battle-stat-key battle-stat-key--exp">EXP</span>
+                  <div className="exp-bar-track">
+                    <div className="exp-bar-fill" style={{ inlineSize: `${pXpPct}%` }} />
+                  </div>
+                  <span className="battle-stat-val battle-stat-val--exp">
+                    {pXpCur}/{pXpNeed}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -955,17 +962,22 @@ export function BattleOverlay({
                 </strong>
                 <span className="level-badge">LV.{eMon.level}</span>
               </div>
-              <div className="hp-bar-track">
-                <div
-                  className="hp-bar-fill"
-                  style={{
-                    inlineSize: `${eHpPct}%`,
-                    background: eHpPct < 25 ? '#f43f5e' : eHpPct < 55 ? '#f59e0b' : '#22c55e',
-                  }}
-                />
-              </div>
-              <div className="hud-sub">
-                HP {eMon.hp}/{eMon.maxHp} · {eMon.species.types.join(' / ')}
+              <div className="battle-stat-rows">
+                <div className="battle-stat-line">
+                  <span className="battle-stat-key battle-stat-key--hp">HP</span>
+                  <div className="hp-bar-track">
+                    <div
+                      className="hp-bar-fill"
+                      style={{
+                        inlineSize: `${eHpPct}%`,
+                        background: eHpPct < 25 ? '#f43f5e' : eHpPct < 55 ? '#f59e0b' : '#22c55e',
+                      }}
+                    />
+                  </div>
+                  <span className="battle-stat-val">
+                    {eMon.hp}/{eMon.maxHp}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -1014,15 +1026,8 @@ export function BattleOverlay({
         </div>
       </div>
 
-      {/* Bottom Command Deck */}
+      {/* Bottom Command Deck (Clean — battle-log text strip removed for pro RPG look!) */}
       <div className="battle-deck">
-        <div className="battle-log" aria-live="polite">
-          {log.map((line, i) => (
-            <div key={i} className={i === log.length - 1 ? 'battle-log-latest' : ''}>
-              {line}
-            </div>
-          ))}
-        </div>
 
         {recruitPrompt ? (
           <div className="recruit-choice-bar">
