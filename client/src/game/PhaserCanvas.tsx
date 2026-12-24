@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import type {
   BattleRequest,
   Direction,
+  HoneyQuestStatus,
   LostGirlQuestStatus,
   PlayerSave,
   RitmonSpecies,
@@ -44,6 +45,7 @@ interface PhaserCanvasProps {
   onOpenHealCenter: (nurseTitle: string) => void;
   onStartBattle: (req: BattleRequest) => void;
   onUpdateLostGirlQuest: (status: LostGirlQuestStatus, grantReward?: boolean) => void;
+  onUpdateHoneyQuest: (status: HoneyQuestStatus, completeWithReward?: boolean) => void;
   onGameReady: (api: {
     interact: () => void;
     dismissDialogue: () => void;
@@ -72,6 +74,7 @@ export function PhaserCanvas({
   onOpenHealCenter,
   onStartBattle,
   onUpdateLostGirlQuest,
+  onUpdateHoneyQuest,
   onGameReady,
 }: PhaserCanvasProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -106,6 +109,7 @@ export function PhaserCanvas({
       onOpenHealCenter,
       onStartBattle,
       onUpdateLostGirlQuest,
+      onUpdateHoneyQuest,
     };
 
     const game = new Phaser.Game({
@@ -170,6 +174,7 @@ export function PhaserCanvas({
     onOpenStarterPicker,
     onSaveLocation,
     onStartBattle,
+    onUpdateHoneyQuest,
     onUpdateLostGirlQuest,
     onWorldMove,
     remotePlayersRef,

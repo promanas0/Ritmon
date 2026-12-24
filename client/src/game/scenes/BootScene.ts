@@ -12,6 +12,7 @@ const CUSTOM_NPCS = [
   'npc_gardener',
   'npc_mystic',
   'npc_little_girl',
+  'npc_anya_sad',
 ] as const;
 
 // Preload ALL 9 project tileset PNGs upfront once so house exits & map transitions are 100% instant with ZERO blank screens!
@@ -44,11 +45,13 @@ export class BootScene extends Phaser.Scene {
       this.load.image(npcKey, `/sprites/npcs/${npcKey}.png`);
     }
 
+    this.load.image('icon_wild_honey', '/sprites/icons/wild_honey.png');
+
     for (const tsPath of ALL_TILESETS) {
       this.load.image(`tex_${tsPath}`, `/${tsPath}`);
     }
 
-    // Preload tiny 32x32 overworld Ritmon sprites upfront so wild tall-grass pop-out ambushes always show instantly!
+    // Preload tiny 32x32 overworld Ritmon sprites upfront so wild tall-grass pop-out ambushes & quest bosses show instantly!
     const bridge = this.registry.get('bridge') as WorldSceneBridge | undefined;
     for (const sp of bridge?.ritmons ?? []) {
       const url = `/${sp.overworldSprite.replace(/^public\//, '')}`;
@@ -57,31 +60,48 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
-    // Generate crisp Pokémon-style 32x32 BIG TALL GRASS patch tile texture for unmistakable wild grass zones!
-    if (!this.textures.exists('tall_grass_patch')) {
+    // Crisp weathered stone grave sprite for Map 2 Forest Maze (guarded by Lv.10 Beefy!)
+    if (!this.textures.exists('ancient_grave')) {
       const g = this.add.graphics();
-      // Deep shaded wild grass base
-      g.fillStyle(0x14532d, 0.72);
-      g.fillRoundedRect(1, 5, 30, 26, 5);
-      // Layered lush tall grass blades (back row)
-      const backBlades = [3, 9, 15, 21, 27];
-      for (const bx of backBlades) {
-        g.fillStyle(0x166534, 1);
-        g.fillTriangle(bx - 3, 24, bx, 4, bx + 3, 24);
-        g.fillStyle(0x22c55e, 1);
-        g.fillTriangle(bx - 2, 23, bx, 6, bx + 2, 23);
-      }
-      // Front bright emerald blades with crisp pixel tips
-      const frontBlades = [5, 11, 17, 23, 28];
-      for (const bx of frontBlades) {
-        g.fillStyle(0x15803d, 1);
-        g.fillTriangle(bx - 3, 30, bx - 1, 10, bx + 3, 30);
-        g.fillStyle(0x4ade80, 1);
-        g.fillTriangle(bx - 2, 29, bx - 1, 12, bx + 2, 29);
+      // Ground shadow
+      g.fillStyle(0x090e1a, 0.45);
+      g.fillEllipse(16, 35, 26, 8);
+      // Stone base pedestal
+      g.fillStyle(0x475569, 1);
+      g.fillRoundedRect(4, 27, 24, 8, 2);
+      g.fillStyle(0x64748b, 1);
+      g.fillRect(5, 28, 22, 3);
+      // Tall weathered headstone arch
+      g.fillStyle(0x334155, 1);
+      g.fillRoundedRect(6, 5, 20, 24, 7);
+      g.fillStyle(0x94a3b8, 1);
+      g.fillRoundedRect(8, 7, 16, 20, 5);
+      // Engraved cross / ancient rune & moss accents
+      g.fillStyle(0x475569, 1);
+      g.fillRect(15, 11, 2, 10);
+      g.fillRect(12, 14, 8, 2);
+      g.fillStyle(0x22c55e, 1);
+      g.fillRect(7, 24, 4, 3);
+      g.fillRect(21, 23, 3, 4);
+      g.fillStyle(0x16a34a, 1);
+      g.fillRect(9, 8, 3, 2);
+      g.generateTexture('ancient_grave', 32, 40);
+      g.destroy();
+    }
+
+    // Swaying grass blade tuft overlay used ONLY when the player steps into a real map tall-grass tile!
+    if (!this.textures.exists('sway_grass_tuft')) {
+      const g = this.add.graphics();
+      const xs = [5, 11, 16, 21, 27];
+      for (const bx of xs) {
+        g.fillStyle(0x14532d, 0.95);
+        g.fillTriangle(bx - 3, 29, bx, 8, bx + 3, 29);
+        g.fillStyle(0x22c55e, 0.95);
+        g.fillTriangle(bx - 2, 28, bx, 10, bx + 2, 28);
         g.fillStyle(0x86efac, 1);
-        g.fillRect(bx - 1, 12, 2, 3);
+        g.fillRect(bx - 1, 11, 2, 3);
       }
-      g.generateTexture('tall_grass_patch', 32, 32);
+      g.generateTexture('sway_grass_tuft', 32, 32);
       g.destroy();
     }
 

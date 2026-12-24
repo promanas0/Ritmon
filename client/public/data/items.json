@@ -4,6 +4,7 @@
       "id": "potion_small",
       "name": "Heal Bottle",
       "category": "heal",
+      "rarity": "common",
       "price": 100,
       "healAmount": 50,
       "icon": "/sprites/icons/potion_small.png",
@@ -14,6 +15,7 @@
       "id": "potion_super",
       "name": "Super Heal Bottle",
       "category": "heal",
+      "rarity": "rare",
       "price": 500,
       "healAmount": 120,
       "icon": "/sprites/icons/potion_super.png",
@@ -24,11 +26,23 @@
       "id": "rit_orb",
       "name": "Rit Orb",
       "category": "capture",
+      "rarity": "common",
       "price": 150,
       "catchBonus": 1.35,
       "icon": "/sprites/icons/rit_orb.png",
       "color": "#a855f7",
       "description": "Throw in wild battles to recruit a weakened Ritmon to your collection."
+    },
+    {
+      "id": "wild_honey",
+      "name": "Wild Honey",
+      "category": "special",
+      "rarity": "rare",
+      "price": 0,
+      "shopHidden": true,
+      "icon": "/sprites/icons/wild_honey.png",
+      "color": "#facc15",
+      "description": "Rare golden forest honey guarded by a Lv.10 Beefy near the old Forest Maze grave. Not sold in any shop!"
     }
   ]
 }

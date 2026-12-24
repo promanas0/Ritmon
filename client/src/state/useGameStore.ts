@@ -3,6 +3,7 @@ import type {
   AuthUser,
   BattleResult,
   CharacterOutfit,
+  HoneyQuestStatus,
   HudSettings,
   ItemDef,
   LostGirlQuestStatus,
@@ -130,6 +131,7 @@ function createFallbackSave(): PlayerSave {
     starterChosen: false,
     firstRivalDefeated: false,
     lostGirlQuest: 'not_started',
+    honeyQuest: 'not_started',
     defeatedTrainers: [],
     discoveredAreas: ['Ritmon Research Lab'],
     inventory: {
@@ -172,6 +174,7 @@ function normalizeSave(raw?: Partial<PlayerSave>): PlayerSave {
     starterChosen,
     firstRivalDefeated: Boolean(raw.firstRivalDefeated),
     lostGirlQuest: raw.lostGirlQuest ?? 'not_started',
+    honeyQuest: raw.honeyQuest ?? 'not_started',
     defeatedTrainers: Array.isArray(raw.defeatedTrainers) ? raw.defeatedTrainers : [],
     inventory: { ...base.inventory, ...(raw.inventory ?? {}) },
     hud: { ...base.hud, ...(raw.hud ?? {}) },
@@ -489,12 +492,18 @@ export function useGameStore() {
           playerLeveledUp = true;
         }
 
-        // 4. Mark rival / trainer defeated
+        // 4. Mark rival / trainer defeated & award Wild Honey if Lv.10 Forest Grave Beefy was defeated!
         const defeated = new Set(prev.defeatedTrainers);
         let firstRivalDefeated = prev.firstRivalDefeated;
+        let nextHoneyQuest = prev.honeyQuest;
+        const nextInv = { ...prev.inventory };
         if (result.outcome === 'win' && result.request.trainerId) {
           defeated.add(result.request.trainerId);
           if (result.request.kind === 'rival') firstRivalDefeated = true;
+          if (result.request.trainerId === 'quest_honey_beefy') {
+            nextInv.wild_honey = (nextInv.wild_honey ?? 0) + 1;
+            if (nextHoneyQuest !== 'completed') nextHoneyQuest = 'got_honey';
+          }
         }
 
         return {
@@ -503,6 +512,8 @@ export function useGameStore() {
           xp: pXp,
           coins: prev.coins + result.coinsGained,
           firstRivalDefeated,
+          honeyQuest: nextHoneyQuest,
+          inventory: nextInv,
           defeatedTrainers: Array.from(defeated),
           collection: nextCol,
           activeTeamIds: nextTeam,
@@ -534,6 +545,33 @@ export function useGameStore() {
           ...prev,
           lostGirlQuest: status,
           coins: prev.coins + 200,
+          level: pLevel,
+          xp: pXp,
+        };
+      });
+    },
+    [updateSave]
+  );
+
+  const setHoneyQuest = useCallback(
+    (status: HoneyQuestStatus, completeWithReward = false) => {
+      updateSave((prev) => {
+        if (!completeWithReward) {
+          return { ...prev, honeyQuest: status };
+        }
+        let pLevel = prev.level;
+        let pXp = prev.xp + 120;
+        while (pXp >= playerXpNeededForLevel(pLevel)) {
+          pXp -= playerXpNeededForLevel(pLevel);
+          pLevel++;
+        }
+        const nextInv = { ...prev.inventory };
+        nextInv.wild_honey = Math.max(0, (nextInv.wild_honey ?? 1) - 1);
+        return {
+          ...prev,
+          honeyQuest: status,
+          inventory: nextInv,
+          coins: prev.coins + 350,
           level: pLevel,
           xp: pXp,
         };
@@ -602,6 +640,7 @@ export function useGameStore() {
     skipPendingMoveLearn,
     applyBattleResult,
     setLostGirlQuest,
+    setHoneyQuest,
     updateHud,
     resetHud,
     saveWorldLocation,

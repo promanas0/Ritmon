@@ -3,6 +3,7 @@ import type {
   ActiveDialogueState,
   BattleRequest,
   Direction,
+  HoneyQuestStatus,
   InteractableTarget,
   LostGirlQuestStatus,
   PlayerSave,
@@ -53,6 +54,7 @@ export interface WorldSceneBridge {
   onOpenHealCenter: (nurseTitle: string) => void;
   onStartBattle: (req: BattleRequest) => void;
   onUpdateLostGirlQuest: (status: LostGirlQuestStatus, grantReward?: boolean) => void;
+  onUpdateHoneyQuest: (status: HoneyQuestStatus, completeWithReward?: boolean) => void;
 }
 
 interface WorldSceneInitData {
@@ -97,51 +99,27 @@ const FATHER_TILE = { x: 64, y: 21 };
 const GIRL_HOUSE_TILE = { x: 20, y: 12 }; // Tucked beside House 1!
 const GIRL_REUNITED_TILE = { x: 64, y: 20 };
 
+// Map 3 (pehla3) & Map 2 (pehla2) "Anya's Wild Honey" Quest coordinates
+const FARMER_TILE = { x: 42, y: 40 }; // Standing right beside Thatched Farmhouse (pehla3_house05) on pehla3!
+const GRAVE_TILE = { x: 28, y: 15 };  // Ancient stone grave inside Map 2 Forest Maze (pehla2)!
+const BEEFY_TILE = { x: 28, y: 16 };  // Lv.10 Beefy guarding Wild Honey right in front of the grave!
+
 // Pure JS JSON cache so map/house exits NEVER call Phaser Loader during transitions (ZERO blank-screen race!)
 const MAP_JSON_CACHE = new Map<string, TiledJsonStub>();
 
-// Visible BIG TALL GRASS patches (tile rects { x, y, w, h }) — ONLY tall grass spawns wild Ritmons, NEVER short lawn grass!
-const MAP_TALL_GRASS_PATCHES: Record<string, { x: number; y: number; w: number; h: number }[]> = {
-  pehla: [
-    { x: 6, y: 18, w: 6, h: 6 },   // West Meadow Tall Grass
-    { x: 20, y: 34, w: 9, h: 5 },  // South Village Tall Grass
-    { x: 32, y: 35, w: 7, h: 5 },  // South-Central Wild Grass
-    { x: 52, y: 26, w: 8, h: 6 },  // Southeast Tall Grass Patch
-    { x: 56, y: 9, w: 6, h: 6 },   // Northeast Wild Grass Patch
-  ],
-  pehla2: [
-    { x: 8, y: 16, w: 7, h: 6 },
-    { x: 18, y: 8, w: 8, h: 5 },
-    { x: 25, y: 26, w: 8, h: 6 },
-    { x: 42, y: 12, w: 7, h: 6 },
-    { x: 52, y: 24, w: 8, h: 6 },
-  ],
-  pehla3: [
-    { x: 58, y: 9, w: 7, h: 5 },
-    { x: 66, y: 29, w: 7, h: 6 },
-  ],
-  pehla4: [
-    { x: 16, y: 20, w: 7, h: 5 },
-    { x: 32, y: 14, w: 7, h: 5 },
-    { x: 52, y: 25, w: 7, h: 5 },
-  ],
-  pehla5: [
-    { x: 18, y: 26, w: 8, h: 6 },
-    { x: 30, y: 34, w: 8, h: 5 },
-    { x: 52, y: 28, w: 8, h: 6 },
-  ],
-  pehla7: [
-    { x: 22, y: 34, w: 7, h: 5 },
-    { x: 56, y: 32, w: 7, h: 5 },
-  ],
-  pehla8: [
-    { x: 54, y: 34, w: 7, h: 5 },
-    { x: 64, y: 12, w: 6, h: 5 },
-  ],
-  pehla9: [
-    { x: 22, y: 32, w: 8, h: 6 },
-    { x: 66, y: 32, w: 8, h: 6 },
-  ],
+// Forward outdoor progression order (so mandatory battle trainers on each map MUST be defeated before moving ahead!)
+const MAP_ORDER: Record<string, number> = {
+  pehla: 1,
+  pehla2: 2,
+  pehla3: 3,
+  pehla4: 4,
+  pehla5: 5,
+  pehla6: 6,
+  pehla7: 7,
+  pehla8: 8,
+  pehla9: 9,
+  pehla10: 10,
+  pehla11: 11,
 };
 
 // Synchronous defeated-trainer cache so a defeated trainer NEVER re-challenges even on the exact frame battle closes!
@@ -169,7 +147,12 @@ export class WorldScene extends Phaser.Scene {
   private player?: Phaser.Physics.Arcade.Sprite;
   private playerLabel?: Phaser.GameObjects.Text;
   private groundLayer?: Phaser.Tilemaps.TilemapLayer;
-  private groundDetailsLayer?: Phaser.Tilemaps.TilemapLayer;
+  private detailLayers: Phaser.Tilemaps.TilemapLayer[] = [];
+  private lastGrassTileKey = '';
+  private swayingGrassTiles = new Set<string>();
+  private honeyBossObjects: Phaser.GameObjects.GameObject[] = [];
+  private anyaPip?: Phaser.GameObjects.Text;
+  private farmerPip?: Phaser.GameObjects.Text;
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd?: {
     W: Phaser.Input.Keyboard.Key;
@@ -266,7 +249,12 @@ export class WorldScene extends Phaser.Scene {
     this.trainers = [];
     this.portals = [];
     this.groundLayer = undefined;
-    this.groundDetailsLayer = undefined;
+    this.detailLayers = [];
+    this.lastGrassTileKey = '';
+    this.swayingGrassTiles.clear();
+    this.honeyBossObjects = [];
+    this.anyaPip = undefined;
+    this.farmerPip = undefined;
     this.girlSprite = undefined;
     this.girlShadow = undefined;
     this.girlLabel = undefined;
@@ -399,8 +387,13 @@ export class WorldScene extends Phaser.Scene {
       if (!layer) continue;
       const lname = l.name.toLowerCase();
       if (lname === 'ground') this.groundLayer = layer;
-      if (lname === 'grounddetails' || lname === 'decorations' || lname === 'foliage') {
-        if (!this.groundDetailsLayer) this.groundDetailsLayer = layer;
+      if (
+        lname === 'grounddetails' ||
+        lname === 'templeandgrounddetails' ||
+        lname === 'decorations' ||
+        lname === 'foliage'
+      ) {
+        this.detailLayers.push(layer);
       }
       layer.setDepth(lname === 'overhead' ? 15 : depth++);
     }
@@ -476,34 +469,123 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
-    // Render unmistakable BIG TALL GRASS patches on outdoor maps (ONLY these big grass patches spawn wild Ritmons!)
-    const solidRects: Phaser.Geom.Rectangle[] = [];
-    if (colLayer) {
-      for (const obj of colLayer.objects) {
-        if (NON_SOLID_TYPES.has((obj.type ?? '').toLowerCase())) continue;
-        if ((obj.width ?? 0) > 0 && (obj.height ?? 0) > 0) {
-          solidRects.push(new Phaser.Geom.Rectangle(obj.x ?? 0, obj.y ?? 0, obj.width ?? 0, obj.height ?? 0));
-        }
+    // Real map tall-grass tiles already exist in the Tiled layers (ritmon_river 16..19, ritmon_jungle 7, base 48..49)!
+    // No synthetic stamped grass patches are added — stepping on real map tall grass animates & spawns wild Ritmons!
+
+    // Map 2 (pehla2 — Forest Maze): Ancient Forest Grave + Lv.10 Beefy guarding Wild Honey!
+    if (this.descriptor.key === 'pehla2') {
+      const gx = GRAVE_TILE.x * 32 + 16;
+      const gy = GRAVE_TILE.y * 32 + 16;
+      if (this.textures.exists('ancient_grave')) {
+        const graveImg = this.add.image(gx, gy - 4, 'ancient_grave').setDepth(5.2);
+        const graveBox = this.add.rectangle(gx, gy + 4, 24, 16);
+        graveBox.setVisible(false);
+        this.physics.add.existing(graveBox, true);
+        colliders.add(graveBox);
+        this.add
+          .text(gx, gy - 26, 'Old Forest Grave', {
+            fontFamily: 'Segoe UI, sans-serif',
+            fontSize: '9px',
+            fontStyle: 'bold',
+            color: '#cbd5e1',
+            stroke: '#090e1a',
+            strokeThickness: 2,
+          })
+          .setOrigin(0.5)
+          .setDepth(16);
+        void graveImg;
+      }
+
+      const honeyDefeated =
+        save.honeyQuest === 'got_honey' ||
+        save.honeyQuest === 'completed' ||
+        save.defeatedTrainers.includes('quest_honey_beefy') ||
+        SESSION_DEFEATED_TRAINERS.has('quest_honey_beefy');
+
+      if (!honeyDefeated) {
+        const bx = BEEFY_TILE.x * 32 + 16;
+        const by = BEEFY_TILE.y * 32 + 16;
+        const shadow = this.add.ellipse(bx, by + 12, 22, 8, 0x000000, 0.36).setDepth(4.8);
+        const aura = this.add.circle(bx, by, 18, 0xfacc15, 0.18).setDepth(4.9);
+        this.tweens.add({ targets: aura, scale: 1.25, alpha: 0.34, duration: 750, yoyo: true, repeat: -1 });
+
+        const beefySpr = this.add
+          .image(bx, by - 2, this.textures.exists('ow_beefy') ? 'ow_beefy' : 'icon_wild_honey')
+          .setScale(1.25)
+          .setDepth(5.8);
+        this.tweens.add({ targets: beefySpr, y: by - 8, duration: 550, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+
+        const label = this.add
+          .text(bx, by - 26, '🍯 Beefy · LV.10', {
+            fontFamily: 'Segoe UI, sans-serif',
+            fontSize: '10px',
+            fontStyle: 'bold',
+            color: '#fde047',
+            backgroundColor: '#422006',
+            padding: { x: 4, y: 1 },
+            stroke: '#000000',
+            strokeThickness: 2,
+          })
+          .setOrigin(0.5)
+          .setDepth(16);
+
+        this.honeyBossObjects.push(shadow, aura, beefySpr, label);
+
+        this.interactables.push({
+          id: 'quest_honey_beefy_spot',
+          label: 'Confront Lv.10 Beefy (Wild Honey)',
+          kind: 'quest_honey_boss',
+          title: 'Wild Beefy · LV.10',
+          portrait: '/sprites/ritmons/battle/beefy.png',
+          body: '',
+          x: bx,
+          y: by,
+          radius: 64,
+        });
       }
     }
-    const tallPatches = MAP_TALL_GRASS_PATCHES[this.descriptor.key] ?? [];
-    if (tallPatches.length > 0 && this.textures.exists('tall_grass_patch')) {
-      for (const patch of tallPatches) {
-        for (let ty = patch.y; ty < patch.y + patch.h; ty++) {
-          for (let tx = patch.x; tx < patch.x + patch.w; tx++) {
-            const cx = tx * 32 + 16;
-            const cy = ty * 32 + 16;
-            // Skip tiles blocked by buildings/trees/fences/roads
-            if (solidRects.some((r) => r.contains(cx, cy))) continue;
-            const gTile = this.groundLayer?.getTileAt(tx, ty);
-            if (gTile?.tileset && !gTile.tileset.name.toLowerCase().includes('basechip')) continue;
-            const key = `${tx},${ty}`;
-            this.tallGrassTileKeys.add(key);
-            const spr = this.add.image(cx, cy, 'tall_grass_patch').setDepth(4.5);
-            this.tallGrassSprites.set(key, spr);
-          }
-        }
-      }
+
+    // Map 3 (pehla3 — Item Shop Village): Farmer Thomas standing beside Thatched Farmhouse!
+    if (this.descriptor.key === 'pehla3') {
+      const fx = FARMER_TILE.x * 32 + 16;
+      const fy = FARMER_TILE.y * 32 + 16;
+      this.placeCharacterVisual(colliders, fx, fy, 'npc_gardener');
+      this.add
+        .text(fx, fy - 27, 'Farmer Thomas', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#fde047',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+
+      this.farmerPip = this.add
+        .text(fx, fy - 40, save.honeyQuest === 'completed' ? '✔' : '!', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '13px',
+          fontStyle: 'bold',
+          color: save.honeyQuest === 'completed' ? '#4ade80' : '#facc15',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      this.tweens.add({ targets: this.farmerPip, y: fy - 45, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+
+      this.interactables.push({
+        id: 'quest_farmer_thomas',
+        label: 'Talk to Farmer Thomas',
+        kind: 'quest_farmer',
+        title: 'Farmer Thomas · Village Farmer',
+        portrait: '/sprites/npcs/npc_gardener.png',
+        body: '',
+        x: fx,
+        y: fy,
+        radius: 66,
+      });
     }
 
     // Arena Side Heal Platforms (loaded from HealPads object layer on all 4 Battle Arenas!)
@@ -585,7 +667,7 @@ export class WorldScene extends Phaser.Scene {
         'npc_shopkeeper',
         31 * 32 + 16,
         21 * 32 + 16,
-        'Heal Bottles (100 coins / +50 HP, 500 coins / +120 HP) aur Rit Orbs chahiye?',
+        'Need Heal Bottles (100 coins / +50 HP, 500 coins / +120 HP) or Rit Orbs for your journey?',
         'shop'
       );
 
@@ -760,7 +842,7 @@ export class WorldScene extends Phaser.Scene {
             role === 'nurse' ? 'npc_nurse' : 'npc_innkeeper',
             nx,
             ny,
-            'Apne Ritmons mujhe do — mai sabka HP 100% full kar dunga!',
+            'Hand your Ritmons over to me — I will restore everyone to 100% full HP!',
             'heal'
           );
           this.interactables.push({
@@ -773,6 +855,43 @@ export class WorldScene extends Phaser.Scene {
             x: nx,
             y: ny + 96,
             radius: 76,
+          });
+        } else if (this.descriptor.key === 'pehla3_house05') {
+          // Sad Little Girl Anya sitting inside Farmer Thomas's Farmhouse on Map 3!
+          this.placeCharacterVisual(colliders, nx, ny, 'npc_anya_sad');
+          this.add
+            .text(nx, ny - 27, 'Anya', {
+              fontFamily: 'Segoe UI, sans-serif',
+              fontSize: '10px',
+              fontStyle: 'bold',
+              color: '#93c5fd',
+              stroke: '#090e1a',
+              strokeThickness: 3,
+            })
+            .setOrigin(0.5)
+            .setDepth(16);
+          this.anyaPip = this.add
+            .text(nx, ny - 40, save.honeyQuest === 'completed' ? '♥' : '💧', {
+              fontFamily: 'Segoe UI, sans-serif',
+              fontSize: '12px',
+              fontStyle: 'bold',
+              color: save.honeyQuest === 'completed' ? '#f472b6' : '#38bdf8',
+              stroke: '#090e1a',
+              strokeThickness: 3,
+            })
+            .setOrigin(0.5)
+            .setDepth(16);
+          this.tweens.add({ targets: this.anyaPip, y: ny - 44, duration: 680, yoyo: true, repeat: -1 });
+          this.interactables.push({
+            id: 'quest_girl_anya',
+            label: 'Talk to Anya',
+            kind: 'quest_anya',
+            title: 'Anya · Farmer’s Daughter',
+            portrait: '/sprites/npcs/npc_anya_sad.png',
+            body: '',
+            x: nx,
+            y: ny,
+            radius: 68,
           });
         } else {
           const spriteKey = residentPool[residentIdx % residentPool.length];
@@ -982,7 +1101,7 @@ export class WorldScene extends Phaser.Scene {
       soundFx.playUiConfirm();
       this.openDialogue({
         title: 'Father Ramesh · Village Father',
-        body: 'Shukriya hero! Meri beti Meera bilkul safe hai. East Road ab hamesha ke liye khula hai — Mystic Forest (pehla2) me jao!',
+        body: 'Thank you so much, hero! My daughter Meera is safe and sound. The East Road to the Forest Maze is open for you anytime!',
         tag: 'MISSION COMPLETED',
         portrait: '/sprites/npcs/npc_blacksmith.png',
         actions: [{ id: 'close', label: '✔ Continue', variant: 'accept' }],
@@ -1000,20 +1119,19 @@ export class WorldScene extends Phaser.Scene {
       this.openDialogue({
         title: 'Father Ramesh · Worried Father',
         body: blockedRoad
-          ? 'Ruko! Jab tak meri beti Meera wapas nahi mil jati, East Road par aage nahi ja sakte! Gaon ke gharon ke side me dhoondo — woh wahin kahin hogi!'
-          : 'Kya meri beti Meera mili? Gaon ke north-west ghar (House 1) ke side me dhoondo aur use mere paas le aao!',
+          ? 'Please wait! Until my little daughter Meera is found safely, I cannot let anyone pass East Road! Check beside the village houses — she must be hiding nearby!'
+          : 'Have you found my daughter Meera yet? Check beside the northwest village house (House 1) and lead her back to me!',
         tag: 'MISSION ACTIVE',
         portrait: '/sprites/npcs/npc_blacksmith.png',
-        actions: [{ id: 'close', label: '✔ Okay, Finding Meera!', variant: 'gold' }],
+        actions: [{ id: 'close', label: '✔ I will find Meera!', variant: 'gold' }],
       });
       return;
     }
 
-    // not_started -> Offer the Village Mission with Accept button!
     soundFx.playAmbush(false);
     this.openDialogue({
       title: 'Father Ramesh · Worried Father',
-      body: 'Ruko adventurer! Mai apni chhoti beti Meera ko dhoond nahi pa raha hu — woh gaon me kahin kho gayi hai! Please use dhoond kar mere paas le aao, uske baad hi aap East Road se aage ja paoge!',
+      body: 'Wait, adventurer! I cannot find my little daughter Meera anywhere in the village! Please search the village houses and bring her safely back to me before heading down East Road.',
       tag: 'VILLAGE MISSION',
       portrait: '/sprites/npcs/npc_blacksmith.png',
       actions: [
@@ -1031,7 +1149,7 @@ export class WorldScene extends Phaser.Scene {
     if (q === 'completed') {
       this.openDialogue({
         title: 'Meera · Happy Daughter',
-        body: 'Thank you bhaiya/didi!! Aapne mujhe Papa se mila diya! Ab mai kabhi akeli door nahi jaungi!',
+        body: 'Thank you so much for bringing me back to Papa! I promise I will never wander off alone again!',
         tag: 'REUNITED',
         portrait: '/sprites/npcs/npc_little_girl.png',
         actions: [{ id: 'close', label: '♥ Take Care!', variant: 'accept' }],
@@ -1042,7 +1160,7 @@ export class WorldScene extends Phaser.Scene {
     if (q === 'escorting') {
       this.openDialogue({
         title: 'Meera · Following You',
-        body: 'Mai aapke peeche-peeche chal rahi hu! Chalo East Road par Papa Ramesh ke paas chalte hain!',
+        body: "I'm following right behind you! Let's hurry back to Papa Ramesh on East Road!",
         tag: 'ESCORTING',
         portrait: '/sprites/npcs/npc_little_girl.png',
         actions: [{ id: 'close', label: '✔ Let’s Go!', variant: 'accept' }],
@@ -1053,7 +1171,7 @@ export class WorldScene extends Phaser.Scene {
     if (q === 'accepted') {
       this.openDialogue({
         title: 'Meera · Lost Little Girl',
-        body: 'Kya Papa ne aapko bheja hai?! Yay!! Mai ghum ho gayi thi! Chalo mai aapke peeche-peeche aati hu — mujhe Papa ke paas le chalo!',
+        body: 'Did Papa send you to find me?! Yay! I got lost near the houses. I will follow right behind you — please take me back to Papa!',
         tag: 'MISSION UPDATE',
         portrait: '/sprites/npcs/npc_little_girl.png',
         actions: [{ id: 'escort_lost_girl', label: '✔ Lead Meera to Papa', variant: 'accept' }],
@@ -1061,13 +1179,12 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
 
-    // Before talking to Papa!
     this.openDialogue({
       title: 'Meera · Lost Little Girl',
-      body: '*Sniff...* Mai ghum ho gayi hu! Mujhe mere Papa nahi mil rahe... Agar aapko East Road par mere Papa milein toh pehle unse baat kar lo!',
+      body: "*Sniff...* I'm lost! I can't find my Papa anywhere... If you see my father standing by East Road, please talk to him first!",
       tag: 'LOST CHILD',
       portrait: '/sprites/npcs/npc_little_girl.png',
-      actions: [{ id: 'close', label: '✔ Okay, I’ll find Papa!', variant: 'gold' }],
+      actions: [{ id: 'close', label: '✔ I will find Papa!', variant: 'gold' }],
     });
   }
 
@@ -1092,10 +1209,152 @@ export class WorldScene extends Phaser.Scene {
 
     this.openDialogue({
       title: 'Father Ramesh · Mission Complete!',
-      body: 'Meera!! Tum safe wapas aa gayi!! Bahut bahut shukriya hero! Yeh lo apna inaam (+200 Coins & +80 XP). Ab East Road bilkul khula hai — aage Mystic Forest (pehla2) me jao!',
+      body: 'Meera!! You are safe!! Thank you from the bottom of my heart, hero! Please accept this reward (+200 Coins & +80 XP). East Road to the Forest Maze is now open!',
       tag: 'MISSION COMPLETE',
       portrait: '/sprites/npcs/npc_blacksmith.png',
       actions: [{ id: 'close', label: '🎉 Claim Reward & Continue', variant: 'accept' }],
+    });
+  }
+
+  // ==================== MAP 3 STORY MISSION: ANYA'S WILD HONEY (100% ENGLISH) ====================
+  private openFarmerDialogue(): void {
+    const save = this.getBridge().getSave();
+    const q = save.honeyQuest;
+    const hasHoney = (save.inventory.wild_honey ?? 0) > 0 || q === 'got_honey';
+    soundFx.playUiConfirm();
+
+    if (q === 'completed') {
+      this.openDialogue({
+        title: 'Farmer Thomas · Grateful Father',
+        body: `Thank you again, ${save.displayName}! Anya stopped crying the moment she tasted your Wild Honey!`,
+        tag: 'MISSION COMPLETE',
+        portrait: '/sprites/npcs/npc_gardener.png',
+        actions: [{ id: 'close', label: '✔ Glad to help!', variant: 'accept' }],
+      });
+      return;
+    }
+
+    if (hasHoney) {
+      this.openDialogue({
+        title: 'Farmer Thomas · Village Farmer',
+        body: `Is that real golden Wild Honey?! You actually defeated the forest guardian! Go inside the farmhouse and give it to Anya — or hand it over right now!`,
+        tag: 'DELIVER WILD HONEY',
+        portrait: '/sprites/npcs/npc_gardener.png',
+        actions: [
+          { id: 'complete_honey_quest', label: '🍯 Give Wild Honey (+350 Coins, +120 XP)', variant: 'accept' },
+          { id: 'close', label: 'I will give it to Anya directly', variant: 'neutral' },
+        ],
+      });
+      return;
+    }
+
+    if (q === 'accepted' || q === 'talked_anya') {
+      this.openDialogue({
+        title: 'Farmer Thomas · Village Farmer',
+        body:
+          q === 'talked_anya'
+            ? 'Anya told you that a Lv.10 Beefy is guarding the Wild Honey in front of the old grave inside the Forest Maze (Map 2)! Be careful — Wild Honey is not sold in any shop.'
+            : 'Please step inside our farmhouse right beside me and talk to Anya. She knows where the Wild Honey can be found!',
+        tag: 'MISSION ACTIVE',
+        portrait: '/sprites/npcs/npc_gardener.png',
+        actions: [{ id: 'close', label: '✔ On my way!', variant: 'gold' }],
+      });
+      return;
+    }
+
+    this.openDialogue({
+      title: 'Farmer Thomas · Village Farmer',
+      body: 'Excuse me, traveler! My little daughter Anya has been sitting inside our house crying all day because she wants fresh Wild Honey. It is not sold in any shop — could you please talk to Anya inside and help bring her Wild Honey?',
+      tag: 'VILLAGE MISSION',
+      portrait: '/sprites/npcs/npc_gardener.png',
+      actions: [
+        { id: 'accept_honey_quest', label: '✔ Accept Mission', variant: 'accept' },
+        { id: 'close', label: '✖ Not now', variant: 'neutral' },
+      ],
+    });
+  }
+
+  private openAnyaDialogue(): void {
+    const bridge = this.getBridge();
+    const save = bridge.getSave();
+    const q = save.honeyQuest;
+    const hasHoney = (save.inventory.wild_honey ?? 0) > 0 || q === 'got_honey';
+    soundFx.playUiConfirm();
+
+    if (q === 'completed') {
+      this.openDialogue({
+        title: 'Anya · Happy Little Girl',
+        body: `Thank you so much, ${save.displayName}! This Wild Honey is the sweetest thing I have ever tasted!`,
+        tag: 'HAPPY ♥',
+        portrait: '/sprites/npcs/npc_anya_sad.png',
+        actions: [{ id: 'close', label: '♥ Enjoy!', variant: 'accept' }],
+      });
+      return;
+    }
+
+    // BEFORE taking the mission from Farmer Thomas -> Anya tells the player to leave!
+    if (q === 'not_started') {
+      this.openDialogue({
+        title: 'Anya · Crying Little Girl',
+        body: '*Sniff...* Leave... Please leave me alone.',
+        tag: 'CRYING',
+        portrait: '/sprites/npcs/npc_anya_sad.png',
+        actions: [{ id: 'close', label: 'Leave', variant: 'neutral' }],
+      });
+      return;
+    }
+
+    // Bringing Wild Honey back to Anya!
+    if (hasHoney) {
+      this.openDialogue({
+        title: 'Anya · Farmer’s Daughter',
+        body: `You really got the Wild Honey from Beefy?! Thank you so much, ${save.displayName}!`,
+        tag: 'MISSION COMPLETE',
+        portrait: '/sprites/icons/wild_honey.png',
+        actions: [{ id: 'complete_honey_quest', label: '🍯 Give Wild Honey (+350 Coins, +120 XP)', variant: 'accept' }],
+      });
+      return;
+    }
+
+    // AFTER accepting mission from Farmer Thomas -> Anya names the forest monster (Beefy) & calls player by name!
+    if (q === 'accepted') {
+      bridge.onUpdateHoneyQuest('talked_anya', false);
+    }
+    this.openDialogue({
+      title: 'Anya · Crying Little Girl',
+      body: `*Sniff...* Inside the Forest Maze, right in front of the old grave, a Lv.10 Beefy has the Wild Honey! Please help me, ${save.displayName}!`,
+      tag: 'HONEY CLUE',
+      portrait: '/sprites/npcs/npc_anya_sad.png',
+      actions: [{ id: 'close', label: '✔ I will defeat Beefy and bring the Wild Honey!', variant: 'accept' }],
+    });
+  }
+
+  private openHoneyBossDialogue(): void {
+    const save = this.getBridge().getSave();
+    const q = save.honeyQuest;
+
+    if (q === 'not_started') {
+      soundFx.playUiConfirm();
+      this.openDialogue({
+        title: 'Wild Beefy · LV.10',
+        body: 'BZZZZ! A fierce Lv.10 Beefy guards a glowing jar of Wild Honey in front of the old grave. Leave for now — perhaps someone in Item Shop Village needs this Wild Honey.',
+        tag: 'FOREST GUARDIAN',
+        portrait: '/sprites/ritmons/battle/beefy.png',
+        actions: [{ id: 'close', label: 'Leave', variant: 'neutral' }],
+      });
+      return;
+    }
+
+    soundFx.playAmbush(true);
+    this.openDialogue({
+      title: 'Wild Beefy · LV.10 (Honey Guardian)',
+      body: 'BZZZZ! The Lv.10 Beefy in front of the old forest grave refuses to give up its golden Wild Honey without a fight! Defeat it to claim the Wild Honey for Anya!',
+      tag: 'MISSION BOSS · LV.10',
+      portrait: '/sprites/ritmons/battle/beefy.png',
+      actions: [
+        { id: 'start_honey_boss', label: '⚔ Battle Lv.10 Beefy!', variant: 'battle' },
+        { id: 'close', label: '✖ Step Back', variant: 'neutral' },
+      ],
     });
   }
 
@@ -1127,6 +1386,50 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
 
+    if (actionId === 'accept_honey_quest') {
+      soundFx.playQuestComplete();
+      bridge.onUpdateHoneyQuest('accepted', false);
+      this.dismissDialogue();
+      return;
+    }
+
+    if (actionId === 'complete_honey_quest') {
+      soundFx.playVictory();
+      bridge.onUpdateHoneyQuest('completed', true);
+      this.anyaPip?.setText('♥').setColor('#f472b6');
+      this.farmerPip?.setText('✔').setColor('#4ade80');
+      this.dismissDialogue();
+      return;
+    }
+
+    if (actionId === 'start_honey_boss') {
+      this.dismissDialogue();
+      if (!this.hasAliveTeamMember(save)) {
+        this.openDialogue({
+          title: 'Team Needs Healing!',
+          body: 'All of your active Ritmons have 0 HP! Use a Heal Bottle from your Bag or visit a Healing Centre first.',
+          tag: 'LOW HP',
+          portrait: '/sprites/icons/heal_heart.png',
+          actions: [{ id: 'close', label: '✔ Okay', variant: 'gold' }],
+        });
+        return;
+      }
+      bridge.onStartBattle({
+        kind: 'trainer',
+        mapKey: 'pehla2',
+        trainerId: 'quest_honey_beefy',
+        opponentName: 'Wild Beefy',
+        opponentTitle: 'Forest Honey Guardian',
+        introLine: 'A fierce Lv.10 Beefy buzzes furiously in front of the old grave to protect its Wild Honey!',
+        enemies: [{ speciesId: 'beefy', level: 10 }],
+        rewardCoins: 180,
+        rewardPlayerXp: 95,
+        canRun: true,
+        canCapture: false,
+      });
+      return;
+    }
+
     if (actionId.startsWith('start_trainer:')) {
       const trainerId = actionId.slice('start_trainer:'.length);
       const tr = this.trainers.find((t) => t.def.id === trainerId);
@@ -1135,7 +1438,7 @@ export class WorldScene extends Phaser.Scene {
       if (!this.hasAliveTeamMember(save)) {
         this.openDialogue({
           title: 'Team Needs Healing!',
-          body: 'Aapke saare Ritmons ka HP 0 hai! Pehle Bag se Heal Bottle piyo ya Green Valley Inn / Nurse Mira ke paas jaake heal karao.',
+          body: 'All of your active Ritmons have 0 HP! Use a Heal Bottle from your Bag or visit an Inn / Healing Centre first.',
           tag: 'LOW HP',
           portrait: '/sprites/icons/heal_heart.png',
           actions: [{ id: 'close', label: '✔ Okay', variant: 'gold' }],
@@ -1245,7 +1548,23 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
-  /** ONLY BIG TALL GRASS patches (and deep cave floors) spawn wild Ritmons — short plain lawn grass is 100% SAFE! */
+  /** Detects ONLY the REAL wild tall-grass tiles painted in Tiled (ritmon_river 16..19 from Map 2 & matching tiles across all maps)! */
+  private getRealWildGrassTileAt(tx: number, ty: number): Phaser.Tilemaps.Tile | null {
+    for (const layer of this.detailLayers) {
+      const tile = layer.getTileAt(tx, ty);
+      if (!tile || !tile.tileset || tile.index <= 0) continue;
+      const tsName = tile.tileset.name.toLowerCase();
+      const lid = tile.index - tile.tileset.firstgid;
+      // Map 2 (pehla2) & Maps 3–9 real Pokémon-style dense tall grass tiles!
+      if (tsName.includes('river') && lid >= 16 && lid <= 19) return tile;
+      // Jungle fern wild grass tile (pehla5, pehla7, pehla9)
+      if (tsName.includes('jungle') && lid === 7) return tile;
+      // Village / meadow tall grass tuft tiles (BaseChip_pipo local IDs 48, 49)
+      if (tsName.includes('basechip') && (lid === 48 || lid === 49)) return tile;
+    }
+    return null;
+  }
+
   private isWildGrassAt(worldX: number, worldY: number): boolean {
     if (this.descriptor.isInterior) return false;
     if (!MAP_ENCOUNTER_POOLS[this.descriptor.key]) return false;
@@ -1253,19 +1572,11 @@ export class WorldScene extends Phaser.Scene {
     const tx = Math.floor(worldX / 32);
     const ty = Math.floor((worldY + 10) / 32);
 
-    // 1. Dedicated visible BIG TALL GRASS patches
-    if (this.tallGrassTileKeys.has(`${tx},${ty}`)) {
+    if (this.getRealWildGrassTileAt(tx, ty)) {
       return true;
     }
 
-    // 2. Existing tall grass / dense bush tiles on GroundDetails (base.png localId 48..55 ONLY — never plain grass!)
-    const detTile = this.groundDetailsLayer?.getTileAt(tx, ty);
-    if (detTile && detTile.tileset && detTile.index > 0) {
-      const lid = detTile.index - detTile.tileset.firstgid;
-      if (lid >= 48 && lid <= 55) return true;
-    }
-
-    // 3. Underground cave maps (pehla6/10/11)
+    // Underground cave maps (pehla6/10/11)
     if (CAVE_MAP_KEYS.has(this.descriptor.key)) {
       const gTile = this.groundLayer?.getTileAt(tx, ty);
       if (gTile && gTile.tileset) {
@@ -1283,20 +1594,29 @@ export class WorldScene extends Phaser.Scene {
     const feetY = y + 11;
     soundFx.playGrassRustle();
 
-    // Physically sway the BIG TALL GRASS patch sprite right under the player's feet!
+    // Physically sway/move the REAL map tall-grass tile right under the player's feet!
     const tx = Math.floor(x / 32);
     const ty = Math.floor((y + 10) / 32);
-    const patchSpr = this.tallGrassSprites.get(`${tx},${ty}`);
-    if (patchSpr && !this.tweens.isTweening(patchSpr)) {
+    const tileKey = `${tx},${ty}`;
+    const realGrassTile = !isCave ? this.getRealWildGrassTileAt(tx, ty) : null;
+    if (realGrassTile && !this.swayingGrassTiles.has(tileKey) && this.textures.exists('sway_grass_tuft')) {
+      this.swayingGrassTiles.add(tileKey);
+      realGrassTile.setAlpha(0.18);
+      const cx = tx * 32 + 16;
+      const cy = ty * 32 + 16;
+      const swaySpr = this.add.image(cx, cy, 'sway_grass_tuft').setDepth(5.6);
       this.tweens.add({
-        targets: patchSpr,
-        angle: { from: -9, to: 9 },
-        scaleY: 0.86,
-        duration: 110,
+        targets: swaySpr,
+        x: { from: cx - 3, to: cx + 3 },
+        angle: { from: -11, to: 11 },
+        scaleY: 0.84,
+        duration: 95,
         yoyo: true,
         repeat: 1,
         onComplete: () => {
-          patchSpr.setAngle(0).setScale(1);
+          swaySpr.destroy();
+          realGrassTile.setAlpha(1);
+          this.swayingGrassTiles.delete(tileKey);
         },
       });
     }
@@ -1424,6 +1744,28 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
 
+    // Mandatory Trainer Rule: On EVERY map, players MUST defeat all battle trainer NPCs before advancing to the next map!
+    const curOrder = MAP_ORDER[this.descriptor.key] ?? 0;
+    const nextOrder = MAP_ORDER[portal.targetMap] ?? 0;
+    if (curOrder > 0 && nextOrder > curOrder) {
+      const undefeated = this.trainers.find((t) => !isTrainerDefeated(t.def, save));
+      if (undefeated) {
+        if (this.player) this.player.x = Math.max(48, this.player.x - 42);
+        this.portalLockUntil = this.time.now + 950;
+        this.openDialogue({
+          title: 'Mandatory Map Battle!',
+          body: `You must defeat ${undefeated.def.name} (${undefeated.def.title}) on this map before advancing ahead!`,
+          tag: 'BATTLE REQUIRED',
+          portrait: portraitForKey(undefeated.def.outfitId),
+          actions: [
+            { id: `start_trainer:${undefeated.def.id}`, label: `⚔ Challenge ${undefeated.def.name}`, variant: 'battle' },
+            { id: 'close', label: 'Go Find Them', variant: 'neutral' },
+          ],
+        });
+        return;
+      }
+    }
+
     // Block exiting pehla -> pehla2 until Scout Leo is defeated AND Father Ramesh's Lost Daughter quest is completed!
     if (this.descriptor.key === 'pehla' && portal.targetMap === 'pehla2') {
       const leo = this.trainers.find((t) => t.def.id === 'trainer_scout_leo');
@@ -1517,6 +1859,18 @@ export class WorldScene extends Phaser.Scene {
     }
     if (this.nearby.kind === 'quest_girl') {
       this.openGirlDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'quest_farmer') {
+      this.openFarmerDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'quest_anya') {
+      this.openAnyaDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'quest_honey_boss') {
+      this.openHoneyBossDialogue();
       return;
     }
     if (this.nearby.kind === 'trainer' && this.nearby.trainerId) {
@@ -1826,13 +2180,29 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
-    // 2. Hidden Tall Grass Rustling + Wild Ritmon Ambush!
+    // Clean up Lv.10 Honey Boss visuals immediately once defeated!
+    if (
+      this.descriptor.key === 'pehla2' &&
+      this.honeyBossObjects.length > 0 &&
+      (save.honeyQuest === 'got_honey' ||
+        save.honeyQuest === 'completed' ||
+        save.defeatedTrainers.includes('quest_honey_beefy') ||
+        SESSION_DEFEATED_TRAINERS.has('quest_honey_beefy'))
+    ) {
+      for (const obj of this.honeyBossObjects) obj.destroy();
+      this.honeyBossObjects = [];
+      this.interactables = this.interactables.filter((i) => i.id !== 'quest_honey_beefy_spot');
+    }
+
+    // 2. Real Map Tall Grass Swaying & Rustling + Wild Ritmon Ambush!
     const movedDist = Phaser.Math.Distance.Between(this.prevPlayerX, this.prevPlayerY, this.player.x, this.player.y);
     this.prevPlayerX = this.player.x;
     this.prevPlayerY = this.player.y;
 
     if (movedDist > 0.5 && this.isWildGrassAt(this.player.x, this.player.y)) {
-      if (time - this.lastRustleAt >= (isRunning ? 105 : 155)) {
+      const curTileKey = `${Math.floor(this.player.x / 32)},${Math.floor((this.player.y + 10) / 32)}`;
+      if (curTileKey !== this.lastGrassTileKey || time - this.lastRustleAt >= (isRunning ? 130 : 185)) {
+        this.lastGrassTileKey = curTileKey;
         this.lastRustleAt = time;
         this.spawnGrassRustle(this.player.x, this.player.y);
       }

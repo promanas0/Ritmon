@@ -129,8 +129,8 @@ export const MAP_TRAINERS: Record<string, TrainerNpcDef[]> = {
       tileX: 58,
       tileY: 21,
       introLine:
-        'Scout Leo: Ruko! East Road se aage jaane ke liye pehle mujhe Ritmon battle me harana hoga! Taiyaar ho?',
-      defeatedLine: 'Scout Leo: Zabardast battle! Ab tum aage ja sakte ho — aage Father Ramesh khade hain!',
+        'Scout Leo: Hold on! To travel past East Road into the Forest Maze, you must defeat me in a Ritmon battle first! Ready?',
+      defeatedLine: 'Scout Leo: Incredible battle! You may pass — Father Ramesh is waiting just ahead on the road.',
       enemies: [
         { speciesId: 'beefy', level: 4 },
         { speciesId: 'lilbloom', level: 5 },
@@ -191,6 +191,60 @@ export const MAP_TRAINERS: Record<string, TrainerNpcDef[]> = {
       ],
       rewardCoins: 350,
       rewardPlayerXp: 130,
+    },
+  ],
+  pehla5: [
+    {
+      id: 'trainer_jungle_aria',
+      name: 'Tracker Vex',
+      title: 'Jungle Gatekeeper',
+      outfitId: 'npc_guide',
+      tileX: 44,
+      tileY: 25,
+      introLine: 'Tracker Vex: Nobody enters the Giant Mountain Cave without proving their strength against my jungle squad!',
+      defeatedLine: 'Tracker Vex: Well earned! The ancient stone gate ahead leads deep into the Underground Cave.',
+      enemies: [
+        { speciesId: 'pandro', level: 13 },
+        { speciesId: 'drago', level: 14 },
+      ],
+      rewardCoins: 420,
+      rewardPlayerXp: 155,
+    },
+  ],
+  pehla6: [
+    {
+      id: 'trainer_cave_orion',
+      name: 'Delver Orion',
+      title: 'Crystal Cavern Explorer',
+      outfitId: 'npc_mystic',
+      tileX: 42,
+      tileY: 26,
+      introLine: 'Delver Orion: The underground crystals amplify Ritmon power! Defeat me before you cross to the Lost Ruins!',
+      defeatedLine: 'Delver Orion: Remarkable teamwork! Head north out of the caverns to discover the Ancient Ruins.',
+      enemies: [
+        { speciesId: 'shadowy', level: 16 },
+        { speciesId: 'ghosty', level: 17 },
+      ],
+      rewardCoins: 480,
+      rewardPlayerXp: 175,
+    },
+  ],
+  pehla7: [
+    {
+      id: 'trainer_ruins_lyra',
+      name: 'Scholar Lyra',
+      title: 'Temple Relic Keeper',
+      outfitId: 'npc_professor',
+      tileX: 42,
+      tileY: 28,
+      introLine: 'Scholar Lyra: These ancient ruins test every adventurer. Defeat my ruin guardians to enter the Lost Temple!',
+      defeatedLine: 'Scholar Lyra: You are worthy of the temple! Step inside the sanctuary ahead.',
+      enemies: [
+        { speciesId: 'mummy', level: 19 },
+        { speciesId: 'clocky', level: 20 },
+      ],
+      rewardCoins: 520,
+      rewardPlayerXp: 190,
     },
   ],
   pehla8: [

@@ -99,6 +99,7 @@ export function App() {
     skipPendingMoveLearn,
     applyBattleResult,
     setLostGirlQuest,
+    setHoneyQuest,
     updateHud,
     resetHud,
     saveWorldLocation,
@@ -603,6 +604,7 @@ export function App() {
         onOpenHealCenter={handleOpenHealCenter}
         onStartBattle={handleStartBattle}
         onUpdateLostGirlQuest={setLostGirlQuest}
+        onUpdateHoneyQuest={setHoneyQuest}
         onGameReady={handleGameReady}
       />
 

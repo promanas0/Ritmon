@@ -75,7 +75,7 @@ export function InvitePlayersModal({ token, areaName, onInvite, onClose }: Invit
           <div>
             <h2 className="dialog-title">📨 INVITE TO {areaName.toUpperCase()}</h2>
             <p className="hud-sub" style={{ margin: '0.2rem 0 0' }}>
-              Player Join dabayega to sidha tumhare map par spawn ho jayega!
+              Invited players will spawn right next to you on this map when they click Join!
             </p>
           </div>
           <button type="button" className="rpg-btn" onClick={onClose}>

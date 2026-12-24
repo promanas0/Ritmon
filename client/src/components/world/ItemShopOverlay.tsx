@@ -43,17 +43,18 @@ export function ItemShopOverlay({
     .map((id) => save.collection.find((c) => c.instanceId === id))
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
 
-  const presentCategories = useMemo(() => {
-    const s = new Set(items.map((i) => i.category));
-    return CATEGORY_TABS.filter((c) => c.key === 'all' || s.has(c.key));
-  }, [items]);
-
-  const filteredItems = useMemo(
-    () => (catFilter === 'all' ? items : items.filter((i) => i.category === catFilter)),
-    [catFilter, items]
-  );
-
   const showingShop = mode === 'shop' && tab === 'buy';
+
+  const presentCategories = useMemo(() => {
+    const visible = showingShop ? items.filter((i) => !i.shopHidden) : items;
+    const s = new Set(visible.map((i) => i.category));
+    return CATEGORY_TABS.filter((c) => c.key === 'all' || s.has(c.key));
+  }, [items, showingShop]);
+
+  const filteredItems = useMemo(() => {
+    const base = showingShop ? items.filter((i) => !i.shopHidden) : items;
+    return catFilter === 'all' ? base : base.filter((i) => i.category === catFilter);
+  }, [catFilter, items, showingShop]);
 
   return (
     <div

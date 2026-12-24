@@ -74,6 +74,7 @@ export interface ItemDef {
   category: ItemCategory;
   rarity?: 'common' | 'rare' | 'epic' | 'legendary';
   price: number;
+  shopHidden?: boolean;
   healAmount?: number;
   catchBonus?: number;
   boostStat?: 'atk' | 'def' | 'spe';
@@ -141,6 +142,7 @@ export interface HudSettings {
 }
 
 export type LostGirlQuestStatus = 'not_started' | 'accepted' | 'escorting' | 'completed';
+export type HoneyQuestStatus = 'not_started' | 'accepted' | 'talked_anya' | 'got_honey' | 'completed';
 
 export interface PlayerSave {
   playerCode: string;
@@ -157,6 +159,7 @@ export interface PlayerSave {
   starterChosen: boolean;
   firstRivalDefeated: boolean;
   lostGirlQuest: LostGirlQuestStatus;
+  honeyQuest: HoneyQuestStatus;
   defeatedTrainers: string[];
   discoveredAreas: string[];
   inventory: Record<string, number>;
@@ -182,7 +185,22 @@ export interface ActiveDialogueState {
 export interface InteractableTarget {
   id: string;
   label: string;
-  kind: 'door' | 'sign' | 'landmark' | 'exit' | 'npc' | 'shop' | 'heal' | 'starter' | 'trainer' | 'quest_father' | 'quest_girl' | 'pvp_player';
+  kind:
+    | 'door'
+    | 'sign'
+    | 'landmark'
+    | 'exit'
+    | 'npc'
+    | 'shop'
+    | 'heal'
+    | 'starter'
+    | 'trainer'
+    | 'quest_father'
+    | 'quest_girl'
+    | 'quest_farmer'
+    | 'quest_anya'
+    | 'quest_honey_boss'
+    | 'pvp_player';
   title: string;
   body: string;
   portrait?: string;
