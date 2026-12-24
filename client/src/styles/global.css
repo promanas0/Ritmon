@@ -3674,3 +3674,370 @@ body,
     border-radius: 14px;
   }
 }
+
+
+/* ==================== PRO MOBILE-ONLY GAME UI (ZERO DESKTOP CHANGES!) ==================== */
+/* Applies strictly to touch phones / compact mobile viewports — desktop stays 100% untouched! */
+@media (pointer: coarse), (max-width: 920px), (max-height: 560px) {
+  /* 1. BATTLE SCREEN — Remove text log above FIGHT/BAG/TEAM/RUN & keep Ritmons HUGE and unobstructed! */
+  .battle-fullscreen .battle-log {
+    display: none !important;
+  }
+
+  .battle-fullscreen .battle-topbar {
+    padding: 0.28rem 0.65rem;
+    font-size: 0.7rem;
+  }
+
+  .battle-fullscreen .battle-topbar .panel-badge {
+    font-size: 0.62rem;
+    padding: 0.14rem 0.45rem;
+  }
+
+  .battle-fullscreen .battle-arena-full {
+    padding: 0.25rem 0.55rem;
+  }
+
+  .battle-fullscreen .battle-clearing-stage {
+    inline-size: min(680px, 94vw);
+    gap: 0.65rem;
+    align-items: center;
+  }
+
+  .battle-fullscreen .battle-fighter {
+    position: relative;
+    align-self: center;
+    padding: 0;
+    gap: 0.2rem;
+    block-size: 100%;
+    justify-content: center;
+  }
+
+  /* Compact sleek mobile Name + HP pill — NEVER covers the Ritmon! */
+  .battle-fullscreen .battle-clearing-stage .battle-status-card {
+    inline-size: clamp(132px, 34vw, 186px);
+    padding: 0.22rem 0.45rem;
+    gap: 0.16rem;
+    border-width: 2px;
+    border-radius: 8px;
+    background: rgba(9, 14, 26, 0.86);
+  }
+
+  .battle-fullscreen .battle-status-row {
+    font-size: 0.66rem;
+    gap: 0.2rem;
+  }
+
+  .battle-fullscreen .battle-owner-tag {
+    font-size: 0.52rem;
+    padding: 0.08rem 0.28rem;
+  }
+
+  .battle-fullscreen .battle-status-card .level-badge {
+    font-size: 0.56rem;
+    padding: 0.08rem 0.3rem;
+  }
+
+  .battle-fullscreen .battle-status-card .hp-bar-track {
+    block-size: 6px;
+  }
+
+  .battle-fullscreen .battle-status-card .hud-sub {
+    font-size: 0.58rem;
+    line-height: 1.1;
+  }
+
+  .battle-fullscreen .battle-platform {
+    inline-size: clamp(112px, 24vh, 152px);
+    block-size: clamp(112px, 24vh, 152px);
+  }
+
+  .battle-fullscreen .battle-platform::before {
+    block-size: 18px;
+    inset-block-end: 4px;
+  }
+
+  .battle-fullscreen .battle-mon-img {
+    max-inline-size: 92%;
+    max-block-size: 92%;
+  }
+
+  .battle-fullscreen .sendout-hero {
+    inline-size: 96px;
+    block-size: 96px;
+    inset-inline-start: -18px;
+  }
+
+  .battle-fullscreen .battle-clearing-stage .dmg-popup {
+    font-size: 1rem;
+    padding: 0.14rem 0.55rem;
+  }
+
+  .battle-fullscreen .battle-controls {
+    padding: 0.4rem 0.55rem;
+    gap: 0.4rem;
+  }
+
+  .battle-fullscreen .battle-tabs {
+    gap: 0.32rem;
+  }
+
+  .battle-fullscreen .battle-tabs .rpg-btn {
+    padding: 0.38rem 0.4rem;
+    font-size: 0.72rem;
+    gap: 0.25rem;
+  }
+
+  .battle-fullscreen .battle-tabs .rpg-btn img {
+    inline-size: 16px;
+    block-size: 16px;
+  }
+
+  .battle-fullscreen .battle-move-grid {
+    gap: 0.35rem;
+  }
+
+  .battle-fullscreen .battle-move-btn {
+    padding: 0.38rem 0.5rem;
+    gap: 0.14rem;
+    border-radius: 8px;
+  }
+
+  .battle-fullscreen .battle-move-btn .move-row-top {
+    font-size: 0.74rem;
+  }
+
+  .battle-fullscreen .battle-move-btn .move-row-meta {
+    font-size: 0.6rem;
+    gap: 0.4rem;
+  }
+
+  .battle-fullscreen .recruit-choice-bar {
+    padding: 0.5rem 0.75rem;
+    gap: 0.55rem;
+  }
+
+  .battle-fullscreen .battle-end-bar {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .battle-fullscreen .battle-end-bar .stumble-play-btn {
+    padding: 0.55rem 1.45rem;
+    font-size: 0.95rem;
+  }
+
+  /* 2. MOBILE DIALOGUE BOX — Compact & fits cleanly above controls! */
+  .rpg-dialogue-modal {
+    inline-size: min(680px, 95vw);
+    padding: 0.55rem 0.75rem;
+    gap: 0.65rem;
+    border-width: 2.5px;
+    border-radius: 14px;
+  }
+
+  .rpg-dialogue-portrait-box {
+    inline-size: 64px;
+    block-size: 64px;
+  }
+
+  .rpg-dialogue-portrait-box img {
+    inline-size: 54px;
+    block-size: 54px;
+  }
+
+  .rpg-dialogue-content {
+    gap: 0.35rem;
+  }
+
+  .rpg-dialogue-speaker {
+    font-size: 0.82rem;
+  }
+
+  .rpg-dialogue-text {
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+
+  .rpg-action-btn {
+    padding: 0.42rem 0.85rem;
+    font-size: 0.7rem;
+  }
+
+  /* 3. ALL MOBILE OVERLAYS & SUBPAGES — Fit cleanly inside mobile viewport with smooth scroll */
+  .overlay-backdrop {
+    padding: 0.4rem;
+  }
+
+  .overlay-card,
+  .overlay-card--wide,
+  .chat-modal-card--wide {
+    max-block-size: 95dvh;
+    padding: 0.65rem 0.8rem;
+    gap: 0.55rem;
+    border-radius: 12px;
+  }
+
+  .overlay-head {
+    padding-block-end: 0.4rem;
+  }
+
+  .overlay-head .dialog-title {
+    font-size: 0.95rem;
+  }
+
+  .subpage-shell {
+    padding: 0.5rem max(0.65rem, env(safe-area-inset-left));
+    gap: 0.55rem;
+  }
+
+  .subpage-header {
+    padding: 0.45rem 0.65rem;
+  }
+
+  .subpage-title {
+    font-size: 0.92rem;
+  }
+
+  .lobby-panel {
+    padding: 0.65rem;
+    gap: 0.55rem;
+  }
+
+  .notif-stack {
+    inset-block-start: 0.4rem;
+    inline-size: min(440px, 92vw);
+  }
+
+  .notif-toast {
+    padding: 0.45rem 0.65rem;
+    gap: 0.45rem;
+  }
+
+  .notif-body {
+    font-size: 0.74rem;
+  }
+}
+
+/* PHONE 16:9 LANDSCAPE SPECIFIC BATTLE & LOBBY PERFECTION (height <= 540px, landscape) */
+@media (max-height: 540px) and (orientation: landscape) {
+  /* Pro Side-by-Side Mobile RPG Battle Action Bar: Tabs Left | 2x2 Moves Right -> HUGE Arena Above! */
+  .battle-fullscreen .battle-controls {
+    display: grid;
+    grid-template-columns: 168px 1fr;
+    align-items: stretch;
+    gap: 0.45rem;
+    padding: 0.35rem max(0.65rem, env(safe-area-inset-left)) max(0.35rem, env(safe-area-inset-bottom))
+      max(0.65rem, env(safe-area-inset-right));
+  }
+
+  .battle-fullscreen .battle-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 0.28rem;
+  }
+
+  .battle-fullscreen .battle-tabs .rpg-btn {
+    padding: 0.25rem 0.28rem;
+    font-size: 0.64rem;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .battle-fullscreen .battle-tabs .rpg-btn img {
+    inline-size: 14px;
+    block-size: 14px;
+  }
+
+  .battle-fullscreen .battle-move-grid {
+    gap: 0.28rem;
+  }
+
+  .battle-fullscreen .battle-move-btn {
+    padding: 0.26rem 0.45rem;
+    justify-content: center;
+  }
+
+  .battle-fullscreen .battle-move-btn .move-row-top {
+    font-size: 0.7rem;
+  }
+
+  .battle-fullscreen .battle-move-btn .move-row-meta {
+    font-size: 0.56rem;
+  }
+
+  /* Pin compact mini HP pills to outer corners so the two Ritmons stand 100% unobstructed in the center! */
+  .battle-fullscreen .battle-fighter {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+
+  .battle-fullscreen .battle-fighter--player {
+    flex-direction: row;
+  }
+
+  .battle-fullscreen .battle-fighter--enemy {
+    flex-direction: row-reverse;
+  }
+
+  .battle-fullscreen .battle-clearing-stage .battle-status-card {
+    inline-size: clamp(128px, 21vw, 166px);
+    align-self: flex-start;
+    margin-block-start: 0.2rem;
+  }
+
+  .battle-fullscreen .battle-platform {
+    inline-size: clamp(104px, 34vh, 146px);
+    block-size: clamp(104px, 34vh, 146px);
+    flex-shrink: 0;
+  }
+
+  /* Compact Lobby Team Card & Top Bar for 16:9 Phone Landscape */
+  .stumble-top-right {
+    gap: 0.3rem;
+  }
+
+  .stumble-currency-pill {
+    padding: 0.24rem 0.55rem;
+    font-size: 0.76rem;
+  }
+
+  .stumble-currency-pill img {
+    inline-size: 16px;
+    block-size: 16px;
+  }
+
+  .stumble-icon-btn {
+    padding: 0.3rem 0.55rem;
+    font-size: 0.7rem;
+  }
+
+  .stumble-team-card {
+    padding: 0.35rem;
+    gap: 0.25rem;
+    border-radius: 11px;
+  }
+
+  .stumble-team-head {
+    font-size: 0.6rem;
+  }
+
+  .stumble-mini-slot img {
+    inline-size: 24px;
+    block-size: 24px;
+  }
+
+  .stumble-mini-slot small {
+    font-size: 0.52rem;
+  }
+
+  /* Compact Chat Modal on 16:9 Phone Landscape */
+  .chat-modal-card--wide {
+    block-size: 94dvh;
+  }
+
+  .dm-split-layout {
+    grid-template-columns: 160px 1fr;
+  }
+}

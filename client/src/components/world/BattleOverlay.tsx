@@ -786,8 +786,8 @@ export function BattleOverlay({
                   WILD {recruitPrompt.enemy.species.name.toUpperCase()} DEFEATED!
                 </div>
                 <div style={{ fontSize: '0.84rem', color: '#cbd5e1' }}>
-                  Kya aap <strong>{recruitPrompt.enemy.species.name}</strong> (Lv.{recruitPrompt.enemy.level}) ko apna Pet
-                  Ritmon banana chahte ho?
+                  Recruit <strong>{recruitPrompt.enemy.species.name}</strong> (Lv.{recruitPrompt.enemy.level}) as your Pet
+                  Ritmon?
                 </div>
               </div>
             </div>
@@ -878,7 +878,9 @@ export function BattleOverlay({
 
             {panel === 'bag' && (
               <div className="battle-move-grid">
-                {items.map((it) => {
+                {items
+                  .filter((it) => it.category === 'heal' || it.category === 'capture')
+                  .map((it) => {
                   const qty = save.inventory[it.id] ?? 0;
                   const disabled = busy || qty <= 0 || (it.category === 'capture' && !request.canCapture);
                   return (
