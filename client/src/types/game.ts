@@ -175,6 +175,8 @@ export interface PlayerSave {
   ropeQuest: RopeQuestStatus;
   torchQuest: TorchQuestStatus;
   hasTorch: boolean;
+  portalVillage1Unlocked: boolean;
+  visitedMaps: string[];
   defeatedTrainers: string[];
   discoveredAreas: string[];
   inventory: Record<string, number>;

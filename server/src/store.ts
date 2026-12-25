@@ -214,6 +214,8 @@ export function createDefaultPlayerSave(displayName: string, playerCode: string)
     ropeQuest: 'not_started',
     torchQuest: 'not_started',
     hasTorch: false,
+    portalVillage1Unlocked: false,
+    visitedMaps: ['pehla'],
     defeatedTrainers: [],
     discoveredAreas: ['Ritmon Research Lab'],
     inventory: {

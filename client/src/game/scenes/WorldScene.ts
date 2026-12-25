@@ -66,6 +66,7 @@ export interface WorldSceneBridge {
   onUpdateAxeQuest?: (status: AxeQuestStatus) => void;
   onUpdateRopeQuest?: (status: RopeQuestStatus) => void;
   onUpdateTorchQuest?: (status: TorchQuestStatus) => void;
+  onUnlockVillage1Portal?: () => void;
 }
 
 interface WorldSceneInitData {
@@ -1433,8 +1434,8 @@ export class WorldScene extends Phaser.Scene {
         radius: 66,
       });
 
-      // 5. Return Ancient Warp Portal back to Map 5 Stone Pillars (unlocked once Map 5 / Torch quest reached!)
-      if (save.torchQuest !== 'not_started' || save.discoveredAreas.includes('Dense Jungle & Mountain Gate')) {
+      // 5. Return Ancient Warp Portal back to Map 5 — HIDDEN until player actually travels through Map 5 Portal into Village 1!
+      if (save.portalVillage1Unlocked) {
         const rpx = MAP1_RETURN_PORTAL_TILE.x * 32 + 16;
         const rpy = MAP1_RETURN_PORTAL_TILE.y * 32 + 16;
         const rOuter = this.add.ellipse(rpx, rpy, 48, 36, 0x38bdf8, 0.24).setDepth(4.5);
@@ -2527,6 +2528,10 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.flash(240, 56, 189, 248, false);
     this.isTransitioning = true;
     this.player?.setVelocity(0, 0);
+    if (targetMap === 'pehla') {
+      // Unlock the Village 1 return portal ONLY once the player actually arrives here via the Map 5 portal!
+      this.getBridge().onUnlockVillage1Portal?.();
+    }
     const dest =
       targetMap === 'pehla'
         ? { mapKey: 'pehla', spawnX: MAP1_RETURN_PORTAL_TILE.x * 32 + 16, spawnY: (MAP1_RETURN_PORTAL_TILE.y + 1.5) * 32, facing: 'down' as Direction }

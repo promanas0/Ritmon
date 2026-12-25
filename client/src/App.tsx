@@ -127,6 +127,7 @@ export function App() {
     setAxeQuest,
     setRopeQuest,
     setTorchQuest,
+    unlockVillage1Portal,
     updateHud,
     resetHud,
     saveWorldLocation,
@@ -752,6 +753,7 @@ export function App() {
         onUpdateAxeQuest={setAxeQuest}
         onUpdateRopeQuest={setRopeQuest}
         onUpdateTorchQuest={setTorchQuest}
+        onUnlockVillage1Portal={unlockVillage1Portal}
         onGameReady={handleGameReady}
       />
 

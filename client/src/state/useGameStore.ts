@@ -166,6 +166,8 @@ function createFallbackSave(): PlayerSave {
     ropeQuest: 'not_started',
     torchQuest: 'not_started',
     hasTorch: false,
+    portalVillage1Unlocked: false,
+    visitedMaps: ['pehla'],
     defeatedTrainers: [],
     discoveredAreas: ['Ritmon Research Lab'],
     inventory: {
@@ -217,6 +219,18 @@ function normalizeSave(raw?: Partial<PlayerSave>): PlayerSave {
     ropeQuest: raw.ropeQuest ?? 'not_started',
     torchQuest: raw.torchQuest ?? 'not_started',
     hasTorch: Boolean(raw.hasTorch || raw.torchQuest === 'completed' || (raw.inventory?.cave_torch ?? 0) > 0),
+    portalVillage1Unlocked: Boolean(raw.portalVillage1Unlocked),
+    visitedMaps: (() => {
+      const set = new Set<string>(['pehla']);
+      if (Array.isArray(raw.visitedMaps)) {
+        for (const m of raw.visitedMaps) if (typeof m === 'string' && m) set.add(m);
+      }
+      if (safeMap && !safeMap.startsWith('arena_')) {
+        const parent = safeMap.match(/^(pehla\d*)_/)?.[1] ?? safeMap;
+        set.add(parent);
+      }
+      return Array.from(set);
+    })(),
     defeatedTrainers: Array.isArray(raw.defeatedTrainers) ? raw.defeatedTrainers : [],
     inventory: { ...base.inventory, ...(raw.inventory ?? {}) },
     hud: { ...base.hud, ...(raw.hud ?? {}) },
@@ -860,6 +874,10 @@ export function useGameStore() {
     [updateSave]
   );
 
+  const unlockVillage1Portal = useCallback(() => {
+    updateSave((prev) => (prev.portalVillage1Unlocked ? prev : { ...prev, portalVillage1Unlocked: true }));
+  }, [updateSave]);
+
   const updateHud = useCallback((patch: Partial<HudSettings>) => {
     updateSave((prev) => ({ ...prev, hud: { ...prev.hud, ...patch } }));
   }, [updateSave]);
@@ -877,6 +895,13 @@ export function useGameStore() {
         const discovered = prev.discoveredAreas.includes(regionName)
           ? prev.discoveredAreas
           : [...prev.discoveredAreas, regionName];
+        const parentMap = currentMap.startsWith('arena_')
+          ? null
+          : (currentMap.match(/^(pehla\d*)_/)?.[1] ?? currentMap);
+        const visitedMaps =
+          parentMap && !prev.visitedMaps.includes(parentMap)
+            ? [...prev.visitedMaps, parentMap]
+            : prev.visitedMaps;
         return {
           ...prev,
           currentMap,
@@ -885,6 +910,7 @@ export function useGameStore() {
           posY: Math.round(posY),
           facing,
           discoveredAreas: discovered,
+          visitedMaps,
         };
       });
     },
@@ -929,6 +955,7 @@ export function useGameStore() {
     setAxeQuest,
     setRopeQuest,
     setTorchQuest,
+    unlockVillage1Portal,
     updateHud,
     resetHud,
     saveWorldLocation,

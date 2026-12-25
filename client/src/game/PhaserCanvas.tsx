@@ -57,6 +57,7 @@ interface PhaserCanvasProps {
   onUpdateAxeQuest: (status: AxeQuestStatus) => void;
   onUpdateRopeQuest: (status: RopeQuestStatus) => void;
   onUpdateTorchQuest: (status: TorchQuestStatus) => void;
+  onUnlockVillage1Portal: () => void;
   onGameReady: (api: {
     interact: () => void;
     dismissDialogue: () => void;
@@ -117,6 +118,7 @@ export function PhaserCanvas(props: PhaserCanvasProps) {
       onUpdateAxeQuest: (status) => propsRef.current.onUpdateAxeQuest(status),
       onUpdateRopeQuest: (status) => propsRef.current.onUpdateRopeQuest(status),
       onUpdateTorchQuest: (status) => propsRef.current.onUpdateTorchQuest(status),
+      onUnlockVillage1Portal: () => propsRef.current.onUnlockVillage1Portal(),
     };
 
     const game = new Phaser.Game({
