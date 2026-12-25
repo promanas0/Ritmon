@@ -20,31 +20,51 @@ export function RitmonsPage({ save, ritmons, moves, onToggleTeam, onBack }: Ritm
   const moveMap = useMemo(() => new Map(moves.map((m) => [m.id, m])), [moves]);
   const ownedBySpecies = useMemo(() => new Map(save.collection.map((c) => [c.speciesId, c])), [save.collection]);
 
+  const baseDexRitmons = useMemo(() => ritmons.filter((r) => r.stage === 'base'), [ritmons]);
+
+  const baseByEvoId = useMemo(() => {
+    const m = new Map<string, RitmonSpecies>();
+    for (const r of baseDexRitmons) {
+      if (r.evolvesTo) m.set(r.evolvesTo, r);
+    }
+    return m;
+  }, [baseDexRitmons]);
+
   const allTypes = useMemo(() => {
     const s = new Set<string>();
-    for (const r of ritmons) for (const t of r.types) s.add(t);
+    for (const r of baseDexRitmons) for (const t of r.types) s.add(t);
     return ['ALL', ...Array.from(s).sort()];
-  }, [ritmons]);
+  }, [baseDexRitmons]);
 
   const visibleDex = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return ritmons.filter((r) => {
+    return baseDexRitmons.filter((r) => {
+      const evo = r.evolvesTo ? speciesMap.get(r.evolvesTo) : undefined;
       if (typeFilter !== 'ALL' && !r.types.includes(typeFilter)) return false;
-      if (q && !r.name.toLowerCase().includes(q) && !r.types.some((t) => t.toLowerCase().includes(q))) return false;
+      if (
+        q &&
+        !r.name.toLowerCase().includes(q) &&
+        !(evo?.name.toLowerCase().includes(q)) &&
+        !r.types.some((t) => t.toLowerCase().includes(q))
+      ) {
+        return false;
+      }
       return true;
     });
-  }, [ritmons, search, typeFilter]);
+  }, [baseDexRitmons, speciesMap, search, typeFilter]);
 
-  const selectedSpecies = speciesMap.get(selectedSpeciesId) ?? ritmons[0];
+  const selectedSpecies = speciesMap.get(selectedSpeciesId) ?? baseDexRitmons[0] ?? ritmons[0];
   const selectedOwned = selectedSpecies ? ownedBySpecies.get(selectedSpecies.id) : undefined;
   const selectedEquipped = selectedOwned ? save.activeTeamIds.includes(selectedOwned.instanceId) : false;
 
   const inspectLevel = selectedOwned?.level ?? (selectedSpecies?.stage === 'evolved' ? 50 : 5);
-  const inspectUpgraded = Boolean(selectedOwned?.isUpgraded || inspectLevel >= 50);
+  const inspectUpgraded = Boolean(selectedOwned?.isUpgraded || selectedSpecies?.stage === 'evolved' || inspectLevel >= 50);
   const scaledStats = selectedSpecies ? calcStatsForLevel(selectedSpecies, inspectLevel, inspectUpgraded) : null;
   const learnset = selectedSpecies ? getSpeciesLearnset(selectedSpecies) : [];
   const activeMoveIds = selectedOwned && selectedSpecies ? resolveActiveMoveIds(selectedOwned, selectedSpecies) : [];
   const evoSpecies = selectedSpecies?.evolvesTo ? speciesMap.get(selectedSpecies.evolvesTo) : undefined;
+  const evoStatsLv50 = evoSpecies ? calcStatsForLevel(evoSpecies, 50, true) : null;
+  const preEvoBase = selectedSpecies ? baseByEvoId.get(selectedSpecies.id) : undefined;
 
   return (
     <div className="subpage-shell">
@@ -65,7 +85,7 @@ export function RitmonsPage({ save, ritmons, moves, onToggleTeam, onBack }: Ritm
                 My Ritmons ({save.collection.length})
               </button>
               <button type="button" className="auth-tab" aria-selected={tab === 'dex'} onClick={() => setTab('dex')}>
-                Full Dex ({ritmons.length})
+                Full Dex ({baseDexRitmons.length})
               </button>
             </div>
 
@@ -144,43 +164,49 @@ export function RitmonsPage({ save, ritmons, moves, onToggleTeam, onBack }: Ritm
 
           <div className="collection-grid ritmon-scroll-grid">
             {(tab === 'owned'
-              ? save.collection.map((inst) => ({ inst, sp: speciesMap.get(inst.speciesId) })).filter((x) => x.sp)
-              : visibleDex.map((sp) => ({ inst: ownedBySpecies.get(sp.id), sp }))
-            ).map(({ inst, sp }) => {
+              ? save.collection.map((inst) => ({ inst, sp: speciesMap.get(inst.speciesId), ownedEvo: undefined }))
+              : visibleDex.map((sp) => ({
+                  inst: ownedBySpecies.get(sp.id),
+                  ownedEvo: sp.evolvesTo ? ownedBySpecies.get(sp.evolvesTo) : undefined,
+                  sp,
+                }))
+            ).map(({ inst, ownedEvo, sp }) => {
               if (!sp) return null;
-              const isSelected = selectedSpecies?.id === sp.id;
-              const equipped = inst ? save.activeTeamIds.includes(inst.instanceId) : false;
+              const activeInst = inst ?? ownedEvo;
+              const isSelected = selectedSpecies?.id === sp.id || (sp.evolvesTo && selectedSpecies?.id === sp.evolvesTo);
+              const equipped = activeInst ? save.activeTeamIds.includes(activeInst.instanceId) : false;
+              const displaySp = tab === 'dex' && !inst && ownedEvo ? (speciesMap.get(ownedEvo.speciesId) ?? sp) : sp;
               return (
                 <button
                   key={inst ? inst.instanceId : sp.id}
                   type="button"
                   className={`ritmon-card ${equipped ? 'ritmon-card--equipped' : ''} ${isSelected ? 'ritmon-card--focused' : ''}`}
-                  onClick={() => setSelectedSpeciesId(sp.id)}
+                  onClick={() => setSelectedSpeciesId(tab === 'dex' ? sp.id : displaySp.id)}
                 >
                   <img
-                    src={`/${sp.battleSprite.replace(/^public\//, '')}`}
-                    alt={sp.name}
+                    src={`/${displaySp.battleSprite.replace(/^public\//, '')}`}
+                    alt={displaySp.name}
                     width={64}
                     height={64}
                     className="pixel-art"
                   />
                   <strong>
-                    #{String(sp.dex).padStart(2, '0')} {sp.name}
+                    #{String(sp.dex).padStart(2, '0')} {displaySp.name}
                   </strong>
                   <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-                    {sp.types.map((t) => (
+                    {displaySp.types.map((t) => (
                       <span key={t} className="type-chip">
                         {t}
                       </span>
                     ))}
                   </div>
-                  <span style={{ fontSize: '0.7rem', color: equipped ? '#86efac' : 'var(--text-muted)' }}>
+                  <span style={{ fontSize: '0.7rem', color: equipped ? '#86efac' : ownedEvo ? '#fde047' : 'var(--text-muted)' }}>
                     {equipped
-                      ? `★ Team · Lv.${inst?.level}`
-                      : inst
-                        ? `Lv.${inst.level} · HP ${inst.currentHp}/${inst.maxHp}`
-                        : sp.stage === 'evolved'
-                          ? '★ LV.50 UPGRADE'
+                      ? `★ Team · Lv.${activeInst?.level}`
+                      : ownedEvo
+                        ? `★ LV.50 UPGRADED · Lv.${ownedEvo.level}`
+                        : inst
+                          ? `Lv.${inst.level} · HP ${inst.currentHp}/${inst.maxHp}`
                           : sp.rarity.toUpperCase()}
                   </span>
                 </button>
@@ -312,31 +338,113 @@ export function RitmonsPage({ save, ritmons, moves, onToggleTeam, onBack }: Ritm
                 ))}
               </div>
 
-              {/* Level 50 Upgrade Preview */}
-              <div className="phase-note" style={{ padding: '0.6rem 0.75rem', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                {evoSpecies && (
-                  <img
-                    src={`/${evoSpecies.battleSprite.replace(/^public\//, '')}`}
-                    alt={evoSpecies.name}
-                    width={48}
-                    height={48}
-                    className="pixel-art"
-                  />
-                )}
-                <div style={{ fontSize: '0.78rem' }}>
-                  <strong style={{ color: '#fde047' }}>★ Level 50 Upgrade Form:</strong>{' '}
-                  {evoSpecies ? (
-                    <>
-                      Upgrades into <strong>{evoSpecies.name}</strong> (Bigger form + massive HP &amp; Power boost!)
-                    </>
-                  ) : (
-                    <>
-                      Awakens <strong>{selectedSpecies.upgradeName || `Apex ${selectedSpecies.name}`}</strong> (+30%
-                      Stats + Larger Apex Aura in battle!)
-                    </>
-                  )}
+              {/* Dedicated Level 50 Upgrade Form Showcase directly below Combat Stats! */}
+              {evoSpecies && evoStatsLv50 ? (
+                <div className="lv50-upgrade-card">
+                  <div className="lv50-upgrade-head">
+                    <strong className="rpg-pixel-font" style={{ color: '#fde047', fontSize: '0.78rem' }}>
+                      ★ LV.50 UPGRADE FORM
+                    </strong>
+                    <button
+                      type="button"
+                      className="rpg-btn rpg-btn--gold"
+                      style={{ padding: '0.2rem 0.55rem', fontSize: '0.68rem' }}
+                      onClick={() => setSelectedSpeciesId(evoSpecies.id)}
+                    >
+                      Inspect Lv.50 ▶
+                    </button>
+                  </div>
+
+                  <div className="lv50-upgrade-body">
+                    <div className="lv50-upgrade-art">
+                      <img
+                        src={`/${evoSpecies.battleSprite.replace(/^public\//, '')}`}
+                        alt={evoSpecies.name}
+                        width={92}
+                        height={92}
+                        className="pixel-art battle-mon-upgraded"
+                      />
+                    </div>
+                    <div className="lv50-upgrade-info">
+                      <div style={{ fontWeight: 800, color: '#fef08a', fontSize: '0.94rem' }}>
+                        ★ {evoSpecies.name}
+                      </div>
+                      {evoSpecies.title && (
+                        <div style={{ fontSize: '0.72rem', color: '#cbd5e1' }}>{evoSpecies.title}</div>
+                      )}
+                      <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', marginTop: '0.25rem' }}>
+                        {evoSpecies.types.map((t) => (
+                          <span key={t} className="type-chip">
+                            {t}
+                          </span>
+                        ))}
+                        <span className="type-chip" style={{ color: '#fde047' }}>
+                          AT LV.50
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="lv50-stats-preview">
+                    {(
+                      [
+                        ['HP', evoStatsLv50.maxHp, scaledStats.maxHp, 420],
+                        ['ATK', evoStatsLv50.atk, scaledStats.atk, 300],
+                        ['DEF', evoStatsLv50.def, scaledStats.def, 300],
+                        ['SPA', evoStatsLv50.spa, scaledStats.spa, 300],
+                        ['SPD', evoStatsLv50.spd, scaledStats.spd, 300],
+                        ['SPE', evoStatsLv50.spe, scaledStats.spe, 300],
+                      ] as const
+                    ).map(([label, lv50Val, curVal, maxScale]) => {
+                      const diff = lv50Val - curVal;
+                      return (
+                        <div key={label} className="stat-row">
+                          <span className="stat-label">{label}</span>
+                          <div className="stat-track">
+                            <div
+                              className="stat-fill stat-fill--lv50"
+                              style={{ inlineSize: `${Math.min(100, Math.round((lv50Val / maxScale) * 100))}%` }}
+                            />
+                          </div>
+                          <span className="stat-val" style={{ inlineSize: 'auto', minInlineSize: '72px', textAlign: 'end' }}>
+                            {lv50Val}{' '}
+                            {diff > 0 && <span style={{ color: '#4ade80', fontSize: '0.68rem' }}>(+{diff})</span>}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              ) : preEvoBase ? (
+                <div className="lv50-upgrade-card">
+                  <div className="lv50-upgrade-head">
+                    <strong className="rpg-pixel-font" style={{ color: '#fde047', fontSize: '0.76rem' }}>
+                      ★ LV.50 APEX EVOLUTION OF #{String(preEvoBase.dex).padStart(2, '0')} {preEvoBase.name.toUpperCase()}
+                    </strong>
+                    <button
+                      type="button"
+                      className="rpg-btn"
+                      style={{ padding: '0.2rem 0.55rem', fontSize: '0.68rem' }}
+                      onClick={() => setSelectedSpeciesId(preEvoBase.id)}
+                    >
+                      ← Base Form
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.78rem', color: '#cbd5e1' }}>
+                    <img
+                      src={`/${preEvoBase.battleSprite.replace(/^public\//, '')}`}
+                      alt={preEvoBase.name}
+                      width={48}
+                      height={48}
+                      className="pixel-art"
+                    />
+                    <span>
+                      Evolves from <strong>{preEvoBase.name}</strong> upon reaching <strong>Level 50</strong> with +30% Apex
+                      Combat Stats &amp; Golden Battle Aura!
+                    </span>
+                  </div>
+                </div>
+              ) : null}
             </>
           ) : (
             <p className="hud-sub">Select a Ritmon to inspect its powers and stats.</p>

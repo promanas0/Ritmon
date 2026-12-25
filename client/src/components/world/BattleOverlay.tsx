@@ -156,11 +156,43 @@ export function BattleOverlay({
   );
   const earnedXpByUidRef = useRef<Record<string, number>>({});
   const [earnedXpDisplay, setEarnedXpDisplay] = useState<Record<string, number>>({});
-  const [lungeActor, setLungeActor] = useState<'player' | 'enemy' | null>(null);
-  const [castActor, setCastActor] = useState<{ actor: 'player' | 'enemy'; color: string } | null>(null);
-  const [projectile, setProjectile] = useState<{ from: 'player' | 'enemy'; color: string; label: string } | null>(null);
+  const [lungeActor, setLungeActor] = useState<{ actor: 'player' | 'enemy'; style: 'rush' | 'leap' | 'combo' } | null>(null);
+  const [castActor, setCastActor] = useState<{ actor: 'player' | 'enemy'; color: string; isApex?: boolean } | null>(null);
+  const [moveCallout, setMoveCallout] = useState<{
+    id: number;
+    actor: 'player' | 'enemy';
+    monName: string;
+    moveName: string;
+    type: string;
+    color: string;
+    isApex: boolean;
+  } | null>(null);
+  const [projectile, setProjectile] = useState<{
+    from: 'player' | 'enemy';
+    color: string;
+    label: string;
+    style:
+      | 'fire_volley'
+      | 'water_wave'
+      | 'leaf_storm'
+      | 'lightning_bolt'
+      | 'ice_barrage'
+      | 'shadow_vortex'
+      | 'meteor_drop'
+      | 'fairy_star'
+      | 'wind_cyclone'
+      | 'energy_beam';
+    isApex?: boolean;
+  } | null>(null);
+  const [impactFx, setImpactFx] = useState<{
+    id: number;
+    target: 'player' | 'enemy';
+    color: string;
+    style: 'slash' | 'burst' | 'bolt' | 'vortex' | 'smash';
+    isApex?: boolean;
+  } | null>(null);
   const [arenaFlash, setArenaFlash] = useState<string | null>(null);
-  const [arenaShake, setArenaShake] = useState(false);
+  const [arenaShake, setArenaShake] = useState<false | 'normal' | 'heavy'>(false);
   const [activeVfx, setActiveVfx] = useState<{
     target: 'player' | 'enemy';
     col: number;
@@ -239,10 +271,44 @@ export function BattleOverlay({
     Normal: '#f8fafc',
   };
 
+  const TYPE_ICONS: Record<string, string> = {
+    Fire: '🔥',
+    Water: '🌊',
+    Grass: '🍃',
+    Electric: '⚡',
+    Ice: '❄️',
+    Poison: '☠️',
+    Shadow: '👻',
+    Void: '🌀',
+    Rock: '🪨',
+    Dragon: '🐉',
+    Wind: '🌪️',
+    Steel: '⚔️',
+    Fairy: '✨',
+    Undead: '💀',
+    Normal: '💥',
+  };
+
+  const resolveProjectileStyle = (move: MoveDef) => {
+    if (move.animation === 'lightning_strike' || move.type === 'Electric') return 'lightning_bolt' as const;
+    if (move.type === 'Fire' || move.type === 'Dragon') return 'fire_volley' as const;
+    if (move.type === 'Water') return 'water_wave' as const;
+    if (move.type === 'Wind') return 'wind_cyclone' as const;
+    if (move.type === 'Grass' || move.type === 'Poison') return 'leaf_storm' as const;
+    if (move.type === 'Ice') return 'ice_barrage' as const;
+    if (move.type === 'Shadow' || move.type === 'Void' || move.type === 'Undead') return 'shadow_vortex' as const;
+    if (move.type === 'Rock' || move.type === 'Steel') return 'meteor_drop' as const;
+    if (move.type === 'Fairy') return 'fairy_star' as const;
+    return 'energy_beam' as const;
+  };
+
   /**
-   * Two unmistakable battle animation styles:
-   * 1. PHYSICAL CONTACT: Ritmon physically sprints across the clearing into the opponent & slams them!
-   * 2. SPECIAL ELEMENTAL POWER: Ritmon charges a glowing aura, fires a HUGE elemental beam/blast across the arena, and explodes!
+   * High-impact, distinct elemental & physical battle choreography across all 70 Ritmon forms!
+   * - Callout banner shows Attacker + Elemental Move (+ Golden APEX badge for Lv.50 Upgraded forms!)
+   * - Physical: Combo X-Slash Dash, High-Arc Leap Slam, or Speed Tackle Rush!
+   * - Elemental Ranged/AoE: 10 distinct animated VFX (3-Fireball Volley, Sky Lightning Bolt, Tidal Wave,
+   *   4-Icicle Barrage, Swirling Leaf/Poison Storm, Shadow Vortex, Crashing Meteor, Wind Cyclone, Fairy Starlight!)
+   * - Every hit pops 8-way radial elemental sparks, shockwave rings, sprite sheet burst, and scaled screen quake!
    */
   const playAttackAnimation = async (
     actor: 'player' | 'enemy',
@@ -251,33 +317,48 @@ export function BattleOverlay({
     superEff?: boolean
   ) => {
     const target: 'player' | 'enemy' = actor === 'player' ? 'enemy' : 'player';
+    const actorMon = actor === 'player' ? pMon : eMon;
+    const isApex = Boolean(actorMon?.isUpgraded);
     const color = TYPE_COLORS[move.type] ?? '#38bdf8';
+    const isSlash = move.animation === 'slash_combo' || /slash|claw|blade|cut|fang|bite/i.test(move.name);
+    const isHeavySlam = /slam|smash|crush|stomp|quake|meteor|hammer|tusk|horn/i.test(move.name);
     const isPhysicalRush =
       move.category === 'physical' || move.animation === 'lunge_tackle' || move.animation === 'slash_combo';
 
     soundFx.playAttack(move.type, move.category);
+    setMoveCallout({
+      id: Date.now(),
+      actor,
+      monName: actorMon?.species.name ?? (actor === 'player' ? 'Ritmon' : 'Opponent'),
+      moveName: move.name,
+      type: move.type,
+      color,
+      isApex,
+    });
 
     if (move.category === 'status') {
-      // Buff power surge aura on the caster!
-      setCastActor({ actor, color });
+      setCastActor({ actor, color, isApex });
       if (dmgText) setDmgPopup({ id: Date.now(), target: actor, text: dmgText });
       await wait(520);
       setCastActor(null);
-      await wait(320);
+      await wait(300);
       setDmgPopup(null);
+      setMoveCallout(null);
       return;
     }
 
+    const projStyle = resolveProjectileStyle(move);
+
     if (isPhysicalRush) {
-      // PHYSICAL CONTACT: Ritmon rushes across the Jungle Clearing right into opponent!
-      setLungeActor(actor);
-      await wait(250);
+      const style = isSlash ? 'combo' : isHeavySlam ? 'leap' : 'rush';
+      if (isApex) setCastActor({ actor, color, isApex: true });
+      setLungeActor({ actor, style });
+      await wait(style === 'leap' ? 290 : 250);
     } else {
-      // ELEMENTAL RANGED POWER: Caster charges aura & launches HUGE glowing energy blast!
-      setCastActor({ actor, color });
-      await wait(220);
-      setProjectile({ from: actor, color, label: move.type.toUpperCase() });
-      await wait(320);
+      setCastActor({ actor, color, isApex });
+      await wait(190);
+      setProjectile({ from: actor, color, label: move.type.toUpperCase(), style: projStyle, isApex });
+      await wait(360);
       setProjectile(null);
       setCastActor(null);
     }
@@ -286,21 +367,35 @@ export function BattleOverlay({
       soundFx.playHit(Boolean(superEff));
     }
 
+    const impactStyle = isSlash
+      ? 'slash'
+      : projStyle === 'lightning_bolt'
+        ? 'bolt'
+        : projStyle === 'shadow_vortex'
+          ? 'vortex'
+          : isHeavySlam || projStyle === 'meteor_drop'
+            ? 'smash'
+            : 'burst';
+
     const cell = vfxSheet?.cells?.[move.vfx] ?? { col: 0, row: 0 };
-    setActiveVfx({ target, col: cell.col, row: cell.row, color, isPower: !isPhysicalRush });
+    setActiveVfx({ target, col: cell.col, row: cell.row, color, isPower: !isPhysicalRush || isApex });
+    setImpactFx({ id: Date.now(), target, color, style: impactStyle, isApex });
     setHitShake(target);
-    setArenaShake(true);
+    setArenaShake(superEff || isApex || impactStyle === 'smash' ? 'heavy' : 'normal');
     setArenaFlash(color);
     if (dmgText) setDmgPopup({ id: Date.now(), target, text: dmgText, superEff });
 
     await wait(440);
     setLungeActor(null);
+    setCastActor(null);
     setActiveVfx(null);
+    setImpactFx(null);
     setHitShake(null);
     setArenaShake(false);
     setArenaFlash(null);
-    await wait(460);
+    await wait(340);
     setDmgPopup(null);
+    setMoveCallout(null);
   };
 
   const buildHpSnapshot = (team: Combatant[]): Record<string, number> => {
@@ -613,7 +708,7 @@ export function BattleOverlay({
       onConsumeItem(item.id);
       soundFx.playSummon();
       pushLog(`You threw a ${item.name} at wild ${eMon.species.name}...`);
-      setProjectile({ from: 'player', color: '#c084fc', label: 'RIT ORB' });
+      setProjectile({ from: 'player', color: '#c084fc', label: 'RIT ORB', style: 'energy_beam' });
       await wait(280);
       setProjectile(null);
       const cell = vfxSheet?.cells?.['void_beam'] ?? { col: 3, row: 3 };
@@ -819,11 +914,32 @@ export function BattleOverlay({
       </header>
 
       {/* FULL-SCREEN DEDICATED JUNGLE BATTLE GROUND */}
-      <div className={`battle-arena-full ${arenaShake ? 'arena-impact-shake' : ''}`}>
+      <div
+        className={`battle-arena-full ${
+          arenaShake === 'heavy' ? 'arena-impact-shake-heavy' : arenaShake ? 'arena-impact-shake' : ''
+        }`}
+      >
         <BattleMapBackdrop mapKey={request.mapKey ?? save.currentMap} />
 
         {/* Live Mid-Battle Per-Defeat EXP Toast! */}
         {expToast && <div className="battle-exp-toast">{expToast}</div>}
+
+        {/* Crisp Dynamic Attack Move Callout Banner */}
+        {moveCallout && (
+          <div
+            key={moveCallout.id}
+            className={`battle-move-callout battle-move-callout--${moveCallout.actor} ${moveCallout.isApex ? 'battle-move-callout--apex' : ''}`}
+            style={{ borderColor: moveCallout.color, boxShadow: `0 0 22px ${moveCallout.color}88` }}
+          >
+            <span>{TYPE_ICONS[moveCallout.type] ?? '⚡'}</span>
+            <strong>
+              {moveCallout.isApex ? '★ ' : ''}
+              {moveCallout.monName.toUpperCase()}
+            </strong>
+            <span className="battle-move-callout-sep">used</span>
+            <span style={{ color: moveCallout.color, fontWeight: 900 }}>{moveCallout.moveName.toUpperCase()}!</span>
+          </div>
+        )}
 
         {/* Elemental Impact Screen Flash */}
         {arenaFlash && (
@@ -833,18 +949,85 @@ export function BattleOverlay({
           />
         )}
 
-        {/* BIG Multi-Layered Elemental Energy Beam / Projectile Blast */}
-        {projectile && (
+        {/* 10 DISTINCT ELEMENTAL ATTACK ANIMATIONS ACROSS ALL 70 RITMON FORMS! */}
+        {projectile && projectile.style === 'lightning_bolt' && (
           <div
-            className={`battle-power-blast ${
-              projectile.from === 'player' ? 'battle-power-blast--to-enemy' : 'battle-power-blast--to-player'
+            className={`battle-fx-lightning ${
+              projectile.from === 'player' ? 'battle-fx-target--enemy' : 'battle-fx-target--player'
+            }`}
+          >
+            <svg viewBox="0 0 90 220" width={96} height={220} aria-hidden="true">
+              <polygon
+                points="56,0 18,98 44,98 22,220 76,104 48,104 72,0"
+                fill="#fef08a"
+                stroke="#facc15"
+                strokeWidth="4"
+              />
+            </svg>
+          </div>
+        )}
+
+        {projectile && projectile.style === 'meteor_drop' && (
+          <div
+            className={`battle-fx-meteor-group ${
+              projectile.from === 'player' ? 'battle-fx-target--enemy' : 'battle-fx-target--player'
+            }`}
+          >
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="battle-fx-meteor"
+                style={{
+                  animationDelay: `${i * 70}ms`,
+                  left: `${(i - 1) * 38}px`,
+                  background: `radial-gradient(circle at 30% 30%, #ffffff, ${projectile.color} 55%, #1e293b 100%)`,
+                  boxShadow: `0 0 26px ${projectile.color}`,
+                }}
+              />
+            ))}
+          </div>
+        )}
+
+        {projectile && projectile.style === 'shadow_vortex' && (
+          <div
+            className={`battle-fx-vortex ${
+              projectile.from === 'player' ? 'battle-fx-target--enemy' : 'battle-fx-target--player'
             }`}
             style={{
-              background: `radial-gradient(circle, #ffffff 18%, ${projectile.color} 60%, transparent 100%)`,
-              boxShadow: `0 0 38px ${projectile.color}, 0 0 72px ${projectile.color}`,
+              borderColor: projectile.color,
+              boxShadow: `0 0 42px ${projectile.color}, inset 0 0 32px ${projectile.color}`,
             }}
           />
         )}
+
+        {projectile &&
+          projectile.style !== 'lightning_bolt' &&
+          projectile.style !== 'meteor_drop' &&
+          projectile.style !== 'shadow_vortex' && (
+            <div
+              className={`battle-fx-stream battle-fx-stream--${projectile.style} ${
+                projectile.from === 'player' ? 'battle-fx-stream--to-enemy' : 'battle-fx-stream--to-player'
+              } ${projectile.isApex ? 'battle-fx-stream--apex' : ''}`}
+            >
+              {(projectile.style === 'ice_barrage'
+                ? [0, 1, 2, 3]
+                : projectile.style === 'fire_volley' || projectile.style === 'leaf_storm' || projectile.style === 'fairy_star'
+                  ? [0, 1, 2]
+                  : [0]
+              ).map((i) => (
+                <div
+                  key={i}
+                  className={`battle-fx-orb battle-fx-orb--${projectile.style}`}
+                  style={{
+                    animationDelay: `${i * 55}ms`,
+                    top: `${(i - 1) * 18}px`,
+                    background: `radial-gradient(circle, #ffffff 18%, ${projectile.color} 60%, transparent 100%)`,
+                    boxShadow: `0 0 30px ${projectile.color}, 0 0 58px ${projectile.color}`,
+                  }}
+                />
+              ))}
+            </div>
+          )}
 
         {/* CENTERED INSIDE CLEAN SANDY CLEARING — Each Ritmon has ITS OWN Name & HP Bar directly above it! */}
         <div className="battle-clearing-stage">
@@ -904,12 +1087,18 @@ export function BattleOverlay({
 
             <div
               className={`battle-platform battle-platform--player ${hitShake === 'player' ? 'shake-hit' : ''} ${
-                lungeActor === 'player' ? 'lunge-player' : ''
+                lungeActor?.actor === 'player'
+                  ? lungeActor.style === 'leap'
+                    ? 'leap-player'
+                    : lungeActor.style === 'combo'
+                      ? 'combo-player'
+                      : 'lunge-player'
+                  : ''
               } ${castActor?.actor === 'player' ? 'cast-recoil-player' : ''}`}
             >
               {castActor?.actor === 'player' && (
                 <div
-                  className="cast-charge-aura"
+                  className={`cast-charge-aura ${castActor.isApex ? 'cast-charge-aura--apex' : ''}`}
                   style={{ borderColor: castActor.color, boxShadow: `0 0 32px ${castActor.color}` }}
                 />
               )}
@@ -954,6 +1143,26 @@ export function BattleOverlay({
                     }}
                   />
                 </>
+              )}
+              {impactFx?.target === 'player' && (
+                <div key={impactFx.id} className="battle-impact-layer" aria-hidden="true">
+                  {impactFx.style === 'slash' && (
+                    <div className="battle-fx-xslash" style={{ color: impactFx.color }} />
+                  )}
+                  <div className="battle-particles">
+                    {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+                      <span
+                        key={deg}
+                        className="battle-particle-spark"
+                        style={{
+                          ['--p-angle' as string]: `${deg}deg`,
+                          background: impactFx.color,
+                          boxShadow: `0 0 10px ${impactFx.color}`,
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
               )}
               {dmgPopup?.target === 'player' && (
                 <span
@@ -1015,12 +1224,18 @@ export function BattleOverlay({
 
             <div
               className={`battle-platform battle-platform--enemy ${hitShake === 'enemy' ? 'shake-hit' : ''} ${
-                lungeActor === 'enemy' ? 'lunge-enemy' : ''
+                lungeActor?.actor === 'enemy'
+                  ? lungeActor.style === 'leap'
+                    ? 'leap-enemy'
+                    : lungeActor.style === 'combo'
+                      ? 'combo-enemy'
+                      : 'lunge-enemy'
+                  : ''
               } ${castActor?.actor === 'enemy' ? 'cast-recoil-enemy' : ''}`}
             >
               {castActor?.actor === 'enemy' && (
                 <div
-                  className="cast-charge-aura"
+                  className={`cast-charge-aura ${castActor.isApex ? 'cast-charge-aura--apex' : ''}`}
                   style={{ borderColor: castActor.color, boxShadow: `0 0 32px ${castActor.color}` }}
                 />
               )}
@@ -1044,6 +1259,26 @@ export function BattleOverlay({
                     }}
                   />
                 </>
+              )}
+              {impactFx?.target === 'enemy' && (
+                <div key={impactFx.id} className="battle-impact-layer" aria-hidden="true">
+                  {impactFx.style === 'slash' && (
+                    <div className="battle-fx-xslash" style={{ color: impactFx.color }} />
+                  )}
+                  <div className="battle-particles">
+                    {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+                      <span
+                        key={deg}
+                        className="battle-particle-spark"
+                        style={{
+                          ['--p-angle' as string]: `${deg}deg`,
+                          background: impactFx.color,
+                          boxShadow: `0 0 10px ${impactFx.color}`,
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
               )}
               {dmgPopup?.target === 'enemy' && (
                 <span

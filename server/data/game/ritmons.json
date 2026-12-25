@@ -228,7 +228,7 @@
         "body_slam",
         "sand_tomb"
       ],
-      "evolvesTo": "ogrebrute",
+      "evolvesTo": "sandwarrior",
       "evolveLevel": 50,
       "habitats": [
         "pehla4.tmx",
@@ -258,7 +258,7 @@
           "moveId": "rock_smash"
         }
       ],
-      "upgradeName": "Ogrebrute",
+      "upgradeName": "Sandwarrior",
       "title": "Crag Ritmon",
       "ability": {
         "name": "Stone Shell",
@@ -417,7 +417,7 @@
         "razor_leaf",
         "thorn_crush"
       ],
-      "evolvesTo": "plantbeast",
+      "evolvesTo": "toxicrog",
       "evolveLevel": 50,
       "habitats": [
         "pehla2.tmx",
@@ -447,7 +447,7 @@
           "moveId": "solar_bloom"
         }
       ],
-      "upgradeName": "Plantbeast",
+      "upgradeName": "Toxicrog",
       "title": "Verdant Ritmon",
       "ability": {
         "name": "Overgrow Spirit",
@@ -927,7 +927,7 @@
         "quick_claw",
         "thorn_crush"
       ],
-      "evolvesTo": "toxicrog",
+      "evolvesTo": "deathserpent",
       "evolveLevel": 50,
       "habitats": [
         "pehla2.tmx",
@@ -957,7 +957,7 @@
           "moveId": "sludge_bomb"
         }
       ],
-      "upgradeName": "Toxicrog",
+      "upgradeName": "Deathserpent",
       "title": "Venomous Ritmon",
       "ability": {
         "name": "Venom Gland",
@@ -1117,7 +1117,7 @@
         "water_splash",
         "aqua_tackle"
       ],
-      "evolvesTo": "frosttusk",
+      "evolvesTo": "ghostblade",
       "evolveLevel": 50,
       "habitats": [
         "pehla4.tmx",
@@ -1147,7 +1147,7 @@
           "moveId": "blizzard_burst"
         }
       ],
-      "upgradeName": "Frosttusk",
+      "upgradeName": "Ghostblade",
       "title": "Glacial Water Ritmon",
       "ability": {
         "name": "Frost Armor",
@@ -1181,7 +1181,7 @@
         "sand_tomb",
         "lava_eruption"
       ],
-      "evolvesTo": "lavaguard",
+      "evolvesTo": "ironclaw",
       "evolveLevel": 50,
       "habitats": [
         "pehla4_hiddencave.tmx",
@@ -1211,7 +1211,7 @@
           "moveId": "fire_blast"
         }
       ],
-      "upgradeName": "Lavaguard",
+      "upgradeName": "Ironclaw",
       "title": "Blazing Rock Ritmon",
       "ability": {
         "name": "Blaze Core",
@@ -1501,7 +1501,7 @@
         "shadow_claw",
         "body_slam"
       ],
-      "evolvesTo": "stormfang",
+      "evolvesTo": "vampress",
       "evolveLevel": 50,
       "habitats": [
         "pehla2.tmx",
@@ -1531,7 +1531,7 @@
           "moveId": "nightmare_pulse"
         }
       ],
-      "upgradeName": "Stormfang",
+      "upgradeName": "Vampress",
       "title": "Umbral Ice Ritmon",
       "ability": {
         "name": "Night Veil",
