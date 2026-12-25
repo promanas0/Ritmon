@@ -184,6 +184,7 @@ export function BattleOverlay({
     label: string;
     vfxCol: number;
     vfxRow: number;
+    vfxSheetNum: 1 | 2 | 3;
     style:
       | 'fire_volley'
       | 'water_wave'
@@ -214,9 +215,17 @@ export function BattleOverlay({
     target: 'player' | 'enemy';
     col: number;
     row: number;
+    sheetNum: 1 | 2 | 3;
     color: string;
     isPower: boolean;
   } | null>(null);
+
+  const vfxSheetUrl = (sheetNum: 1 | 2 | 3) =>
+    sheetNum === 2
+      ? '/sprites/effects/battle_vfx_2.png'
+      : sheetNum === 3
+        ? '/sprites/effects/battle_vfx_3.png'
+        : '/sprites/effects/battle_vfx.png';
   const [hitShake, setHitShake] = useState<'player' | 'enemy' | null>(null);
   const [dmgPopup, setDmgPopup] = useState<{ id: number; target: 'player' | 'enemy'; text: string; superEff?: boolean; isHeal?: boolean } | null>(null);
   const [recruitPrompt, setRecruitPrompt] = useState<{
@@ -350,7 +359,8 @@ export function BattleOverlay({
     const isHeavySlam = /slam|smash|crush|stomp|quake|meteor|hammer|tusk|horn|tackle/i.test(move.name);
     const isPhysicalRush =
       move.category === 'physical' || move.animation === 'lunge_tackle' || move.animation === 'slash_combo';
-    const cell = vfxSheet?.cells?.[move.vfx] ?? { col: 0, row: 0 };
+    const cell = vfxSheet?.cells?.[move.vfx] ?? { col: 0, row: 0, sheet: 1 };
+    const sheetNum: 1 | 2 | 3 = cell.sheet ?? 1;
 
     soundFx.playAttack(move.type, move.category);
     setMoveCallout({
@@ -367,7 +377,7 @@ export function BattleOverlay({
       // Defensive / Shield / Buff moves (Black Shield, Steel Fortress, Aqua Shield!) wrap caster in the Nano Banana Hex Dome!
       setCastActor({ actor, color, isApex });
       setShieldDome({ actor, id: Date.now() });
-      setActiveVfx({ target: actor, col: cell.col, row: cell.row, color, isPower: true });
+      setActiveVfx({ target: actor, col: cell.col, row: cell.row, sheetNum, color, isPower: true });
       if (dmgText) setDmgPopup({ id: Date.now(), target: actor, text: dmgText });
       await wait(620);
       setCastActor(null);
@@ -395,6 +405,7 @@ export function BattleOverlay({
         label: move.type.toUpperCase(),
         vfxCol: cell.col,
         vfxRow: cell.row,
+        vfxSheetNum: sheetNum,
         style: projStyle,
         isApex,
       });
@@ -418,7 +429,7 @@ export function BattleOverlay({
             : 'burst';
 
     const hitReact = resolveHitReaction(move, isSlash);
-    setActiveVfx({ target, col: cell.col, row: cell.row, color, isPower: !isPhysicalRush || isApex });
+    setActiveVfx({ target, col: cell.col, row: cell.row, sheetNum, color, isPower: !isPhysicalRush || isApex });
     setImpactFx({
       id: Date.now(),
       target,
@@ -968,11 +979,11 @@ export function BattleOverlay({
       onConsumeItem(item.id);
       soundFx.playSummon();
       pushLog(`You threw a ${item.name} at wild ${eMon.species.name}...`);
-      setProjectile({ from: 'player', color: '#c084fc', label: 'RIT ORB', vfxCol: 2, vfxRow: 2, style: 'energy_beam' });
+      setProjectile({ from: 'player', color: '#c084fc', label: 'RIT ORB', vfxCol: 2, vfxRow: 2, vfxSheetNum: 1, style: 'energy_beam' });
       await wait(280);
       setProjectile(null);
-      const cell = vfxSheet?.cells?.['void_beam'] ?? { col: 3, row: 3 };
-      setActiveVfx({ target: 'enemy', col: cell.col, row: cell.row, color: '#c084fc', isPower: true });
+      const cell = vfxSheet?.cells?.['void_rift'] ?? { col: 2, row: 2, sheet: 1 };
+      setActiveVfx({ target: 'enemy', col: cell.col, row: cell.row, sheetNum: cell.sheet ?? 1, color: '#c084fc', isPower: true });
       await wait(440);
       setActiveVfx(null);
 
@@ -1216,7 +1227,7 @@ export function BattleOverlay({
               projectile.from === 'player' ? 'battle-vfx-flyer--to-enemy' : 'battle-vfx-flyer--to-player'
             } ${projectile.isApex ? 'battle-vfx-flyer--apex' : ''}`}
             style={{
-              backgroundImage: `url('/sprites/effects/battle_vfx.png')`,
+              backgroundImage: `url('${vfxSheetUrl(projectile.vfxSheetNum)}')`,
               backgroundPosition: `${-projectile.vfxCol * 144}px ${-projectile.vfxRow * 144}px`,
               backgroundSize: '576px 576px',
               filter: `drop-shadow(0 0 16px ${projectile.color})`,
@@ -1430,7 +1441,7 @@ export function BattleOverlay({
                   <div
                     className={`vfx-burst pixel-art ${activeVfx.isPower ? 'vfx-burst--mega' : ''}`}
                     style={{
-                      backgroundImage: `url('/sprites/effects/battle_vfx.png')`,
+                      backgroundImage: `url('${vfxSheetUrl(activeVfx.sheetNum)}')`,
                       backgroundPosition: `${-activeVfx.col * (activeVfx.isPower ? 160 : 128)}px ${-activeVfx.row * (activeVfx.isPower ? 160 : 128)}px`,
                       backgroundSize: activeVfx.isPower ? '640px 640px' : '512px 512px',
                     }}
@@ -1574,7 +1585,7 @@ export function BattleOverlay({
                   <div
                     className={`vfx-burst pixel-art ${activeVfx.isPower ? 'vfx-burst--mega' : ''}`}
                     style={{
-                      backgroundImage: `url('/sprites/effects/battle_vfx.png')`,
+                      backgroundImage: `url('${vfxSheetUrl(activeVfx.sheetNum)}')`,
                       backgroundPosition: `${-activeVfx.col * (activeVfx.isPower ? 160 : 128)}px ${-activeVfx.row * (activeVfx.isPower ? 160 : 128)}px`,
                       backgroundSize: activeVfx.isPower ? '640px 640px' : '512px 512px',
                     }}

@@ -62,7 +62,7 @@ export interface VfxSheetMeta {
   frameHeight: number;
   columns: number;
   rows: number;
-  cells: Record<string, { col: number; row: number }>;
+  cells: Record<string, { col: number; row: number; sheet?: 1 | 2 | 3 }>;
 }
 
 export type TypeChart = Record<string, { strong: string[]; weak: string[] }>;

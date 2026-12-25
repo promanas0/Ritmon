@@ -10,115 +10,288 @@
     "cells": {
       "tackle_impact": {
         "col": 0,
-        "row": 0
+        "row": 0,
+        "sheet": 1
       },
       "fire_blast": {
         "col": 1,
-        "row": 0
-      },
-      "ember_spark": {
-        "col": 1,
-        "row": 0
+        "row": 0,
+        "sheet": 1
       },
       "fire_storm": {
         "col": 2,
-        "row": 0
+        "row": 0,
+        "sheet": 1
       },
       "black_shield": {
         "col": 3,
-        "row": 0
+        "row": 0,
+        "sheet": 1
       },
       "sky_thunder": {
         "col": 0,
-        "row": 1
-      },
-      "thunder_bolt": {
-        "col": 0,
-        "row": 1
+        "row": 1,
+        "sheet": 1
       },
       "ice_sword": {
         "col": 1,
-        "row": 1
-      },
-      "ice_shard": {
-        "col": 1,
-        "row": 1
-      },
-      "blizzard_burst": {
-        "col": 1,
-        "row": 1
-      },
-      "water_splash": {
-        "col": 2,
-        "row": 1
+        "row": 1,
+        "sheet": 1
       },
       "hydro_surge": {
         "col": 2,
-        "row": 1
+        "row": 1,
+        "sheet": 1
       },
       "razor_leaf": {
         "col": 3,
-        "row": 1
-      },
-      "vine_whip": {
-        "col": 3,
-        "row": 1
+        "row": 1,
+        "sheet": 1
       },
       "leaf_storm": {
         "col": 3,
-        "row": 1
-      },
-      "venom_splash": {
-        "col": 0,
-        "row": 2
+        "row": 1,
+        "sheet": 1
       },
       "venom_nova": {
         "col": 0,
-        "row": 2
+        "row": 2,
+        "sheet": 1
       },
       "shadow_claw": {
         "col": 1,
-        "row": 2
-      },
-      "void_beam": {
-        "col": 2,
-        "row": 2
+        "row": 2,
+        "sheet": 1
       },
       "void_rift": {
         "col": 2,
-        "row": 2
+        "row": 2,
+        "sheet": 1
       },
-      "rock_smash": {
-        "col": 3,
-        "row": 2
+      "void_pulse": {
+        "col": 2,
+        "row": 2,
+        "sheet": 1
       },
       "meteor_crash": {
         "col": 3,
-        "row": 2
+        "row": 2,
+        "sheet": 1
       },
-      "claw_slash": {
-        "col": 0,
-        "row": 3
+      "rock_smash": {
+        "col": 3,
+        "row": 2,
+        "sheet": 1
       },
       "iron_blade": {
         "col": 0,
-        "row": 3
+        "row": 3,
+        "sheet": 1
       },
       "dragon_breath": {
         "col": 1,
-        "row": 3
+        "row": 3,
+        "sheet": 1
       },
-      "wind_gust": {
-        "col": 2,
-        "row": 3
+      "dragon_meteor": {
+        "col": 1,
+        "row": 3,
+        "sheet": 1
       },
       "wind_cyclone": {
         "col": 2,
-        "row": 3
+        "row": 3,
+        "sheet": 1
+      },
+      "wind_gust": {
+        "col": 2,
+        "row": 3,
+        "sheet": 1
       },
       "starlight_burst": {
         "col": 3,
-        "row": 3
+        "row": 3,
+        "sheet": 1
+      },
+      "sweet_spark": {
+        "col": 3,
+        "row": 3,
+        "sheet": 1
+      },
+      "ember_spark": {
+        "col": 0,
+        "row": 0,
+        "sheet": 2
+      },
+      "flame_charge": {
+        "col": 1,
+        "row": 0,
+        "sheet": 2
+      },
+      "lava_eruption": {
+        "col": 2,
+        "row": 0,
+        "sheet": 2
+      },
+      "water_splash": {
+        "col": 3,
+        "row": 0,
+        "sheet": 2
+      },
+      "aqua_tackle": {
+        "col": 0,
+        "row": 1,
+        "sheet": 2
+      },
+      "tidal_crush": {
+        "col": 1,
+        "row": 1,
+        "sheet": 2
+      },
+      "aqua_shield": {
+        "col": 2,
+        "row": 1,
+        "sheet": 2
+      },
+      "vine_whip": {
+        "col": 3,
+        "row": 1,
+        "sheet": 2
+      },
+      "thorn_crush": {
+        "col": 0,
+        "row": 2,
+        "sheet": 2
+      },
+      "solar_bloom": {
+        "col": 1,
+        "row": 2,
+        "sheet": 2
+      },
+      "spark_dash": {
+        "col": 2,
+        "row": 2,
+        "sheet": 2
+      },
+      "thunder_bolt": {
+        "col": 3,
+        "row": 2,
+        "sheet": 2
+      },
+      "ice_shard": {
+        "col": 0,
+        "row": 3,
+        "sheet": 2
+      },
+      "frost_bite": {
+        "col": 1,
+        "row": 3,
+        "sheet": 2
+      },
+      "blizzard_burst": {
+        "col": 2,
+        "row": 3,
+        "sheet": 2
+      },
+      "claw_slash": {
+        "col": 3,
+        "row": 3,
+        "sheet": 2
+      },
+      "quick_claw": {
+        "col": 3,
+        "row": 3,
+        "sheet": 2
+      },
+      "body_slam": {
+        "col": 0,
+        "row": 0,
+        "sheet": 3
+      },
+      "titan_tackle": {
+        "col": 1,
+        "row": 0,
+        "sheet": 3
+      },
+      "royal_command": {
+        "col": 2,
+        "row": 0,
+        "sheet": 3
+      },
+      "rock_throw": {
+        "col": 3,
+        "row": 0,
+        "sheet": 3
+      },
+      "sand_tomb": {
+        "col": 0,
+        "row": 1,
+        "sheet": 3
+      },
+      "venom_splash": {
+        "col": 1,
+        "row": 1,
+        "sheet": 3
+      },
+      "sludge_bomb": {
+        "col": 2,
+        "row": 1,
+        "sheet": 3
+      },
+      "shadow_sneak": {
+        "col": 3,
+        "row": 1,
+        "sheet": 3
+      },
+      "nightmare_pulse": {
+        "col": 0,
+        "row": 2,
+        "sheet": 3
+      },
+      "phantom_slash": {
+        "col": 1,
+        "row": 2,
+        "sheet": 3
+      },
+      "bone_rush": {
+        "col": 2,
+        "row": 2,
+        "sheet": 3
+      },
+      "soul_arrow": {
+        "col": 3,
+        "row": 2,
+        "sheet": 3
+      },
+      "steel_fortress": {
+        "col": 0,
+        "row": 3,
+        "sheet": 3
+      },
+      "iron_bash": {
+        "col": 0,
+        "row": 3,
+        "sheet": 3
+      },
+      "chrono_gear": {
+        "col": 1,
+        "row": 3,
+        "sheet": 3
+      },
+      "dragon_claw": {
+        "col": 2,
+        "row": 3,
+        "sheet": 3
+      },
+      "void_beam": {
+        "col": 3,
+        "row": 3,
+        "sheet": 3
+      },
+      "cursed_grasp": {
+        "col": 0,
+        "row": 2,
+        "sheet": 3
       }
     }
   },
@@ -319,7 +492,7 @@
       "accuracy": 100,
       "pp": 25,
       "priority": 1,
-      "vfx": "claw_slash",
+      "vfx": "quick_claw",
       "animation": "slash_combo",
       "desc": "Strikes first with a swift claw slash."
     },
@@ -331,7 +504,7 @@
       "power": 75,
       "accuracy": 95,
       "pp": 15,
-      "vfx": "tackle_impact",
+      "vfx": "body_slam",
       "animation": "lunge_tackle",
       "status": {
         "effect": "paralyze",
@@ -347,7 +520,7 @@
       "power": 0,
       "accuracy": 100,
       "pp": 20,
-      "vfx": "tackle_impact",
+      "vfx": "royal_command",
       "animation": "status_buff",
       "status": {
         "effect": "attack_up",
@@ -379,7 +552,7 @@
       "power": 65,
       "accuracy": 95,
       "pp": 20,
-      "vfx": "ember_spark",
+      "vfx": "flame_charge",
       "animation": "lunge_tackle",
       "status": {
         "effect": "burn",
@@ -411,7 +584,7 @@
       "power": 95,
       "accuracy": 90,
       "pp": 10,
-      "vfx": "fire_blast",
+      "vfx": "lava_eruption",
       "animation": "aoe_burst",
       "status": {
         "effect": "burn",
@@ -439,7 +612,7 @@
       "power": 65,
       "accuracy": 95,
       "pp": 20,
-      "vfx": "water_splash",
+      "vfx": "aqua_tackle",
       "animation": "lunge_tackle",
       "desc": "Surrounds body in rushing water and rams the foe."
     },
@@ -463,7 +636,7 @@
       "power": 100,
       "accuracy": 85,
       "pp": 8,
-      "vfx": "hydro_surge",
+      "vfx": "tidal_crush",
       "animation": "wave_surge",
       "desc": "Crushes the target beneath deep-sea pressure."
     },
@@ -499,7 +672,7 @@
       "power": 100,
       "accuracy": 90,
       "pp": 8,
-      "vfx": "razor_leaf",
+      "vfx": "solar_bloom",
       "animation": "aoe_burst",
       "desc": "Releases concentrated sunlight and razor petals."
     },
@@ -511,7 +684,7 @@
       "power": 85,
       "accuracy": 95,
       "pp": 12,
-      "vfx": "vine_whip",
+      "vfx": "thorn_crush",
       "animation": "lunge_tackle",
       "desc": "Entangles and slams the target with thorny jungle vines."
     },
@@ -523,7 +696,7 @@
       "power": 55,
       "accuracy": 100,
       "pp": 20,
-      "vfx": "thunder_bolt",
+      "vfx": "spark_dash",
       "animation": "lunge_tackle",
       "status": {
         "effect": "paralyze",
@@ -568,7 +741,7 @@
       "power": 70,
       "accuracy": 95,
       "pp": 18,
-      "vfx": "ice_shard",
+      "vfx": "frost_bite",
       "animation": "slash_combo",
       "status": {
         "effect": "freeze",
@@ -600,7 +773,7 @@
       "power": 50,
       "accuracy": 95,
       "pp": 25,
-      "vfx": "rock_smash",
+      "vfx": "rock_throw",
       "animation": "projectile_blast",
       "desc": "Picks up and hurls heavy stones at the target."
     },
@@ -624,7 +797,7 @@
       "power": 75,
       "accuracy": 90,
       "pp": 15,
-      "vfx": "rock_smash",
+      "vfx": "sand_tomb",
       "animation": "aoe_burst",
       "desc": "Traps the enemy inside a raging desert vortex."
     },
@@ -652,7 +825,7 @@
       "power": 90,
       "accuracy": 95,
       "pp": 12,
-      "vfx": "venom_splash",
+      "vfx": "sludge_bomb",
       "animation": "aoe_burst",
       "status": {
         "effect": "poison",
@@ -669,7 +842,7 @@
       "accuracy": 100,
       "pp": 25,
       "priority": 1,
-      "vfx": "shadow_claw",
+      "vfx": "shadow_sneak",
       "animation": "slash_combo",
       "desc": "Extends a dark shadow to strike the foe first."
     },
@@ -693,7 +866,7 @@
       "power": 95,
       "accuracy": 90,
       "pp": 10,
-      "vfx": "shadow_claw",
+      "vfx": "nightmare_pulse",
       "animation": "aoe_burst",
       "status": {
         "effect": "flinch",
@@ -709,7 +882,7 @@
       "power": 65,
       "accuracy": 95,
       "pp": 20,
-      "vfx": "claw_slash",
+      "vfx": "bone_rush",
       "animation": "slash_combo",
       "desc": "Rapidly strikes the enemy with cursed bone weapons."
     },
@@ -721,7 +894,7 @@
       "power": 85,
       "accuracy": 95,
       "pp": 12,
-      "vfx": "shadow_claw",
+      "vfx": "soul_arrow",
       "animation": "projectile_blast",
       "desc": "Fires a spectral energy bolt that pierces armor."
     },
@@ -733,7 +906,7 @@
       "power": 75,
       "accuracy": 95,
       "pp": 15,
-      "vfx": "tackle_impact",
+      "vfx": "iron_bash",
       "animation": "lunge_tackle",
       "desc": "Slams the enemy with solid forged steel."
     },
@@ -745,7 +918,7 @@
       "power": 0,
       "accuracy": 100,
       "pp": 15,
-      "vfx": "claw_slash",
+      "vfx": "steel_fortress",
       "animation": "status_buff",
       "status": {
         "effect": "defense_up",
@@ -761,7 +934,7 @@
       "power": 90,
       "accuracy": 95,
       "pp": 10,
-      "vfx": "thunder_bolt",
+      "vfx": "chrono_gear",
       "animation": "projectile_blast",
       "desc": "Launches spinning clockwork energy blades."
     },
@@ -785,7 +958,7 @@
       "power": 90,
       "accuracy": 90,
       "pp": 10,
-      "vfx": "wind_gust",
+      "vfx": "wind_cyclone",
       "animation": "aoe_burst",
       "desc": "Tears across the arena with a roaring tornado."
     },
@@ -797,7 +970,7 @@
       "power": 65,
       "accuracy": 100,
       "pp": 20,
-      "vfx": "ember_spark",
+      "vfx": "sweet_spark",
       "animation": "projectile_blast",
       "desc": "Dazzles the target with magical sugar starlight."
     },
@@ -809,7 +982,7 @@
       "power": 85,
       "accuracy": 95,
       "pp": 15,
-      "vfx": "fire_blast",
+      "vfx": "dragon_breath",
       "animation": "wave_surge",
       "status": {
         "effect": "paralyze",
@@ -825,7 +998,7 @@
       "power": 80,
       "accuracy": 100,
       "pp": 15,
-      "vfx": "claw_slash",
+      "vfx": "dragon_claw",
       "animation": "slash_combo",
       "desc": "Rends the enemy with fierce razor-sharp dragon claws."
     },
@@ -837,7 +1010,7 @@
       "power": 75,
       "accuracy": 100,
       "pp": 15,
-      "vfx": "void_beam",
+      "vfx": "void_pulse",
       "animation": "projectile_blast",
       "desc": "Projects a distorting ripple of cosmic void energy."
     },
@@ -925,7 +1098,7 @@
       "power": 0,
       "accuracy": 100,
       "pp": 15,
-      "vfx": "black_shield",
+      "vfx": "aqua_shield",
       "animation": "status_buff",
       "status": {
         "effect": "defense_up",
@@ -965,7 +1138,7 @@
       "power": 120,
       "accuracy": 85,
       "pp": 5,
-      "vfx": "dragon_breath",
+      "vfx": "dragon_meteor",
       "animation": "aoe_burst",
       "desc": "Rains down crimson draconic comets with devastating force."
     },
@@ -1041,7 +1214,7 @@
       "power": 102,
       "accuracy": 95,
       "pp": 10,
-      "vfx": "shadow_claw",
+      "vfx": "phantom_slash",
       "animation": "slash_combo",
       "desc": "Slices through defenses with triple spectral shadow blades."
     },
@@ -1053,7 +1226,7 @@
       "power": 104,
       "accuracy": 90,
       "pp": 8,
-      "vfx": "void_rift",
+      "vfx": "cursed_grasp",
       "animation": "aoe_burst",
       "desc": "Summons ancient spectral flames to grip and drain the foe."
     },
@@ -1065,7 +1238,7 @@
       "power": 100,
       "accuracy": 95,
       "pp": 10,
-      "vfx": "tackle_impact",
+      "vfx": "titan_tackle",
       "animation": "lunge_tackle",
       "desc": "An unstoppable full-force charge that shakes the entire arena."
     }
