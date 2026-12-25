@@ -795,6 +795,7 @@ export function App() {
         overlayActive={overlayActive}
         virtualInputRef={virtualInputRef}
         remotePlayersRef={chat.remotePlayersRef}
+        chatBubblesRef={chat.chatBubblesRef}
         onWorldMove={chat.emitWorldMove}
         onHealPadUsed={healAllRitmons}
         onAutoArenaFight={handleAutoArenaFight}

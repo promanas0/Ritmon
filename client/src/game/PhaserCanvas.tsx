@@ -15,7 +15,7 @@ import type {
   VirtualInputState,
   WorldHudState,
 } from '../types/game';
-import type { LiveWorldPlayer } from '../state/useGlobalChat';
+import type { HeadChatBubble, LiveWorldPlayer } from '../state/useGlobalChat';
 import { BootScene } from './scenes/BootScene';
 import { WorldScene, type WorldSceneBridge } from './scenes/WorldScene';
 
@@ -30,6 +30,7 @@ interface PhaserCanvasProps {
   overlayActive: boolean;
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
   remotePlayersRef: React.MutableRefObject<LiveWorldPlayer[]>;
+  chatBubblesRef?: React.MutableRefObject<Record<string, HeadChatBubble>>;
   onWorldMove: (payload: {
     mapKey: string;
     x: number;
@@ -103,6 +104,7 @@ export function PhaserCanvas(props: PhaserCanvasProps) {
       },
       isOverlayActive: () => propsRef.current.overlayActive,
       getRemotePlayers: () => propsRef.current.remotePlayersRef.current,
+      getChatBubbles: () => propsRef.current.chatBubblesRef?.current ?? {},
       onWorldMove: (payload) => propsRef.current.onWorldMove(payload),
       onHealPadUsed: () => propsRef.current.onHealPadUsed(),
       onAutoArenaFight: (opp) => propsRef.current.onAutoArenaFight(opp),

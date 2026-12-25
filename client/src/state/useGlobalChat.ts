@@ -151,6 +151,13 @@ export interface PvpPerspectiveView {
 
 export type IncomingPvpStart = PvpPerspectiveView;
 
+export interface HeadChatBubble {
+  id: string;
+  text: string;
+  channel: 'global' | 'server';
+  expiresAt: number;
+}
+
 export interface RoomRoundUpdatePayload {
   room: {
     code: string;
@@ -202,6 +209,7 @@ export function useGlobalChat(
 
   const socketRef = useRef<Socket | null>(null);
   const remotePlayersRef = useRef<LiveWorldPlayer[]>([]);
+  const chatBubblesRef = useRef<Record<string, HeadChatBubble>>({});
   const onWorldJoinedCbRef = useRef<((info: WorldServerInfo) => void) | null>(null);
   const onPvpStartRef = useRef(onPvpStart);
   onPvpStartRef.current = onPvpStart;
@@ -282,6 +290,14 @@ export function useGlobalChat(
     });
 
     socket.on('chat:message', (msg: GlobalChatMessage) => {
+      if (msg.senderId && msg.body) {
+        chatBubblesRef.current[msg.senderId] = {
+          id: msg.id,
+          text: msg.body.slice(0, 72),
+          channel: 'global',
+          expiresAt: Date.now() + 6000,
+        };
+      }
       setMessages((prev) => {
         if (prev.some((m) => m.id === msg.id)) return prev;
         // Replace matching optimistic message sent within the last 6s so there are ZERO duplicates!
@@ -306,6 +322,14 @@ export function useGlobalChat(
 
     socket.on('server_chat:message', (msg: GlobalChatMessage) => {
       const normalized = { ...msg, channel: 'server' as const };
+      if (msg.senderId && msg.body) {
+        chatBubblesRef.current[msg.senderId] = {
+          id: msg.id,
+          text: msg.body.slice(0, 72),
+          channel: 'server',
+          expiresAt: Date.now() + 6000,
+        };
+      }
       setServerMessages((prev) => {
         if (prev.some((m) => m.id === msg.id)) return prev;
         const optIdx = prev.findIndex(
@@ -577,6 +601,12 @@ export function useGlobalChat(
           createdAt: new Date().toISOString(),
         };
         setMessages((prev) => [...prev.slice(-199), optMsg]);
+        chatBubblesRef.current[me.userId] = {
+          id: optMsg.id,
+          text: text.slice(0, 72),
+          channel: 'global',
+          expiresAt: Date.now() + 6000,
+        };
       }
 
       if (socketRef.current?.connected) {
@@ -629,6 +659,12 @@ export function useGlobalChat(
           createdAt: new Date().toISOString(),
         };
         setServerMessages((prev) => [...prev.slice(-79), optMsg]);
+        chatBubblesRef.current[me.userId] = {
+          id: optMsg.id,
+          text: text.slice(0, 72),
+          channel: 'server',
+          expiresAt: Date.now() + 6000,
+        };
       }
       if (socketRef.current?.connected) {
         socketRef.current.emit('server_chat:send', { body: text, sharedLocation: sharedLocation ?? null });
@@ -779,6 +815,7 @@ export function useGlobalChat(
     errorMsg,
     worldServerInfo,
     remotePlayersRef,
+    chatBubblesRef,
     notifications,
     pushNotification,
     dismissNotification,

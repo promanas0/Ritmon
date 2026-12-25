@@ -26,7 +26,7 @@ import {
   type TrainerNpcDef,
 } from '../world/worldEncounters';
 import { soundFx } from '../audio/soundFx';
-import type { LiveWorldPlayer } from '../../state/useGlobalChat';
+import type { HeadChatBubble, LiveWorldPlayer } from '../../state/useGlobalChat';
 
 export interface WorldSceneBridge {
   myUserId: string;
@@ -39,6 +39,7 @@ export interface WorldSceneBridge {
   virtualInput: VirtualInputState;
   isOverlayActive: () => boolean;
   getRemotePlayers?: () => LiveWorldPlayer[];
+  getChatBubbles?: () => Record<string, HeadChatBubble>;
   onWorldMove?: (payload: {
     mapKey: string;
     x: number;
@@ -275,6 +276,12 @@ export class WorldScene extends Phaser.Scene {
   private pvpCooldownUntil = 0;
   private nearbyPvpPlayer: LiveWorldPlayer | null = null;
 
+  // Floating RPG Speech Bubbles above player & online players' heads when chatting!
+  private speechBubbles = new Map<
+    string,
+    { container: Phaser.GameObjects.Container; bubbleId: string; text: string; expiresAt: number }
+  >();
+
   constructor() {
     super({ key: 'WorldScene' });
   }
@@ -338,6 +345,7 @@ export class WorldScene extends Phaser.Scene {
     this.healPads = [];
     this.healPadCooldownUntil = 0;
     this.remoteSprites.clear();
+    this.speechBubbles.clear();
     this.lastMoveEmitAt = 0;
     this.wasMovingLastEmit = false;
     this.pvpCooldownUntil = 0;
@@ -365,6 +373,8 @@ export class WorldScene extends Phaser.Scene {
     this.sceneShutdown = false;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.sceneShutdown = true;
+      for (const b of this.speechBubbles.values()) b.container.destroy();
+      this.speechBubbles.clear();
       this.darkOverlayImg?.destroy();
       this.darkOverlayImg = undefined;
       this.darkOverlayTex = undefined;
@@ -3359,6 +3369,9 @@ export class WorldScene extends Phaser.Scene {
       this.input.keyboard.enabled = !bridge.isOverlayActive() && !typingInInput;
     }
 
+    // Keep speech bubbles & remote players ticking smoothly even while Chat overlay is open!
+    this.syncChatBubbles();
+
     if (this.encounterLock || bridge.isOverlayActive() || typingInInput) {
       this.player.setVelocity(0, 0);
       this.player.play(`${this.outfitId}_idle_${this.facing}`, true);
@@ -3930,6 +3943,90 @@ export class WorldScene extends Phaser.Scene {
         entry.shadow.destroy();
         entry.label.destroy();
         this.remoteSprites.delete(uid);
+      }
+    }
+  }
+
+  /** Renders floating RPG speech bubbles right above players' heads for ~6 seconds after chatting! */
+  private syncChatBubbles(): void {
+    const bridge = this.getBridge();
+    const bubbles = bridge.getChatBubbles?.();
+    if (!bubbles || !this.player) return;
+
+    const now = Date.now();
+    const activeIds = new Set<string>();
+
+    // Collect positions of local player + all visible remote players on this map
+    const targets: { userId: string; x: number; y: number }[] = [
+      { userId: bridge.myUserId, x: this.player.x, y: this.player.y },
+    ];
+    for (const [uid, entry] of this.remoteSprites.entries()) {
+      targets.push({ userId: uid, x: entry.sprite.x, y: entry.sprite.y });
+    }
+
+    for (const t of targets) {
+      const msg = bubbles[t.userId];
+      if (!msg || msg.expiresAt <= now) continue;
+      activeIds.add(t.userId);
+
+      let existing = this.speechBubbles.get(t.userId);
+      if (!existing || existing.text !== msg.text || Math.abs(existing.expiresAt - msg.expiresAt) > 1500) {
+        if (existing) existing.container.destroy();
+
+        const txt = this.add
+          .text(0, 0, msg.text, {
+            fontFamily: 'Segoe UI, sans-serif',
+            fontSize: '10px',
+            fontStyle: 'bold',
+            color: '#0f172a',
+            align: 'center',
+            wordWrap: { width: 138, useAdvancedWrap: true },
+          })
+          .setOrigin(0.5);
+
+        const padX = 7;
+        const padY = 4;
+        const bw = Math.max(30, txt.width + padX * 2);
+        const bh = Math.max(18, txt.height + padY * 2);
+        const borderCol = msg.channel === 'server' ? 0x22c55e : 0xfacc15;
+
+        const bg = this.add.graphics();
+        // Rounded speech box + pointer tail aiming down at player's head
+        bg.fillStyle(0xf8fafc, 0.96);
+        bg.lineStyle(2, borderCol, 1);
+        bg.fillRoundedRect(-bw / 2, -bh, bw, bh, 7);
+        bg.strokeRoundedRect(-bw / 2, -bh, bw, bh, 7);
+        bg.fillStyle(0xf8fafc, 0.96);
+        bg.fillTriangle(-5, -1, 5, -1, 0, 6);
+        bg.lineStyle(1.5, borderCol, 1);
+        bg.lineBetween(-5, 0, 0, 6);
+        bg.lineBetween(5, 0, 0, 6);
+
+        txt.setPosition(0, -bh / 2);
+
+        const container = this.add.container(t.x, t.y - 36, [bg, txt]).setDepth(21);
+        container.setScale(0.65);
+        this.tweens.add({
+          targets: container,
+          scale: 1,
+          duration: 140,
+          ease: 'Back.easeOut',
+        });
+
+        existing = { container, bubbleId: msg.id, text: msg.text, expiresAt: msg.expiresAt };
+        this.speechBubbles.set(t.userId, existing);
+      }
+
+      // Smoothly track right above player's name label as they walk, and gently fade out in final 550ms!
+      existing.container.setPosition(t.x, t.y - 36);
+      const remaining = msg.expiresAt - now;
+      existing.container.setAlpha(remaining < 550 ? Math.max(0, remaining / 550) : 1);
+    }
+
+    for (const [uid, entry] of this.speechBubbles.entries()) {
+      if (!activeIds.has(uid)) {
+        entry.container.destroy();
+        this.speechBubbles.delete(uid);
       }
     }
   }
