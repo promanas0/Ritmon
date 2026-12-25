@@ -17,6 +17,8 @@ const CUSTOM_NPCS = [
   'npc_forester',
   'npc_gravekeeper',
   'npc_torchmaker',
+  'npc_fisherman',
+  'npc_little_boy',
 ] as const;
 
 // Preload ALL 9 project tileset PNGs upfront once so house exits & map transitions are 100% instant with ZERO blank screens!
@@ -53,6 +55,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('icon_wood_axe', '/sprites/icons/wood_axe.png');
     this.load.image('icon_escape_rope', '/sprites/icons/escape_rope.png');
     this.load.image('icon_cave_torch', '/sprites/icons/cave_torch.png');
+    this.load.image('icon_jungle_fish', '/sprites/icons/jungle_fish.png');
 
     for (const tsPath of ALL_TILESETS) {
       this.load.image(`tex_${tsPath}`, `/${tsPath}`);

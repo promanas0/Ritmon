@@ -4,10 +4,13 @@ import type {
   AxeQuestStatus,
   BattleResult,
   CharacterOutfit,
+  FishQuestStatus,
   ForestHuntQuestStatus,
+  GhostEscortQuestStatus,
   HoneyQuestStatus,
   HudSettings,
   ItemDef,
+  JungleBoyQuestStatus,
   LostGirlQuestStatus,
   MountainBrotherQuestStatus,
   MoveDef,
@@ -18,6 +21,7 @@ import type {
   TorchQuestStatus,
   TypeChart,
   VfxSheetMeta,
+  WorldChestReward,
 } from '../types/game';
 import {
   applyRitmonXp,
@@ -168,6 +172,11 @@ function createFallbackSave(): PlayerSave {
     torchQuest: 'not_started',
     hasTorch: false,
     portalVillage1Unlocked: false,
+    claimedChests: [],
+    ghostEscortQuest: 'not_started',
+    fishQuest: 'not_started',
+    fishCaughtCount: 0,
+    jungleBoyQuest: 'not_started',
     visitedMaps: ['pehla'],
     defeatedTrainers: [],
     discoveredAreas: ['Ritmon Research Lab'],
@@ -221,6 +230,11 @@ function normalizeSave(raw?: Partial<PlayerSave>): PlayerSave {
     torchQuest: raw.torchQuest ?? 'not_started',
     hasTorch: Boolean(raw.hasTorch || raw.torchQuest === 'completed' || (raw.inventory?.cave_torch ?? 0) > 0),
     portalVillage1Unlocked: Boolean(raw.portalVillage1Unlocked),
+    claimedChests: Array.isArray(raw.claimedChests) ? raw.claimedChests : [],
+    ghostEscortQuest: raw.ghostEscortQuest ?? 'not_started',
+    fishQuest: raw.fishQuest ?? 'not_started',
+    fishCaughtCount: typeof raw.fishCaughtCount === 'number' ? raw.fishCaughtCount : 0,
+    jungleBoyQuest: raw.jungleBoyQuest ?? 'not_started',
     visitedMaps: (() => {
       const set = new Set<string>(['pehla']);
       if (Array.isArray(raw.visitedMaps)) {
@@ -690,11 +704,16 @@ export function useGameStore() {
         let nextForestHuntCount = prev.forestHuntCount;
         let nextMountainBrotherQuest = prev.mountainBrotherQuest;
         let nextRopeQuest = prev.ropeQuest;
+        let nextGhostEscortQuest = prev.ghostEscortQuest;
+        let nextJungleBoyQuest = prev.jungleBoyQuest;
         const nextInv = { ...prev.inventory };
 
         if ((result.outcome === 'win' || result.outcome === 'captured') && result.request.kind === 'wild') {
           if (result.request.mapKey === 'pehla2' && prev.forestHuntQuest === 'accepted') {
             nextForestHuntCount = Math.min(5, prev.forestHuntCount + 1);
+          }
+          if (result.request.mapKey === 'pehla5' && prev.jungleBoyQuest === 'following') {
+            nextJungleBoyQuest = 'caught';
           }
         }
 
@@ -712,6 +731,9 @@ export function useGameStore() {
             nextInv.escape_rope = (nextInv.escape_rope ?? 0) + 1;
             nextRopeQuest = 'completed';
           }
+          if (result.request.trainerId === 'quest_map6_lost_ghost') {
+            if (nextGhostEscortQuest !== 'completed') nextGhostEscortQuest = 'escorting';
+          }
         }
 
         return {
@@ -724,6 +746,8 @@ export function useGameStore() {
           forestHuntCount: nextForestHuntCount,
           mountainBrotherQuest: nextMountainBrotherQuest,
           ropeQuest: nextRopeQuest,
+          ghostEscortQuest: nextGhostEscortQuest,
+          jungleBoyQuest: nextJungleBoyQuest,
           inventory: nextInv,
           defeatedTrainers: Array.from(defeated),
           collection: nextCol,
@@ -889,6 +913,131 @@ export function useGameStore() {
     updateSave((prev) => (prev.portalVillage1Unlocked ? prev : { ...prev, portalVillage1Unlocked: true }));
   }, [updateSave]);
 
+  const claimWorldChest = useCallback(
+    (chestId: string, reward: WorldChestReward): boolean => {
+      let claimed = false;
+      updateSave((prev) => {
+        if (prev.claimedChests.includes(chestId)) return prev;
+        claimed = true;
+        let pLevel = prev.level;
+        let pXp = prev.xp + (reward.xp ?? 0);
+        while (pXp >= playerXpNeededForLevel(pLevel)) {
+          pXp -= playerXpNeededForLevel(pLevel);
+          pLevel++;
+        }
+        const nextInv = { ...prev.inventory };
+        if (reward.items) {
+          for (const [itemId, qty] of Object.entries(reward.items)) {
+            nextInv[itemId] = (nextInv[itemId] ?? 0) + qty;
+          }
+        }
+        return {
+          ...prev,
+          claimedChests: [...prev.claimedChests, chestId],
+          coins: prev.coins + (reward.coins ?? 0),
+          level: pLevel,
+          xp: pXp,
+          inventory: nextInv,
+        };
+      });
+      return claimed;
+    },
+    [updateSave]
+  );
+
+  const setGhostEscortQuest = useCallback(
+    (status: GhostEscortQuestStatus, grantReward = false) => {
+      updateSave((prev) => {
+        if (!grantReward) return { ...prev, ghostEscortQuest: status };
+        let pLevel = prev.level;
+        let pXp = prev.xp + 220;
+        while (pXp >= playerXpNeededForLevel(pLevel)) {
+          pXp -= playerXpNeededForLevel(pLevel);
+          pLevel++;
+        }
+        return {
+          ...prev,
+          ghostEscortQuest: status,
+          coins: prev.coins + 600,
+          level: pLevel,
+          xp: pXp,
+          inventory: {
+            ...prev.inventory,
+            potion_super: (prev.inventory.potion_super ?? 0) + 2,
+          },
+        };
+      });
+    },
+    [updateSave]
+  );
+
+  const setFishQuest = useCallback(
+    (status: FishQuestStatus, grantReward = false) => {
+      updateSave((prev) => {
+        if (!grantReward) return { ...prev, fishQuest: status };
+        let pLevel = prev.level;
+        let pXp = prev.xp + 160;
+        while (pXp >= playerXpNeededForLevel(pLevel)) {
+          pXp -= playerXpNeededForLevel(pLevel);
+          pLevel++;
+        }
+        const nextInv = { ...prev.inventory };
+        nextInv.jungle_fish = Math.max(0, (nextInv.jungle_fish ?? 0) - 3);
+        return {
+          ...prev,
+          fishQuest: status,
+          coins: prev.coins + 500,
+          level: pLevel,
+          xp: pXp,
+          inventory: nextInv,
+        };
+      });
+    },
+    [updateSave]
+  );
+
+  const catchJungleFish = useCallback((): number => {
+    let nextCount = 0;
+    updateSave((prev) => {
+      if (prev.fishQuest !== 'accepted' || prev.fishCaughtCount >= 3) {
+        nextCount = prev.fishCaughtCount;
+        return prev;
+      }
+      nextCount = Math.min(3, prev.fishCaughtCount + 1);
+      return {
+        ...prev,
+        fishCaughtCount: nextCount,
+        inventory: {
+          ...prev.inventory,
+          jungle_fish: (prev.inventory.jungle_fish ?? 0) + 1,
+        },
+      };
+    });
+    return nextCount;
+  }, [updateSave]);
+
+  const setJungleBoyQuest = useCallback(
+    (status: JungleBoyQuestStatus, grantReward = false) => {
+      updateSave((prev) => {
+        if (!grantReward) return { ...prev, jungleBoyQuest: status };
+        let pLevel = prev.level;
+        let pXp = prev.xp + 150;
+        while (pXp >= playerXpNeededForLevel(pLevel)) {
+          pXp -= playerXpNeededForLevel(pLevel);
+          pLevel++;
+        }
+        return {
+          ...prev,
+          jungleBoyQuest: status,
+          coins: prev.coins + 450,
+          level: pLevel,
+          xp: pXp,
+        };
+      });
+    },
+    [updateSave]
+  );
+
   const updateHud = useCallback((patch: Partial<HudSettings>) => {
     updateSave((prev) => ({ ...prev, hud: { ...prev.hud, ...patch } }));
   }, [updateSave]);
@@ -969,6 +1118,11 @@ export function useGameStore() {
     setRopeQuest,
     setTorchQuest,
     unlockVillage1Portal,
+    claimWorldChest,
+    setGhostEscortQuest,
+    setFishQuest,
+    catchJungleFish,
+    setJungleBoyQuest,
     updateHud,
     resetHud,
     saveWorldLocation,

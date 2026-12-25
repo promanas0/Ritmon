@@ -4,9 +4,12 @@ import type {
   AxeQuestStatus,
   BattleRequest,
   Direction,
+  FishQuestStatus,
   ForestHuntQuestStatus,
+  GhostEscortQuestStatus,
   HoneyQuestStatus,
   InteractableTarget,
+  JungleBoyQuestStatus,
   LostGirlQuestStatus,
   MountainBrotherQuestStatus,
   PlayerSave,
@@ -14,6 +17,7 @@ import type {
   RopeQuestStatus,
   TorchQuestStatus,
   VirtualInputState,
+  WorldChestReward,
   WorldHudState,
 } from '../../types/game';
 import { GREEN_VALLEY_MAP, type WorldInteractable } from '../world/mapRegistry';
@@ -70,6 +74,11 @@ export interface WorldSceneBridge {
   onUpdateRopeQuest?: (status: RopeQuestStatus) => void;
   onUpdateTorchQuest?: (status: TorchQuestStatus) => void;
   onUnlockVillage1Portal?: () => void;
+  onClaimWorldChest?: (chestId: string, reward: WorldChestReward) => boolean;
+  onUpdateGhostEscortQuest?: (status: GhostEscortQuestStatus, grantReward?: boolean) => void;
+  onUpdateFishQuest?: (status: FishQuestStatus, grantReward?: boolean) => void;
+  onCatchJungleFish?: () => number;
+  onUpdateJungleBoyQuest?: (status: JungleBoyQuestStatus, grantReward?: boolean) => void;
 }
 
 interface WorldSceneInitData {
@@ -142,6 +151,98 @@ const MAP5_STONE_PORTAL_TILE = { x: 58, y: 40 };
 const MAP1_TORCHMAKER_TILE = { x: 16, y: 38 };
 const MAP1_RETURN_PORTAL_TILE = { x: 36, y: 34 };
 
+// Map 5 (pehla5) Optional Fisherman Quest (last of 4 ponds: NE Mystic Pool) + Entrance Little Boy Catch-a-Ritmon Quest
+const MAP5_LITTLE_BOY_TILE = { x: 5, y: 26 };
+const MAP5_FISHERMAN_TILE = { x: 71, y: 20 };
+const MAP5_FISHING_SPOTS = [
+  { id: 'fish_pond4_a', label: 'Mystic Pool (Pond 4)', wx: 72, wy: 19 },
+  { id: 'fish_pond4_b', label: 'Mystic Pool South (Pond 4)', wx: 73, wy: 22 },
+  { id: 'fish_pond3', label: 'SE Ruins Pond (Pond 3)', wx: 66, wy: 36 },
+  { id: 'fish_pond2', label: 'SW Lily Pond (Pond 2)', wx: 13, wy: 40 },
+  { id: 'fish_pond1', label: 'NW Grotto Pond (Pond 1)', wx: 10, wy: 12 },
+] as const;
+
+// Map 6 (pehla6) Two Lit Spots (Grave Lost Ghost Mission + Empty Lit Chest) & Map 7 (pehla7) Master Vance + 5 Stone Chests
+const MAP6_GRAVE_GHOST_TILE = { x: 12.5, y: 9.5 };
+const MAP6_LIT_CHEST_TILE = { x: 69, y: 48 };
+const MAP7_MASTER_VANCE_TILE = { x: 40, y: 50 };
+
+interface WorldChestDef {
+  id: string;
+  mapKey: string;
+  tx: number;
+  ty: number;
+  title: string;
+  summary: string;
+  portrait: string;
+  reward: WorldChestReward;
+}
+
+const WORLD_CHESTS: WorldChestDef[] = [
+  // Map 6 Empty Lit Pillar Room Chest
+  {
+    id: 'pehla6_lit_chest',
+    mapKey: 'pehla6',
+    tx: MAP6_LIT_CHEST_TILE.x,
+    ty: MAP6_LIT_CHEST_TILE.y,
+    title: 'Glowing Cave Treasure Chest',
+    summary: '+450 Coins, +2x Super Heal Bottle, and +2x EXP Potion',
+    portrait: '/sprites/icons/potion_super.png',
+    reward: { coins: 450, items: { potion_super: 2, exp_potion: 2 } },
+  },
+  // Map 7 — 5 Ancient Stone Chests (matching the 5 stone ruin chest spots!)
+  {
+    id: 'pehla7_chest_nw',
+    mapKey: 'pehla7',
+    tx: 12,
+    ty: 11,
+    title: 'NW Sanctuary Stone Chest',
+    summary: '+500 Coins and +180 Trainer XP',
+    portrait: '/sprites/icons/high_exp_potion.png',
+    reward: { coins: 500, xp: 180 },
+  },
+  {
+    id: 'pehla7_chest_ne',
+    mapKey: 'pehla7',
+    tx: 71,
+    ty: 16,
+    title: 'NE Ruins Stone Chest',
+    summary: '+3x Heal Bottle and +2x Super Heal Bottle',
+    portrait: '/sprites/icons/potion_super.png',
+    reward: { items: { potion_small: 3, potion_super: 2 } },
+  },
+  {
+    id: 'pehla7_chest_east',
+    mapKey: 'pehla7',
+    tx: 76,
+    ty: 28,
+    title: 'East Broken Hall Stone Chest',
+    summary: '+2x Escape Rope (escape any cave instantly!)',
+    portrait: '/sprites/icons/escape_rope.png',
+    reward: { items: { escape_rope: 2 } },
+  },
+  {
+    id: 'pehla7_chest_west',
+    mapKey: 'pehla7',
+    tx: 9,
+    ty: 30,
+    title: 'West Watchhouse Stone Chest',
+    summary: '+650 Coins and +220 Trainer XP',
+    portrait: '/sprites/icons/high_exp_potion.png',
+    reward: { coins: 650, xp: 220 },
+  },
+  {
+    id: 'pehla7_chest_sw',
+    mapKey: 'pehla7',
+    tx: 9,
+    ty: 45,
+    title: 'SW Cloister Stone Chest',
+    summary: '+4x Heal Bottle and +2x Super Heal Bottle',
+    portrait: '/sprites/icons/potion_small.png',
+    reward: { items: { potion_small: 4, potion_super: 2 } },
+  },
+];
+
 // Pure JS JSON cache so map/house exits NEVER call Phaser Loader during transitions (ZERO blank-screen race!)
 const MAP_JSON_CACHE = new Map<string, TiledJsonStub>();
 
@@ -206,6 +307,28 @@ export class WorldScene extends Phaser.Scene {
   // Map 3 Blocking Tree, Map 4 Cave Ghost & Giant Cave Darkness Overlay
   private blockingTreeObjects: Phaser.GameObjects.GameObject[] = [];
   private caveGhostObjects: Phaser.GameObjects.GameObject[] = [];
+  // World Treasure Chests (Map 6 lit spot + Map 7 5 stone chests)
+  private worldChestVisuals = new Map<
+    string,
+    { sprite: Phaser.GameObjects.Image; pip: Phaser.GameObjects.Text; glow?: Phaser.GameObjects.Arc }
+  >();
+  // Map 6 & Map 7 Lost Ghost Escort Mission visuals
+  private map6GhostBossObjects: Phaser.GameObjects.GameObject[] = [];
+  private ghostFollowerSprite?: Phaser.GameObjects.Image;
+  private ghostFollowerAura?: Phaser.GameObjects.Arc;
+  private ghostFollowerLabel?: Phaser.GameObjects.Text;
+  private ghostFollowTrail: { x: number; y: number }[] = [];
+  private masterVancePip?: Phaser.GameObjects.Text;
+  // Map 5 Optional Fisherman + 3 Fish & Entrance Little Boy Catch-a-Ritmon visuals
+  private fishermanPip?: Phaser.GameObjects.Text;
+  private fishingSpotCooldowns = new Map<string, number>();
+  private boySprite?: Phaser.GameObjects.Image;
+  private boyShadow?: Phaser.GameObjects.Ellipse;
+  private boyLabel?: Phaser.GameObjects.Text;
+  private boyPip?: Phaser.GameObjects.Text;
+  private boyPartnerSprite?: Phaser.GameObjects.Image;
+  private boyFollowTrail: { x: number; y: number }[] = [];
+  private boyCaughtPromptShown = false;
   private darkOverlayImg?: Phaser.GameObjects.Image;
   private darkOverlayTex?: Phaser.Textures.CanvasTexture;
   private lastDarknessW = 0;
@@ -330,6 +453,22 @@ export class WorldScene extends Phaser.Scene {
     this.caveChestPip = undefined;
     this.blockingTreeObjects = [];
     this.caveGhostObjects = [];
+    this.worldChestVisuals.clear();
+    this.map6GhostBossObjects = [];
+    this.ghostFollowerSprite = undefined;
+    this.ghostFollowerAura = undefined;
+    this.ghostFollowerLabel = undefined;
+    this.ghostFollowTrail = [];
+    this.masterVancePip = undefined;
+    this.fishermanPip = undefined;
+    this.fishingSpotCooldowns.clear();
+    this.boySprite = undefined;
+    this.boyShadow = undefined;
+    this.boyLabel = undefined;
+    this.boyPip = undefined;
+    this.boyPartnerSprite = undefined;
+    this.boyFollowTrail = [];
+    this.boyCaughtPromptShown = false;
     this.darkOverlayImg = undefined;
     this.darkOverlayTex = undefined;
     this.lastDarknessW = 0;
@@ -1066,6 +1205,313 @@ export class WorldScene extends Phaser.Scene {
         y: py,
         radius: 56,
       });
+
+      // Map 5 Entrance: Little Boy Toby (Follows player into the jungle to catch a Ritmon for him!)
+      const boyStartX =
+        save.jungleBoyQuest === 'following' || save.jungleBoyQuest === 'caught'
+          ? Phaser.Math.Clamp(this.initData.spawnX - 24, 32, map.widthInPixels - 32)
+          : MAP5_LITTLE_BOY_TILE.x * 32 + 16;
+      const boyStartY =
+        save.jungleBoyQuest === 'following' || save.jungleBoyQuest === 'caught'
+          ? Phaser.Math.Clamp(this.initData.spawnY + 8, 32, map.heightInPixels - 32)
+          : MAP5_LITTLE_BOY_TILE.y * 32 + 16;
+
+      this.boyShadow = this.add.ellipse(boyStartX, boyStartY + 13, 20, 8, 0x000000, 0.36).setDepth(4.5);
+      this.boySprite = this.add.image(boyStartX, boyStartY + 15, 'npc_little_boy').setOrigin(0.5, 1).setScale(1.04).setDepth(5.6);
+      this.boyLabel = this.add
+        .text(boyStartX, boyStartY - 26, 'Little Boy Toby', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#86efac',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      this.boyPip = this.add
+        .text(
+          boyStartX,
+          boyStartY - 39,
+          save.jungleBoyQuest === 'completed'
+            ? '♥'
+            : save.jungleBoyQuest === 'caught'
+              ? '🎉 GIVE!'
+              : save.jungleBoyQuest === 'following'
+                ? 'Follow'
+                : '!',
+          {
+            fontFamily: 'Segoe UI, sans-serif',
+            fontSize: '11px',
+            fontStyle: 'bold',
+            color:
+              save.jungleBoyQuest === 'completed'
+                ? '#4ade80'
+                : save.jungleBoyQuest === 'caught'
+                  ? '#fde047'
+                  : '#facc15',
+            stroke: '#090e1a',
+            strokeThickness: 3,
+          }
+        )
+        .setOrigin(0.5)
+        .setDepth(16);
+
+      if (save.jungleBoyQuest === 'completed' && this.textures.exists('ow_lilbloom')) {
+        this.boyPartnerSprite = this.add
+          .image(boyStartX + 26, boyStartY + 4, 'ow_lilbloom')
+          .setScale(1.05)
+          .setDepth(5.6);
+        this.tweens.add({ targets: this.boyPartnerSprite, y: boyStartY - 2, duration: 580, yoyo: true, repeat: -1 });
+      }
+
+      this.interactables.push({
+        id: 'quest_map5_jungle_boy',
+        label: save.jungleBoyQuest === 'caught' ? 'Give Ritmon to Little Boy Toby!' : 'Talk to Little Boy Toby',
+        kind: 'quest_jungle_boy',
+        title: 'Little Boy Toby · Young Explorer',
+        portrait: '/sprites/npcs/npc_little_boy.png',
+        body: '',
+        x: boyStartX,
+        y: boyStartY,
+        radius: 68,
+      });
+
+      // Map 5 Pond #4 (Last Water Pond — NE Mystic Pool): Optional Fisherman Corin (Catch 3 Jungle Fish!)
+      const fx = MAP5_FISHERMAN_TILE.x * 32 + 16;
+      const fy = MAP5_FISHERMAN_TILE.y * 32 + 16;
+      this.placeCharacterVisual(colliders, fx, fy, 'npc_fisherman');
+      this.add
+        .text(fx, fy - 27, 'Fisherman Corin', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#7dd3fc',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      this.fishermanPip = this.add
+        .text(fx, fy - 40, save.fishQuest === 'completed' ? '✔' : '🐟', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: save.fishQuest === 'completed' ? '#4ade80' : '#38bdf8',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      this.tweens.add({ targets: this.fishermanPip, y: fy - 45, duration: 640, yoyo: true, repeat: -1 });
+
+      this.interactables.push({
+        id: 'quest_map5_fisherman',
+        label: 'Talk to Fisherman Corin (Optional Fishing Quest)',
+        kind: 'quest_fisherman',
+        title: 'Fisherman Corin · Jungle Angler',
+        portrait: '/sprites/npcs/npc_fisherman.png',
+        body: '',
+        x: fx,
+        y: fy,
+        radius: 68,
+      });
+
+      // Sparkling Jungle Fishing Spots across Map 5's 4 Water Ponds!
+      for (const spot of MAP5_FISHING_SPOTS) {
+        const sx = spot.wx * 32 + 16;
+        const sy = spot.wy * 32 + 16;
+        const ripple = this.add.ellipse(sx, sy, 26, 14, 0x38bdf8, 0.22).setDepth(4.5);
+        ripple.setStrokeStyle(1.5, 0xbae6fd, 0.85);
+        this.tweens.add({
+          targets: ripple,
+          scaleX: 1.32,
+          scaleY: 1.32,
+          alpha: 0.08,
+          duration: 950 + Math.floor(Math.random() * 250),
+          yoyo: true,
+          repeat: -1,
+        });
+        if (this.textures.exists('icon_jungle_fish')) {
+          const fishSpr = this.add.image(sx, sy - 2, 'icon_jungle_fish').setScale(0.68).setAlpha(0.88).setDepth(5.2);
+          this.tweens.add({
+            targets: fishSpr,
+            y: sy - 7,
+            duration: 720 + Math.floor(Math.random() * 220),
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+        }
+        this.interactables.push({
+          id: spot.id,
+          label: `🐟 Catch Jungle Fish (${spot.label})`,
+          kind: 'fishing_spot',
+          title: spot.label,
+          portrait: '/sprites/icons/jungle_fish.png',
+          body: '',
+          x: sx,
+          y: sy,
+          radius: 76,
+        });
+      }
+    }
+
+    // Map 6 (pehla6 — Giant Underground Cave): Grave Lit Spot (Lost Ghost Escort Mission) + Empty Lit Spot (Treasure Chest!)
+    if (this.descriptor.key === 'pehla6') {
+      const gx = MAP6_GRAVE_GHOST_TILE.x * 32 + 16;
+      const gy = MAP6_GRAVE_GHOST_TILE.y * 32 + 16;
+      // Glowing grave marker aura in NW Secret Lit Chamber
+      const graveGlow = this.add.circle(gx, gy - 14, 28, 0xc084fc, 0.22).setDepth(4.6);
+      this.tweens.add({ targets: graveGlow, scale: 1.22, alpha: 0.09, duration: 920, yoyo: true, repeat: -1 });
+      this.add.image(gx, gy - 18, 'ancient_grave').setScale(1.12).setDepth(5.3);
+
+      const ghostCalmed =
+        save.ghostEscortQuest === 'escorting' ||
+        save.ghostEscortQuest === 'completed' ||
+        save.defeatedTrainers.includes('quest_map6_lost_ghost') ||
+        SESSION_DEFEATED_TRAINERS.has('quest_map6_lost_ghost');
+
+      if (!ghostCalmed) {
+        const aura = this.add.circle(gx, gy + 10, 22, 0xa855f7, 0.28).setDepth(5.2);
+        this.tweens.add({ targets: aura, scale: 1.28, alpha: 0.1, duration: 760, yoyo: true, repeat: -1 });
+        const ghostSpr = this.add
+          .image(gx, gy + 6, this.textures.exists('ow_ghosty') ? 'ow_ghosty' : 'npc_mystic')
+          .setScale(1.36)
+          .setDepth(6.1);
+        this.tweens.add({ targets: ghostSpr, y: gy - 2, duration: 660, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        const ghostTag = this.add
+          .text(gx, gy - 20, '👻 Lost Ghosty · LV.16', {
+            fontFamily: 'Segoe UI, sans-serif',
+            fontSize: '10px',
+            fontStyle: 'bold',
+            color: '#e9d5ff',
+            backgroundColor: '#3b0764',
+            padding: { x: 5, y: 2 },
+            stroke: '#000000',
+            strokeThickness: 2,
+          })
+          .setOrigin(0.5)
+          .setDepth(16);
+        this.map6GhostBossObjects.push(aura, ghostSpr, ghostTag);
+
+        this.interactables.push({
+          id: 'quest_map6_lost_ghost_spot',
+          label: '👻 Talk to Lost Ghosty at Grave',
+          kind: 'quest_map6_ghost',
+          title: 'Lost Ghosty · Cave Grave Spirit',
+          portrait: '/sprites/ritmons/battle/ghosty.png',
+          body: '',
+          x: gx,
+          y: gy + 10,
+          radius: 74,
+        });
+      }
+    }
+
+    // Map 7 (pehla7 — Ancient Ruins): Master Vance waiting right in front of the South Gate for his Lost Ghost Ritmon!
+    if (this.descriptor.key === 'pehla7') {
+      const vx = MAP7_MASTER_VANCE_TILE.x * 32 + 16;
+      const vy = MAP7_MASTER_VANCE_TILE.y * 32 + 16;
+      this.placeCharacterVisual(colliders, vx, vy, 'npc_mystic');
+      this.add
+        .text(vx, vy - 27, 'Master Vance', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#e9d5ff',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      this.masterVancePip = this.add
+        .text(
+          vx,
+          vy - 40,
+          save.ghostEscortQuest === 'completed' ? '♥' : save.ghostEscortQuest === 'escorting' ? '👻 HERE!' : '?',
+          {
+            fontFamily: 'Segoe UI, sans-serif',
+            fontSize: '12px',
+            fontStyle: 'bold',
+            color: save.ghostEscortQuest === 'completed' ? '#4ade80' : '#c084fc',
+            stroke: '#090e1a',
+            strokeThickness: 3,
+          }
+        )
+        .setOrigin(0.5)
+        .setDepth(16);
+      this.tweens.add({ targets: this.masterVancePip, y: vy - 45, duration: 640, yoyo: true, repeat: -1 });
+
+      if (save.ghostEscortQuest === 'completed' && this.textures.exists('ow_ghosty')) {
+        const reunitedGhost = this.add.image(vx + 30, vy - 2, 'ow_ghosty').setScale(1.18).setDepth(5.8);
+        this.tweens.add({ targets: reunitedGhost, y: vy - 9, duration: 650, yoyo: true, repeat: -1 });
+      }
+
+      this.interactables.push({
+        id: 'quest_map7_ghost_master',
+        label: save.ghostEscortQuest === 'escorting' ? 'Reunite Ghosty with Master Vance!' : 'Talk to Master Vance',
+        kind: 'quest_map7_ghost_master',
+        title: 'Master Vance · Ghost Tamer',
+        portrait: '/sprites/npcs/npc_mystic.png',
+        body: '',
+        x: vx,
+        y: vy,
+        radius: 74,
+      });
+    }
+
+    // Spawn ALL World Treasure Chests for this map (Map 6 Empty Lit Spot + Map 7's 5 Ancient Stone Chests!)
+    for (const chest of WORLD_CHESTS) {
+      if (chest.mapKey !== this.descriptor.key) continue;
+      const cx = chest.tx * 32 + 16;
+      const cy = chest.ty * 32 + 16;
+      const claimed = save.claimedChests.includes(chest.id);
+      let glow: Phaser.GameObjects.Arc | undefined;
+      if (!claimed) {
+        glow = this.add.circle(cx, cy, 22, 0xfacc15, 0.24).setDepth(5.2);
+        this.tweens.add({ targets: glow, scale: 1.3, alpha: 0.08, duration: 860, yoyo: true, repeat: -1 });
+      }
+      const spr = this.add
+        .image(cx, cy, claimed ? 'treasure_chest_open' : 'treasure_chest_closed')
+        .setScale(1.14)
+        .setDepth(6.2);
+      const pip = this.add
+        .text(cx, cy - 23, claimed ? '✔ OPENED' : '✨ CHEST', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '9px',
+          fontStyle: 'bold',
+          color: claimed ? '#86efac' : '#fde047',
+          backgroundColor: '#090e1a',
+          padding: { x: 4, y: 1 },
+          stroke: '#000000',
+          strokeThickness: 2,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      if (!claimed) {
+        this.tweens.add({ targets: pip, y: cy - 28, duration: 620, yoyo: true, repeat: -1 });
+      }
+      this.worldChestVisuals.set(chest.id, { sprite: spr, pip, glow });
+      this.interactables.push({
+        id: `chest_${chest.id}`,
+        label: claimed ? `Inspect ${chest.title} (Opened)` : `✨ Open ${chest.title}`,
+        kind: 'world_chest',
+        title: chest.title,
+        portrait: chest.portrait,
+        body: chest.id,
+        x: cx,
+        y: cy,
+        radius: 66,
+      });
+    }
+
+    // Spawn Following Lost Ghost Ritmon across Map 6 & Map 7 when escorting!
+    if ((this.descriptor.key === 'pehla6' || this.descriptor.key === 'pehla7') && save.ghostEscortQuest === 'escorting') {
+      this.spawnGhostFollower(
+        Phaser.Math.Clamp(this.initData.spawnX - 24, 32, map.widthInPixels - 32),
+        Phaser.Math.Clamp(this.initData.spawnY + 8, 32, map.heightInPixels - 32)
+      );
     }
 
     // Map 4 Hidden Mountain Cave (pehla4_hiddencave): Secret Golden Treasure Chest (5x EXP Potion + 5x High EXP Potion!)
@@ -2625,7 +3071,363 @@ export class WorldScene extends Phaser.Scene {
       ctx.fill();
     }
 
+    // Map 6 Two Lit Spots: punch soft mystical cave light halos at the Grave Spot & Empty Chest Spot!
+    if (this.descriptor.key === 'pehla6') {
+      const litSpots = [
+        { wx: MAP6_GRAVE_GHOST_TILE.x * 32 + 16, wy: (MAP6_GRAVE_GHOST_TILE.y - 0.5) * 32 + 16, tint: 'rgba(192, 132, 252, 0.22)' },
+        { wx: MAP6_LIT_CHEST_TILE.x * 32 + 16, wy: MAP6_LIT_CHEST_TILE.y * 32 + 16, tint: 'rgba(250, 204, 21, 0.22)' },
+      ];
+      for (const spot of litSpots) {
+        const sx = (spot.wx - cam.scrollX - cam.width / 2) * cam.zoom + cam.width / 2;
+        const sy = (spot.wy - cam.scrollY - cam.height / 2) * cam.zoom + cam.height / 2;
+        const r = 115 * (cam.zoom / 2);
+        if (sx + r < 0 || sy + r < 0 || sx - r > w || sy - r > h) continue;
+        ctx.globalCompositeOperation = 'destination-out';
+        const gHole = ctx.createRadialGradient(sx, sy, 14, sx, sy, r);
+        gHole.addColorStop(0, 'rgba(0,0,0,0.92)');
+        gHole.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gHole;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.globalCompositeOperation = 'source-over';
+        const gTint = ctx.createRadialGradient(sx, sy, 6, sx, sy, r * 0.9);
+        gTint.addColorStop(0, spot.tint);
+        gTint.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gTint;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r * 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     this.darkOverlayTex.refresh();
+  }
+
+  private spawnGhostFollower(x: number, y: number): void {
+    if (this.ghostFollowerSprite) return;
+    this.ghostFollowerAura = this.add.circle(x, y, 18, 0xc084fc, 0.24).setDepth(5.2);
+    this.ghostFollowerSprite = this.add
+      .image(x, y - 4, this.textures.exists('ow_ghosty') ? 'ow_ghosty' : 'npc_mystic')
+      .setScale(1.18)
+      .setDepth(5.9);
+    this.ghostFollowerLabel = this.add
+      .text(x, y - 28, '👻 Ghosty (Safe Aura)', {
+        fontFamily: 'Segoe UI, sans-serif',
+        fontSize: '9px',
+        fontStyle: 'bold',
+        color: '#e9d5ff',
+        backgroundColor: '#3b0764',
+        padding: { x: 4, y: 1 },
+        stroke: '#000000',
+        strokeThickness: 2,
+      })
+      .setOrigin(0.5)
+      .setDepth(16);
+  }
+
+  private openWorldChest(chestId: string): void {
+    const chest = WORLD_CHESTS.find((c) => c.id === chestId);
+    if (!chest) return;
+    const bridge = this.getBridge();
+    const save = bridge.getSave();
+
+    if (save.claimedChests.includes(chest.id)) {
+      soundFx.playUiConfirm();
+      this.openDialogue({
+        title: chest.title,
+        body: `This treasure chest is already empty. You claimed: ${chest.summary}.`,
+        tag: 'ALREADY OPENED',
+        portrait: chest.portrait,
+        actions: [{ id: 'close', label: '✔ Close', variant: 'neutral' }],
+      });
+      return;
+    }
+
+    const ok = bridge.onClaimWorldChest?.(chest.id, chest.reward);
+    if (ok) {
+      soundFx.playVictory();
+      const vis = this.worldChestVisuals.get(chest.id);
+      if (vis) {
+        vis.sprite.setTexture('treasure_chest_open');
+        vis.pip.setText('✔ OPENED').setColor('#86efac');
+        vis.glow?.destroy();
+      }
+      const inter = this.interactables.find((i) => i.id === `chest_${chest.id}`);
+      if (inter) inter.label = `Inspect ${chest.title} (Opened)`;
+
+      this.openDialogue({
+        title: `✨ ${chest.title} Opened!`,
+        body: `You opened the ancient chest and received: ${chest.summary}!`,
+        tag: 'TREASURE FOUND',
+        portrait: chest.portrait,
+        actions: [{ id: 'close', label: '🎉 Collect Reward!', variant: 'accept' }],
+      });
+    }
+  }
+
+  private openMap6GhostDialogue(): void {
+    soundFx.playAmbush(true);
+    this.openDialogue({
+      title: 'Lost Ghosty · Cave Grave Spirit',
+      body: 'Woooooh... I got separated from my Master inside this giant dark cave! He must be waiting for me right outside the cave gate on Map 7 (Ancient Ruins). Calm my spirit in battle so I can follow you safely back to him — while I follow behind you, wild Ritmons will NOT dare to attack you!',
+      tag: 'GHOST ESCORT MISSION · LV.16',
+      portrait: '/sprites/ritmons/battle/ghosty.png',
+      actions: [
+        { id: 'start_map6_lost_ghost', label: '⚔ Calm Lv.16 Ghosty!', variant: 'battle' },
+        { id: 'close', label: '✖ Step Back', variant: 'neutral' },
+      ],
+    });
+  }
+
+  private openMasterVanceDialogue(): void {
+    const save = this.getBridge().getSave();
+    soundFx.playUiConfirm();
+
+    if (save.ghostEscortQuest === 'completed') {
+      this.openDialogue({
+        title: 'Master Vance · Ghost Tamer',
+        body: `Thank you again for guiding my Ghosty safely out of the Giant Underground Cave, ${save.displayName}! We are never getting separated again!`,
+        tag: 'REUNITED ♥',
+        portrait: '/sprites/npcs/npc_mystic.png',
+        actions: [{ id: 'close', label: '♥ Stay Safe!', variant: 'accept' }],
+      });
+      return;
+    }
+
+    if (save.ghostEscortQuest === 'escorting') {
+      this.completeGhostReunion();
+      return;
+    }
+
+    this.openDialogue({
+      title: 'Master Vance · Ghost Tamer',
+      body: 'Oh no... My partner Ghosty wandered off inside the Giant Underground Cave (Map 6) toward the glowing grave chamber in the northwest! If you find Ghosty and calm it in battle, it will follow right behind you — please lead it back here to the gate!',
+      tag: 'MISSING GHOST RITMON',
+      portrait: '/sprites/npcs/npc_mystic.png',
+      actions: [{ id: 'close', label: '✔ I will find Ghosty in Map 6!', variant: 'gold' }],
+    });
+  }
+
+  private completeGhostReunion(): void {
+    const bridge = this.getBridge();
+    bridge.onUpdateGhostEscortQuest?.('completed', true);
+    soundFx.playVictory();
+
+    const vx = MAP7_MASTER_VANCE_TILE.x * 32 + 16;
+    const vy = MAP7_MASTER_VANCE_TILE.y * 32 + 16;
+    this.ghostFollowerAura?.destroy();
+    this.ghostFollowerAura = undefined;
+    this.ghostFollowerLabel?.destroy();
+    this.ghostFollowerLabel = undefined;
+    if (this.ghostFollowerSprite) {
+      this.ghostFollowerSprite.setPosition(vx + 30, vy - 2);
+      this.tweens.add({ targets: this.ghostFollowerSprite, y: vy - 9, duration: 650, yoyo: true, repeat: -1 });
+    }
+    this.masterVancePip?.setText('♥').setColor('#4ade80');
+
+    this.openDialogue({
+      title: 'Master Vance · Reunited with Ghosty!',
+      body: 'GHOSTY!! You came back!! Thank you so much for guiding my partner safely out of the dark cave! Please accept this reward: +600 Coins, +220 Trainer XP, and +2x Super Heal Bottles!',
+      tag: 'MISSION COMPLETE',
+      portrait: '/sprites/ritmons/battle/ghosty.png',
+      actions: [{ id: 'close', label: '🎉 Claim Reward!', variant: 'accept' }],
+    });
+  }
+
+  private openFishermanDialogue(): void {
+    const save = this.getBridge().getSave();
+    soundFx.playUiConfirm();
+
+    if (save.fishQuest === 'completed') {
+      this.openDialogue({
+        title: 'Fisherman Corin · Jungle Angler',
+        body: `Those 3 Jungle Fish were the finest catch of the season, ${save.displayName}! Thanks for lending a hand at Mystic Pool!`,
+        tag: 'OPTIONAL QUEST COMPLETE ✔',
+        portrait: '/sprites/npcs/npc_fisherman.png',
+        actions: [{ id: 'close', label: '🐟 Happy Fishing!', variant: 'accept' }],
+      });
+      return;
+    }
+
+    if (save.fishQuest === 'accepted' && save.fishCaughtCount >= 3) {
+      this.openDialogue({
+        title: 'Fisherman Corin · Great Catch!',
+        body: `Whoa! You caught all 3 shimmering Jungle Fish! Hand them over for +500 Coins and +160 Trainer XP!`,
+        tag: '3 / 3 FISH CAUGHT!',
+        portrait: '/sprites/icons/jungle_fish.png',
+        actions: [{ id: 'complete_fish_quest', label: '🐟 Give 3 Fish (+500 Coins, +160 XP)', variant: 'accept' }],
+      });
+      return;
+    }
+
+    if (save.fishQuest === 'accepted') {
+      this.openDialogue({
+        title: 'Fisherman Corin · Fishing Active',
+        body: `Caught ${save.fishCaughtCount} / 3 Jungle Fish! Walk up to any sparkling fish ripple in the water ponds here in Map 5 and press Interact to reel in ${3 - save.fishCaughtCount} more!`,
+        tag: `FISH CAUGHT: ${save.fishCaughtCount} / 3`,
+        portrait: '/sprites/icons/jungle_fish.png',
+        actions: [{ id: 'close', label: '✔ Keep Fishing!', variant: 'gold' }],
+      });
+      return;
+    }
+
+    this.openDialogue({
+      title: 'Fisherman Corin · Optional Fishing Quest',
+      body: 'Ahoy, traveler! My legs are tired from trekking out to this far pond. If you want a relaxing side quest, could you catch 3 Jungle Fish from the sparkling ripples in Map 5’s ponds? Totally optional — I’ll pay +500 Coins & +160 XP!',
+      tag: 'OPTIONAL QUEST',
+      portrait: '/sprites/npcs/npc_fisherman.png',
+      actions: [
+        { id: 'accept_fish_quest', label: '🐟 Accept Fishing Quest (3 Fish)', variant: 'accept' },
+        { id: 'close', label: '✖ Skip for Now', variant: 'neutral' },
+      ],
+    });
+  }
+
+  private interactFishingSpot(spotId: string, spotTitle: string, x: number, y: number): void {
+    const bridge = this.getBridge();
+    const save = bridge.getSave();
+
+    if (save.fishQuest === 'completed') {
+      soundFx.playUiConfirm();
+      this.openDialogue({
+        title: spotTitle,
+        body: 'The crystal-clear jungle pond sparkles peacefully. You already finished Fisherman Corin’s optional quest!',
+        tag: 'PEACEFUL WATER',
+        portrait: '/sprites/icons/jungle_fish.png',
+        actions: [{ id: 'close', label: '✔ Close', variant: 'neutral' }],
+      });
+      return;
+    }
+
+    if (save.fishQuest === 'not_started') {
+      soundFx.playUiConfirm();
+      this.openDialogue({
+        title: spotTitle,
+        body: 'Shimmering Jungle Fish are swimming near the edge! Talk to Fisherman Corin beside the 4th pond (NE Mystic Pool) if you want to take his optional 3-Fish quest.',
+        tag: 'JUNGLE FISH SPOTTED',
+        portrait: '/sprites/icons/jungle_fish.png',
+        actions: [{ id: 'close', label: '✔ Got It', variant: 'gold' }],
+      });
+      return;
+    }
+
+    if (save.fishCaughtCount >= 3) {
+      soundFx.playUiConfirm();
+      this.openDialogue({
+        title: 'All 3 Fish Caught!',
+        body: 'You already have all 3 Jungle Fish in your Bag! Bring them back to Fisherman Corin at the 4th pond (NE Mystic Pool) for your reward!',
+        tag: '3 / 3 FISH READY',
+        portrait: '/sprites/icons/jungle_fish.png',
+        actions: [{ id: 'close', label: '✔ Return to Fisherman Corin', variant: 'accept' }],
+      });
+      return;
+    }
+
+    const now = this.time.now;
+    const readyAt = this.fishingSpotCooldowns.get(spotId) ?? 0;
+    if (now < readyAt) {
+      soundFx.playUiConfirm();
+      return;
+    }
+    this.fishingSpotCooldowns.set(spotId, now + 2200);
+
+    const newCount = bridge.onCatchJungleFish?.() ?? save.fishCaughtCount + 1;
+    soundFx.playQuestComplete();
+
+    // Crisp leaping fish splash animation!
+    if (this.textures.exists('icon_jungle_fish')) {
+      const leap = this.add.image(x, y, 'icon_jungle_fish').setScale(1.15).setDepth(24);
+      this.tweens.add({
+        targets: leap,
+        y: y - 44,
+        alpha: 0,
+        duration: 820,
+        ease: 'Cubic.easeOut',
+        onComplete: () => leap.destroy(),
+      });
+    }
+    const toast = this.add
+      .text(x, y - 24, `🐟 Caught Jungle Fish! (${newCount}/3)`, {
+        fontFamily: 'Segoe UI, sans-serif',
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: '#bae6fd',
+        backgroundColor: '#0c4a6e',
+        padding: { x: 6, y: 2 },
+        stroke: '#000000',
+        strokeThickness: 2,
+      })
+      .setOrigin(0.5)
+      .setDepth(25);
+    this.tweens.add({
+      targets: toast,
+      y: y - 62,
+      alpha: 0,
+      duration: 1200,
+      ease: 'Cubic.easeOut',
+      onComplete: () => toast.destroy(),
+    });
+
+    if (newCount >= 3) {
+      this.openDialogue({
+        title: '🐟 All 3 Jungle Fish Caught!',
+        body: 'Awesome catch! You now have all 3 Jungle Fish! Return to Fisherman Corin at the 4th pond (NE Mystic Pool) to claim +500 Coins and +160 Trainer XP!',
+        tag: '3 / 3 COMPLETE',
+        portrait: '/sprites/icons/jungle_fish.png',
+        actions: [{ id: 'close', label: '🎉 Head Back to Corin!', variant: 'accept' }],
+      });
+    }
+  }
+
+  private openJungleBoyDialogue(): void {
+    const save = this.getBridge().getSave();
+    soundFx.playUiConfirm();
+
+    if (save.jungleBoyQuest === 'completed') {
+      this.openDialogue({
+        title: 'Little Boy Toby · Happy Trainer',
+        body: `Look how happy my new Jungle Ritmon is, ${save.displayName}! Thank you so much for catching my first partner for me!`,
+        tag: 'MISSION COMPLETE ♥',
+        portrait: '/sprites/npcs/npc_little_boy.png',
+        actions: [{ id: 'close', label: '♥ Take Care!', variant: 'accept' }],
+      });
+      return;
+    }
+
+    if (save.jungleBoyQuest === 'caught') {
+      this.openDialogue({
+        title: 'Little Boy Toby · Excited!',
+        body: `WHOA!! That jungle battle was SO COOL, ${save.displayName}!! Are you really giving this Jungle Ritmon to me?!`,
+        tag: 'GIVE RITMON TO TOBY',
+        portrait: '/sprites/ritmons/battle/lilbloom.png',
+        actions: [{ id: 'complete_jungle_boy', label: '🐾 Give Jungle Ritmon (+450 Coins, +150 XP)', variant: 'accept' }],
+      });
+      return;
+    }
+
+    if (save.jungleBoyQuest === 'following') {
+      this.openDialogue({
+        title: 'Little Boy Toby · Following You',
+        body: "I'm right behind you! Walk into the tall jungle grass here in Map 5 and battle a wild Ritmon so you can catch one for me!",
+        tag: 'FOLLOWING YOU',
+        portrait: '/sprites/npcs/npc_little_boy.png',
+        actions: [{ id: 'close', label: '✔ Let’s Go Into the Jungle!', variant: 'gold' }],
+      });
+      return;
+    }
+
+    this.openDialogue({
+      title: 'Little Boy Toby · Young Explorer',
+      body: 'Hey, strong trainer! I’ve always dreamed of having my very own Jungle Ritmon, but the wild ones in the tall grass are too scary for me! Can I follow behind you into the jungle while you battle and catch a Ritmon for me?',
+      tag: 'JUNGLE QUEST',
+      portrait: '/sprites/npcs/npc_little_boy.png',
+      actions: [
+        { id: 'accept_jungle_boy', label: '✔ Sure! Follow Me!', variant: 'accept' },
+        { id: 'close', label: '✖ Maybe Later', variant: 'neutral' },
+      ],
+    });
   }
 
   public handleDialogueAction(actionId: string): void {
@@ -2748,6 +3550,81 @@ export class WorldScene extends Phaser.Scene {
     if (actionId === 'claim_cave_torch') {
       soundFx.playVictory();
       bridge.onUpdateTorchQuest?.('completed');
+      this.dismissDialogue();
+      return;
+    }
+
+    if (actionId === 'start_map6_lost_ghost') {
+      this.dismissDialogue();
+      if (!this.hasAliveTeamMember(save)) {
+        this.openDialogue({
+          title: 'Team Needs Healing!',
+          body: 'All of your active Ritmons have 0 HP! Heal with a Potion or visit a Healing Centre first.',
+          tag: 'LOW HP',
+          portrait: '/sprites/icons/heal_heart.png',
+          actions: [{ id: 'close', label: '✔ Okay', variant: 'gold' }],
+        });
+        return;
+      }
+      bridge.onStartBattle({
+        kind: 'trainer',
+        mapKey: 'pehla6',
+        trainerId: 'quest_map6_lost_ghost',
+        opponentName: 'Lost Ghosty',
+        opponentTitle: 'Cave Grave Spirit',
+        introLine: 'The lost Lv.16 Ghosty floats out from the glowing cave grave! Calm its spirit so it can follow you to its Master!',
+        enemies: [{ speciesId: 'ghosty', level: 16 }],
+        rewardCoins: 280,
+        rewardPlayerXp: 140,
+        canRun: true,
+        canCapture: false,
+      });
+      return;
+    }
+
+    if (actionId === 'accept_fish_quest') {
+      soundFx.playQuestComplete();
+      bridge.onUpdateFishQuest?.('accepted', false);
+      this.dismissDialogue();
+      return;
+    }
+
+    if (actionId === 'complete_fish_quest') {
+      soundFx.playVictory();
+      bridge.onUpdateFishQuest?.('completed', true);
+      this.fishermanPip?.setText('✔').setColor('#4ade80');
+      this.dismissDialogue();
+      return;
+    }
+
+    if (actionId === 'accept_jungle_boy') {
+      soundFx.playQuestComplete();
+      bridge.onUpdateJungleBoyQuest?.('following', false);
+      this.boyPip?.setText('Follow').setColor('#86efac');
+      if (this.player) this.boyFollowTrail = [{ x: this.player.x, y: this.player.y }];
+      this.dismissDialogue();
+      return;
+    }
+
+    if (actionId === 'complete_jungle_boy') {
+      soundFx.playVictory();
+      bridge.onUpdateJungleBoyQuest?.('completed', true);
+      const bx = MAP5_LITTLE_BOY_TILE.x * 32 + 16;
+      const by = MAP5_LITTLE_BOY_TILE.y * 32 + 16;
+      this.boySprite?.setPosition(bx, by + 15);
+      this.boyShadow?.setPosition(bx, by + 13);
+      this.boyLabel?.setPosition(bx, by - 26);
+      this.boyPip?.setPosition(bx, by - 39).setText('♥').setColor('#4ade80');
+      const boyInt = this.interactables.find((i) => i.id === 'quest_map5_jungle_boy');
+      if (boyInt) {
+        boyInt.x = bx;
+        boyInt.y = by;
+        boyInt.label = 'Talk to Little Boy Toby';
+      }
+      if (!this.boyPartnerSprite && this.textures.exists('ow_lilbloom')) {
+        this.boyPartnerSprite = this.add.image(bx + 26, by + 4, 'ow_lilbloom').setScale(1.05).setDepth(5.6);
+        this.tweens.add({ targets: this.boyPartnerSprite, y: by - 2, duration: 580, yoyo: true, repeat: -1 });
+      }
       this.dismissDialogue();
       return;
     }
@@ -3327,6 +4204,36 @@ export class WorldScene extends Phaser.Scene {
       this.activateAncientPortal(this.nearby.targetMap);
       return;
     }
+    if (this.nearby.kind === 'world_chest') {
+      this.openWorldChest(this.nearby.body);
+      return;
+    }
+    if (this.nearby.kind === 'quest_map6_ghost') {
+      this.openMap6GhostDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'quest_map7_ghost_master') {
+      this.openMasterVanceDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'quest_fisherman') {
+      this.openFishermanDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'fishing_spot') {
+      const inter = this.interactables.find((i) => i.id === this.nearby?.id);
+      this.interactFishingSpot(
+        this.nearby.id,
+        this.nearby.title,
+        inter?.x ?? this.player?.x ?? 0,
+        inter?.y ?? this.player?.y ?? 0
+      );
+      return;
+    }
+    if (this.nearby.kind === 'quest_jungle_boy') {
+      this.openJungleBoyDialogue();
+      return;
+    }
     if (this.nearby.kind === 'trainer' && this.nearby.trainerId) {
       const tr = this.trainers.find((t) => t.def.id === this.nearby?.trainerId);
       if (tr) {
@@ -3787,10 +4694,99 @@ export class WorldScene extends Phaser.Scene {
       this.interactables = this.interactables.filter((i) => i.id !== 'quest_map4_cave_ghost_spot');
     }
 
+    // Map 6 Lost Ghost Boss cleanup & live spawn of Following Ghosty!
+    if (
+      this.descriptor.key === 'pehla6' &&
+      this.map6GhostBossObjects.length > 0 &&
+      (save.ghostEscortQuest === 'escorting' ||
+        save.ghostEscortQuest === 'completed' ||
+        save.defeatedTrainers.includes('quest_map6_lost_ghost') ||
+        SESSION_DEFEATED_TRAINERS.has('quest_map6_lost_ghost'))
+    ) {
+      for (const obj of this.map6GhostBossObjects) obj.destroy();
+      this.map6GhostBossObjects = [];
+      this.interactables = this.interactables.filter((i) => i.id !== 'quest_map6_lost_ghost_spot');
+      if (save.ghostEscortQuest === 'escorting' && !this.ghostFollowerSprite) {
+        this.spawnGhostFollower(this.player.x - 24, this.player.y + 6);
+      }
+    }
+
+    // Lost Ghosty smooth escort trail across Map 6 & Map 7 (+ auto-reunion with Master Vance at Map 7 South Gate!)
+    if ((this.descriptor.key === 'pehla6' || this.descriptor.key === 'pehla7') && save.ghostEscortQuest === 'escorting') {
+      if (!this.ghostFollowerSprite) {
+        this.spawnGhostFollower(this.player.x - 24, this.player.y + 6);
+      }
+      if (this.ghostFollowerSprite) {
+        const lastPt = this.ghostFollowTrail[this.ghostFollowTrail.length - 1];
+        if (!lastPt || Phaser.Math.Distance.Between(lastPt.x, lastPt.y, this.player.x, this.player.y) >= 10) {
+          this.ghostFollowTrail.push({ x: this.player.x, y: this.player.y });
+          if (this.ghostFollowTrail.length > 24) this.ghostFollowTrail.shift();
+        }
+        const targetPt =
+          this.ghostFollowTrail.length >= 4
+            ? this.ghostFollowTrail[this.ghostFollowTrail.length - 4]
+            : this.ghostFollowTrail[0];
+        if (targetPt) {
+          const bob = Math.sin(time * 0.008) * 3.5;
+          const gx = Phaser.Math.Linear(this.ghostFollowerSprite.x, targetPt.x, 0.16);
+          const gy = Phaser.Math.Linear(this.ghostFollowerSprite.y, targetPt.y, 0.16);
+          this.ghostFollowerSprite.setPosition(gx, gy + bob * 0.25);
+          this.ghostFollowerAura?.setPosition(gx, gy + 4);
+          this.ghostFollowerLabel?.setPosition(gx, gy - 26);
+        }
+      }
+      if (this.descriptor.key === 'pehla7') {
+        const distToMaster = Phaser.Math.Distance.Between(
+          this.player.x,
+          this.player.y,
+          MAP7_MASTER_VANCE_TILE.x * 32 + 16,
+          MAP7_MASTER_VANCE_TILE.y * 32 + 16
+        );
+        if (distToMaster <= 82) {
+          this.completeGhostReunion();
+          return;
+        }
+      }
+    }
+
+    // Map 5 Little Boy Toby smooth escort trail into the jungle + celebration when a Jungle Ritmon is caught!
+    if (this.descriptor.key === 'pehla5' && (save.jungleBoyQuest === 'following' || save.jungleBoyQuest === 'caught') && this.boySprite) {
+      const lastPt = this.boyFollowTrail[this.boyFollowTrail.length - 1];
+      if (!lastPt || Phaser.Math.Distance.Between(lastPt.x, lastPt.y, this.player.x, this.player.y) >= 10) {
+        this.boyFollowTrail.push({ x: this.player.x, y: this.player.y });
+        if (this.boyFollowTrail.length > 24) this.boyFollowTrail.shift();
+      }
+      const targetPt =
+        this.boyFollowTrail.length >= 4
+          ? this.boyFollowTrail[this.boyFollowTrail.length - 4]
+          : this.boyFollowTrail[0];
+      if (targetPt) {
+        const bx = Phaser.Math.Linear(this.boySprite.x, targetPt.x, 0.16);
+        const by = Phaser.Math.Linear(this.boySprite.y - 15, targetPt.y, 0.16);
+        this.boySprite.setPosition(bx, by + 15);
+        this.boyShadow?.setPosition(bx, by + 13);
+        this.boyLabel?.setPosition(bx, by - 26);
+        this.boyPip?.setPosition(bx, by - 39);
+        const boyInt = this.interactables.find((i) => i.id === 'quest_map5_jungle_boy');
+        if (boyInt) {
+          boyInt.x = bx;
+          boyInt.y = by;
+          boyInt.label = save.jungleBoyQuest === 'caught' ? 'Give Ritmon to Little Boy Toby!' : 'Talk to Little Boy Toby';
+        }
+      }
+      if (save.jungleBoyQuest === 'caught' && !this.boyCaughtPromptShown) {
+        this.boyCaughtPromptShown = true;
+        this.boyPip?.setText('🎉 GIVE!').setColor('#fde047');
+        this.openJungleBoyDialogue();
+        return;
+      }
+    }
+
     // Dynamic Pitch-Black Giant Cave Darkness & Torchlight (pehla6, pehla10, pehla11 — NOT small cave!)
     this.updateGiantCaveDarkness(time, Boolean(save.hasTorch));
 
     // 2. Real Map Tall Grass Swaying & Rustling + Wild Ritmon Ambush!
+    // NOTE: While the Lost Ghost Ritmon is following behind you (ghostEscortQuest === 'escorting'), NO wild Ritmons attack!
     const movedDist = Phaser.Math.Distance.Between(this.prevPlayerX, this.prevPlayerY, this.player.x, this.player.y);
     this.prevPlayerX = this.player.x;
     this.prevPlayerY = this.player.y;
@@ -3803,7 +4799,7 @@ export class WorldScene extends Phaser.Scene {
         this.spawnGrassRustle(this.player.x, this.player.y);
       }
 
-      if (time >= this.battleCooldownUntil && save.collection.length > 0) {
+      if (time >= this.battleCooldownUntil && save.collection.length > 0 && save.ghostEscortQuest !== 'escorting') {
         this.grassStepDist += movedDist;
         if (this.grassStepDist >= this.nextEncounterThreshold) {
           this.grassStepDist = 0;

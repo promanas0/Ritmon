@@ -151,6 +151,15 @@ export type MountainBrotherQuestStatus = 'not_started' | 'accepted' | 'rescued' 
 export type AxeQuestStatus = 'not_started' | 'accepted' | 'got_axe' | 'completed';
 export type RopeQuestStatus = 'not_started' | 'accepted' | 'completed';
 export type TorchQuestStatus = 'not_started' | 'accepted' | 'completed';
+export type GhostEscortQuestStatus = 'not_started' | 'accepted' | 'escorting' | 'completed';
+export type FishQuestStatus = 'not_started' | 'accepted' | 'completed';
+export type JungleBoyQuestStatus = 'not_started' | 'following' | 'caught' | 'completed';
+
+export interface WorldChestReward {
+  coins?: number;
+  xp?: number;
+  items?: Record<string, number>;
+}
 
 export interface PlayerSave {
   playerCode: string;
@@ -178,6 +187,11 @@ export interface PlayerSave {
   torchQuest: TorchQuestStatus;
   hasTorch: boolean;
   portalVillage1Unlocked: boolean;
+  claimedChests: string[];
+  ghostEscortQuest: GhostEscortQuestStatus;
+  fishQuest: FishQuestStatus;
+  fishCaughtCount: number;
+  jungleBoyQuest: JungleBoyQuestStatus;
   visitedMaps: string[];
   defeatedTrainers: string[];
   discoveredAreas: string[];
@@ -232,6 +246,12 @@ export interface InteractableTarget {
     | 'quest_cave_gate_scout'
     | 'quest_torchmaker'
     | 'ancient_portal'
+    | 'world_chest'
+    | 'quest_map6_ghost'
+    | 'quest_map7_ghost_master'
+    | 'quest_fisherman'
+    | 'fishing_spot'
+    | 'quest_jungle_boy'
     | 'pvp_player';
   title: string;
   body: string;

@@ -135,6 +135,11 @@ export function App() {
     setRopeQuest,
     setTorchQuest,
     unlockVillage1Portal,
+    claimWorldChest,
+    setGhostEscortQuest,
+    setFishQuest,
+    catchJungleFish,
+    setJungleBoyQuest,
     updateHud,
     resetHud,
     saveWorldLocation,
@@ -923,6 +928,11 @@ export function App() {
         onUpdateRopeQuest={setRopeQuest}
         onUpdateTorchQuest={setTorchQuest}
         onUnlockVillage1Portal={unlockVillage1Portal}
+        onClaimWorldChest={claimWorldChest}
+        onUpdateGhostEscortQuest={setGhostEscortQuest}
+        onUpdateFishQuest={setFishQuest}
+        onCatchJungleFish={catchJungleFish}
+        onUpdateJungleBoyQuest={setJungleBoyQuest}
         onGameReady={handleGameReady}
       />
 

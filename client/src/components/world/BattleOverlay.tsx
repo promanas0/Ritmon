@@ -796,6 +796,8 @@ export function BattleOverlay({
   const pXpNeed = xpNeededForLevel(pMon.level);
   const pXpCur = (pOwned?.xp ?? 0) + (earnedXpDisplay[pMon.uid] ?? 0);
   const pXpPct = Math.min(100, Math.round(((pXpCur % pXpNeed) / Math.max(1, pXpNeed)) * 100));
+  const pAliveCount = playerTeam.filter((c) => c.hp > 0).length;
+  const eAliveCount = enemyTeam.filter((c) => c.hp > 0).length;
 
   return (
     <div className="battle-fullscreen" role="dialog" aria-modal="true" aria-label="Full-Screen Ritmon Battle">
@@ -880,6 +882,21 @@ export function BattleOverlay({
                   </div>
                   <span className="battle-stat-val battle-stat-val--exp">
                     {pXpCur}/{pXpNeed}
+                  </span>
+                </div>
+                <div className="battle-roster-row" aria-label={`Your remaining Ritmons: ${pAliveCount} of ${playerTeam.length}`}>
+                  <span className="battle-roster-label">TEAM</span>
+                  <span className="battle-roster-orbs">
+                    {playerTeam.map((c, idx) => (
+                      <span
+                        key={c.uid}
+                        title={`${c.species.name} (${c.hp > 0 ? `${c.hp}/${c.maxHp} HP` : 'Fainted'})`}
+                        className={`battle-roster-orb ${c.hp > 0 ? 'battle-roster-orb--alive' : 'battle-roster-orb--fainted'} ${idx === pIdx ? 'battle-roster-orb--active' : ''}`}
+                      />
+                    ))}
+                  </span>
+                  <span className="battle-roster-count">
+                    {pAliveCount}/{playerTeam.length}
                   </span>
                 </div>
               </div>
@@ -976,6 +993,21 @@ export function BattleOverlay({
                   </div>
                   <span className="battle-stat-val">
                     {eMon.hp}/{eMon.maxHp}
+                  </span>
+                </div>
+                <div className="battle-roster-row" aria-label={`Opponent remaining Ritmons: ${eAliveCount} of ${enemyTeam.length}`}>
+                  <span className="battle-roster-label">RITMONS</span>
+                  <span className="battle-roster-orbs">
+                    {enemyTeam.map((c, idx) => (
+                      <span
+                        key={c.uid}
+                        title={c.hp > 0 ? 'Active / Ready' : 'Fainted'}
+                        className={`battle-roster-orb battle-roster-orb--enemy ${c.hp > 0 ? 'battle-roster-orb--alive' : 'battle-roster-orb--fainted'} ${idx === eIdx ? 'battle-roster-orb--active' : ''}`}
+                      />
+                    ))}
+                  </span>
+                  <span className="battle-roster-count">
+                    {eAliveCount}/{enemyTeam.length}
                   </span>
                 </div>
               </div>

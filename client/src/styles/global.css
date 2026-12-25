@@ -1480,6 +1480,66 @@ input:focus-visible {
   justify-content: space-between;
 }
 
+.battle-roster-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-block-start: 0.12rem;
+}
+
+.battle-roster-label {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #94a3b8;
+  min-inline-size: 46px;
+}
+
+.battle-roster-orbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  flex: 1;
+}
+
+.battle-roster-orb {
+  inline-size: 11px;
+  block-size: 11px;
+  border-radius: 999px;
+  border: 1.5px solid #0f172a;
+  display: inline-block;
+  transition: transform 180ms ease, opacity 180ms ease;
+}
+
+.battle-roster-orb--alive {
+  background: radial-gradient(circle at 35% 30%, #bbf7d0, #22c55e 65%, #15803d);
+  box-shadow: 0 0 6px rgba(74, 222, 128, 0.75);
+}
+
+.battle-roster-orb--enemy.battle-roster-orb--alive {
+  background: radial-gradient(circle at 35% 30%, #fecdd3, #f43f5e 65%, #be123c);
+  box-shadow: 0 0 6px rgba(244, 63, 94, 0.75);
+}
+
+.battle-roster-orb--fainted {
+  background: #1e293b;
+  border-color: #475569;
+  opacity: 0.55;
+}
+
+.battle-roster-orb--active {
+  transform: scale(1.22);
+  outline: 1.5px solid #fde047;
+  outline-offset: 1px;
+}
+
+.battle-roster-count {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #fde047;
+  font-variant-numeric: tabular-nums;
+}
+
 .battle-sprite-box {
   position: relative;
   inline-size: 120px;

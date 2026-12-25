@@ -4,8 +4,11 @@ import type {
   AxeQuestStatus,
   BattleRequest,
   Direction,
+  FishQuestStatus,
   ForestHuntQuestStatus,
+  GhostEscortQuestStatus,
   HoneyQuestStatus,
+  JungleBoyQuestStatus,
   LostGirlQuestStatus,
   MountainBrotherQuestStatus,
   PlayerSave,
@@ -13,6 +16,7 @@ import type {
   RopeQuestStatus,
   TorchQuestStatus,
   VirtualInputState,
+  WorldChestReward,
   WorldHudState,
 } from '../types/game';
 import type { HeadChatBubble, LiveWorldPlayer } from '../state/useGlobalChat';
@@ -61,6 +65,11 @@ interface PhaserCanvasProps {
   onUpdateRopeQuest: (status: RopeQuestStatus) => void;
   onUpdateTorchQuest: (status: TorchQuestStatus) => void;
   onUnlockVillage1Portal: () => void;
+  onClaimWorldChest: (chestId: string, reward: WorldChestReward) => boolean;
+  onUpdateGhostEscortQuest: (status: GhostEscortQuestStatus, grantReward?: boolean) => void;
+  onUpdateFishQuest: (status: FishQuestStatus, grantReward?: boolean) => void;
+  onCatchJungleFish: () => number;
+  onUpdateJungleBoyQuest: (status: JungleBoyQuestStatus, grantReward?: boolean) => void;
   onGameReady: (api: {
     interact: () => void;
     dismissDialogue: () => void;
@@ -129,6 +138,13 @@ export function PhaserCanvas(props: PhaserCanvasProps) {
       onUpdateRopeQuest: (status) => propsRef.current.onUpdateRopeQuest(status),
       onUpdateTorchQuest: (status) => propsRef.current.onUpdateTorchQuest(status),
       onUnlockVillage1Portal: () => propsRef.current.onUnlockVillage1Portal(),
+      onClaimWorldChest: (chestId, reward) => propsRef.current.onClaimWorldChest(chestId, reward),
+      onUpdateGhostEscortQuest: (status, grantReward) =>
+        propsRef.current.onUpdateGhostEscortQuest(status, grantReward),
+      onUpdateFishQuest: (status, grantReward) => propsRef.current.onUpdateFishQuest(status, grantReward),
+      onCatchJungleFish: () => propsRef.current.onCatchJungleFish(),
+      onUpdateJungleBoyQuest: (status, grantReward) =>
+        propsRef.current.onUpdateJungleBoyQuest(status, grantReward),
     };
 
     const game = new Phaser.Game({

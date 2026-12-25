@@ -100,6 +100,17 @@
       "icon": "/sprites/icons/cave_torch.png",
       "color": "#f97316",
       "description": "Ever-burning flame crafted by Torchmaker Orin. Lights up pitch-dark giant caves (Maps 6, 10, and 11)!"
+    },
+    {
+      "id": "jungle_fish",
+      "name": "Jungle Fish",
+      "category": "special",
+      "rarity": "rare",
+      "price": 0,
+      "shopHidden": true,
+      "icon": "/sprites/icons/jungle_fish.png",
+      "color": "#38bdf8",
+      "description": "Shimmering freshwater fish caught in the Dense Jungle ponds (Map 5) for Fisherman Corin's optional quest!"
     }
   ]
 }

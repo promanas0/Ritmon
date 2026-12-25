@@ -287,6 +287,99 @@ function buildMissionBlips(save: PlayerSave, visited: Set<string>): MissionBlip[
       objective: 'Warp to Village 1.',
     });
   }
+  if (save.jungleBoyQuest !== 'completed') {
+    add({
+      id: 'jungle_boy',
+      mapKey: 'pehla5',
+      x: 5,
+      y: 26,
+      icon: '!',
+      color: '#4ade80',
+      title: 'Little Boy Toby',
+      objective:
+        save.jungleBoyQuest === 'following'
+          ? 'Battle a wild Jungle Ritmon with Toby following!'
+          : save.jungleBoyQuest === 'caught'
+            ? 'Give Toby his new Jungle Ritmon!'
+            : 'Help Toby catch a Jungle Ritmon.',
+    });
+  }
+  if (save.fishQuest !== 'completed') {
+    add({
+      id: 'fisherman',
+      mapKey: 'pehla5',
+      x: 71,
+      y: 20,
+      icon: '🐟',
+      color: '#38bdf8',
+      title: 'Fisherman Corin (Optional)',
+      objective:
+        save.fishQuest === 'accepted'
+          ? `Catch Jungle Fish (${save.fishCaughtCount}/3) from ponds.`
+          : 'Optional quest: Catch 3 Jungle Fish.',
+    });
+  }
+
+  // Map 6
+  if (save.ghostEscortQuest !== 'completed' && save.ghostEscortQuest !== 'escorting') {
+    add({
+      id: 'map6_ghost',
+      mapKey: 'pehla6',
+      x: 12.5,
+      y: 9.5,
+      icon: '👻',
+      color: '#c084fc',
+      title: 'Lost Cave Ghost',
+      objective: 'Calm the lost Ghost at the glowing grave and lead it to its Master.',
+    });
+  }
+  if (!save.claimedChests.includes('pehla6_lit_chest')) {
+    add({
+      id: 'map6_chest',
+      mapKey: 'pehla6',
+      x: 69,
+      y: 48,
+      icon: '💎',
+      color: '#facc15',
+      title: 'Lit Cave Treasure',
+      objective: 'Open the glowing Treasure Chest in the SE Pillar Room.',
+    });
+  }
+
+  // Map 7
+  if (save.ghostEscortQuest === 'escorting') {
+    add({
+      id: 'map7_master',
+      mapKey: 'pehla7',
+      x: 40,
+      y: 50,
+      icon: '👻',
+      color: '#c084fc',
+      title: 'Master Vance',
+      objective: 'Reunite the Ghost Ritmon with Master Vance at the South Gate!',
+    });
+  }
+  const map7Chests: [string, number, number, string][] = [
+    ['pehla7_chest_nw', 12, 11, 'NW Sanctuary Chest'],
+    ['pehla7_chest_ne', 71, 16, 'NE Stone Chest'],
+    ['pehla7_chest_east', 76, 28, 'East Ruins Chest'],
+    ['pehla7_chest_west', 9, 30, 'West Watchhouse Chest'],
+    ['pehla7_chest_sw', 9, 45, 'SW Ruins Chest'],
+  ];
+  for (const [cid, cx, cy, cname] of map7Chests) {
+    if (!save.claimedChests.includes(cid)) {
+      add({
+        id: cid,
+        mapKey: 'pehla7',
+        x: cx,
+        y: cy,
+        icon: '💎',
+        color: '#facc15',
+        title: cname,
+        objective: 'Open the ancient stone chest for treasure!',
+      });
+    }
+  }
 
   return b;
 }
