@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import type { CharacterOutfit, PlayerSave, VirtualInputState, WorldHudState } from '../types/game';
-import { requestMobileFullscreenLandscape, toggleGameFullscreen } from '../utils/mobileFullscreen';
 
 interface WorldHUDProps {
   save: PlayerSave;
@@ -51,7 +50,6 @@ export function WorldHUD({
   const activePointerIdRef = useRef<number | null>(null);
   const lastDirRef = useRef<'none' | 'up' | 'down' | 'left' | 'right'>('none');
   const [touchRun, setTouchRun] = useState(false);
-  const [dismissPortraitTip, setDismissPortraitTip] = useState(false);
 
   // Zero-React-re-render DOM class toggle + pure 4-way cardinal lock eliminates direction-switch stutter on mobile!
   const applyCardinalDir = (dir: 'none' | 'up' | 'down' | 'left' | 'right') => {
@@ -149,9 +147,6 @@ export function WorldHUD({
               🏆 Leaderboard
             </button>
           )}
-          <button type="button" className="rpg-btn" onClick={() => void toggleGameFullscreen()} title="Toggle 16:9 Fullscreen">
-            <span>⛶</span>
-          </button>
           <button type="button" className="rpg-btn" onClick={onOpenInvite}>
             <span>📨 Invite</span>
           </button>
@@ -177,33 +172,7 @@ export function WorldHUD({
         <div />
       )}
 
-      {/* Mobile Portrait -> 16:9 Fullscreen Landscape One-Tap Prompt */}
-      {!dismissPortraitTip && (
-        <div className="mobile-rotate-pill">
-          <span>📱 16:9 Fullscreen Landscape</span>
-          <button
-            type="button"
-            className="rpg-btn rpg-btn--gold"
-            style={{ padding: '0.25rem 0.65rem', fontSize: '0.74rem' }}
-            onClick={() => {
-              void requestMobileFullscreenLandscape();
-              setDismissPortraitTip(true);
-            }}
-          >
-            ⛶ Go Fullscreen
-          </button>
-          <button
-            type="button"
-            className="notif-close"
-            aria-label="Dismiss"
-            onClick={() => setDismissPortraitTip(true)}
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
-      {/* Bottom BIG RPG NPC Dialogue + PS5 / Handheld Emulator Controller */}
+      {/* Bottom BIG RPG NPC Dialogue + Clean Action Buttons */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
         {dlg ? (
           <section className="rpg-dialogue-modal" role="dialog" aria-label={dlg.title}>

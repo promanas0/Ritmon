@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import type { AppScreen, AuthUser, CharacterOutfit, PlayerSave, RitmonSpecies } from '../types/game';
 import { MapStagePreview } from './MapStagePreview';
-import { toggleGameFullscreen } from '../utils/mobileFullscreen';
 
 interface MainLobbyProps {
   user: AuthUser;
@@ -81,9 +80,6 @@ export function MainLobby({
               <img src="/sprites/icons/coin.png" alt="Coins" width={24} height={24} className="pixel-art" />
               <span>{save.coins}</span>
             </div>
-            <button type="button" className="stumble-icon-btn" onClick={() => void toggleGameFullscreen()}>
-              ⛶ Full
-            </button>
             <button type="button" className="stumble-icon-btn" onClick={() => onNavigate('settings')}>
               ⚙ Settings
             </button>

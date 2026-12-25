@@ -1,9 +1,25 @@
 {
   "name": "RITMON — Pixel-Art Creature RPG",
   "short_name": "RITMON",
+  "description": "Original 2D pixel-art creature-collecting multiplayer adventure RPG.",
   "start_url": "/",
+  "scope": "/",
   "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#0b1020",
-  "theme_color": "#0b1020"
+  "theme_color": "#16a34a",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

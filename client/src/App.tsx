@@ -207,6 +207,18 @@ export function App() {
     }
   }, [authChecked, user, screen]);
 
+  // Automatic mobile 16:9 fullscreen on first touch anywhere (zero manual fullscreen buttons needed!)
+  useEffect(() => {
+    if (!isTouchDevice()) return;
+    const autoFullscreen = () => {
+      if (!document.fullscreenElement) {
+        void requestMobileFullscreenLandscape();
+      }
+    };
+    window.addEventListener('pointerdown', autoFullscreen, { passive: true });
+    return () => window.removeEventListener('pointerdown', autoFullscreen);
+  }, []);
+
   const handleAuthSuccess = useCallback(() => setScreen('lobby'), []);
 
   const handleLogout = useCallback(() => {

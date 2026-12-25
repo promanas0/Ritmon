@@ -187,7 +187,7 @@ export function FriendsPage({ user, token, unreadDmCount = 0, onOpenDmChat, onBa
         </div>
       </header>
 
-      <main className="subpage-grid subpage-grid--2col">
+      <main className="subpage-grid subpage-grid--2col subpage-grid--friends">
         {/* Left: Friends List + Incoming Requests */}
         <section className="lobby-panel">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
@@ -382,7 +382,7 @@ export function SettingsPage({ user, save, onUpdateHud, onResetHud, onLogout, on
         <span className="player-code">@{user.username}</span>
       </header>
 
-      <main className="subpage-grid subpage-grid--2col">
+      <main className="subpage-grid subpage-grid--2col subpage-grid--friends">
         <section className="lobby-panel">
           <h2 className="panel-heading">In-Game HUD Preferences</h2>
           <label className="setting-row">

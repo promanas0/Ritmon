@@ -4850,7 +4850,50 @@ body,
     block-size: 60dvh;
     min-block-size: 160px;
   }
+
+  /* Friends Page: Balanced 50/50 side-by-side layout on mobile 16:9 landscape! */
+  .subpage-grid--friends {
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+  }
+
+  .subpage-grid--friends > .lobby-panel {
+    overflow-y: auto;
+    min-block-size: 0;
+  }
 }
+
+/* Mobile compact Friends rows & header (zero desktop impact!) */
+@media (pointer: coarse), (max-width: 920px), (max-height: 560px) {
+  .subpage-grid--friends .shop-row {
+    padding: 0.45rem 0.55rem;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  .subpage-grid--friends .shop-info strong {
+    font-size: 0.8rem;
+  }
+
+  .subpage-grid--friends .shop-info small {
+    font-size: 0.68rem;
+  }
+
+  .subpage-grid--friends .rpg-btn {
+    padding: 0.3rem 0.55rem;
+    font-size: 0.72rem;
+  }
+
+  .subpage-grid--friends .name-input-row {
+    gap: 0.35rem;
+  }
+
+  .subpage-grid--friends .name-input {
+    padding: 0.4rem 0.55rem;
+    font-size: 0.8rem;
+  }
+}
+
 
 
 

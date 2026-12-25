@@ -703,8 +703,8 @@ export class WorldScene extends Phaser.Scene {
             ? Phaser.Math.Clamp(this.initData.spawnY + 6, 32, map.heightInPixels - 32)
             : BROTHER_LEO_TILE.y * 32 + 16;
 
-      this.leoShadow = this.add.ellipse(startLeoX, startLeoY + 13, 20, 8, 0x000000, 0.36).setDepth(4.5);
-      this.leoSprite = this.add.sprite(startLeoX, startLeoY, 'dlicom_green', 0).setDepth(5.6);
+      this.leoShadow = this.add.ellipse(startLeoX, startLeoY + 15, 22, 9, 0x000000, 0.36).setDepth(4.5);
+      this.leoSprite = this.add.sprite(startLeoX, startLeoY, 'dlicom_green', 0).setScale(1.2).setDepth(5.6);
       this.leoLabel = this.add
         .text(startLeoX, startLeoY - 23, 'Brother Leo', {
           fontFamily: 'Segoe UI, sans-serif',
@@ -1311,15 +1311,15 @@ export class WorldScene extends Phaser.Scene {
             ? Phaser.Math.Clamp(this.initData.spawnY + 6, 32, map.heightInPixels - 32)
             : GIRL_HOUSE_TILE.y * 32 + 16;
 
-      this.girlShadow = this.add.ellipse(startGirlX, startGirlY + 12, 18, 7, 0x000000, 0.35).setDepth(4);
+      this.girlShadow = this.add.ellipse(startGirlX, startGirlY + 13, 20, 8, 0x000000, 0.35).setDepth(4);
       this.girlSprite = this.add
-        .image(startGirlX, startGirlY + 14, 'npc_little_girl')
+        .image(startGirlX, startGirlY + 15, 'npc_little_girl')
         .setOrigin(0.5, 1)
-        .setScale(0.84)
+        .setScale(1.0)
         .setDepth(5.5);
       this.tweens.add({
         targets: this.girlSprite,
-        scaleY: 0.89,
+        scaleY: 1.05,
         duration: 720,
         yoyo: true,
         repeat: -1,
@@ -1686,16 +1686,17 @@ export class WorldScene extends Phaser.Scene {
     this.followTrail = [{ x: safeX, y: safeY }];
 
     this.player = this.physics.add.sprite(safeX, safeY, this.outfitId, 0);
+    this.player.setScale(1.2);
     this.player.setDepth(6);
     this.player.setCollideWorldBounds(true);
-    this.player.body?.setSize(18, 12);
-    this.player.body?.setOffset(7, 19);
+    this.player.body?.setSize(16, 11);
+    this.player.body?.setOffset(8, 20);
     this.player.play(`${this.outfitId}_idle_${this.facing}`);
 
     this.physics.add.collider(this.player, colliders);
 
     this.playerLabel = this.add
-      .text(safeX, safeY - 22, save.displayName, {
+      .text(safeX, safeY - 26, save.displayName, {
         fontFamily: 'Segoe UI, sans-serif',
         fontSize: '10px',
         fontStyle: 'bold',
@@ -2864,10 +2865,10 @@ export class WorldScene extends Phaser.Scene {
       this.physics.add.existing(hitRect, true);
       colliders.add(hitRect);
 
-      const img = this.add.image(x, y + 14, textureKey).setOrigin(0.5, 1).setScale(0.86).setDepth(5);
+      const img = this.add.image(x, y + 15, textureKey).setOrigin(0.5, 1).setScale(1.06).setDepth(5);
       this.tweens.add({
         targets: img,
-        scaleY: 0.9,
+        scaleY: 1.1,
         duration: 900 + Math.floor(Math.random() * 260),
         yoyo: true,
         repeat: -1,
@@ -2876,9 +2877,10 @@ export class WorldScene extends Phaser.Scene {
     } else {
       const fallbackKey = this.textures.exists(textureKey) ? textureKey : 'dlicom_green';
       const spr = this.physics.add.staticSprite(x, y, fallbackKey, 0);
+      spr.setScale(1.2);
       spr.setDepth(5);
       spr.body?.setSize(20, 14);
-      spr.body?.setOffset(6, 17);
+      spr.body?.setOffset(6, 18);
       spr.refreshBody();
       colliders.add(spr);
     }
@@ -3453,7 +3455,7 @@ export class WorldScene extends Phaser.Scene {
       this.player.play(`${this.outfitId}_idle_${this.facing}`, true);
     }
 
-    this.playerLabel.setPosition(this.player.x, this.player.y - 22);
+    this.playerLabel.setPosition(this.player.x, this.player.y - 26);
 
     // 0. LIVE 12-PLAYER MULTIPLAYER SYNC (85ms while moving + 1500ms heartbeat when idle so players NEVER desync!)
     const isMovingNow = vx !== 0 || vy !== 0;
@@ -3901,10 +3903,10 @@ export class WorldScene extends Phaser.Scene {
       const safeOutfit = this.textures.exists(p.outfitId) ? p.outfitId : 'dlicom_blue';
       let entry = this.remoteSprites.get(p.userId);
       if (!entry) {
-        const shadow = this.add.ellipse(p.x, p.y + 13, 22, 8, 0x000000, 0.42).setDepth(5.2);
-        const sprite = this.add.sprite(p.x, p.y, safeOutfit, 0).setDepth(6.2);
+        const shadow = this.add.ellipse(p.x, p.y + 15, 24, 9, 0x000000, 0.42).setDepth(5.2);
+        const sprite = this.add.sprite(p.x, p.y, safeOutfit, 0).setScale(1.2).setDepth(6.2);
         const label = this.add
-          .text(p.x, p.y - 25, `● ${p.displayName} Lv.${p.level}`, {
+          .text(p.x, p.y - 29, `● ${p.displayName} Lv.${p.level}`, {
             fontFamily: 'Segoe UI, sans-serif',
             fontSize: '10px',
             fontStyle: 'bold',
@@ -3928,10 +3930,10 @@ export class WorldScene extends Phaser.Scene {
       const nx = Phaser.Math.Linear(entry.sprite.x, p.x, 0.28);
       const ny = Phaser.Math.Linear(entry.sprite.y, p.y, 0.28);
       entry.sprite.setPosition(nx, ny);
-      entry.shadow.setPosition(nx, ny + 13);
+      entry.shadow.setPosition(nx, ny + 15);
       const teamPrefix = p.team ? `[${p.team}] ` : '● ';
       const tagColor = p.team === 'A' ? '#38bdf8' : p.team === 'B' ? '#fb7185' : '#86efac';
-      entry.label.setPosition(nx, ny - 25);
+      entry.label.setPosition(nx, ny - 29);
       entry.label.setColor(tagColor);
       entry.label.setText(`${teamPrefix}${p.displayName} Lv.${p.level}`);
 
@@ -4022,7 +4024,7 @@ export class WorldScene extends Phaser.Scene {
       }
 
       // Smoothly track right above player's name label as they walk, and gently fade out in final 550ms!
-      existing.container.setPosition(t.x, t.y - 36);
+      existing.container.setPosition(t.x, t.y - 42);
       const remaining = msg.expiresAt - now;
       existing.container.setAlpha(remaining < 550 ? Math.max(0, remaining / 550) : 1);
     }
