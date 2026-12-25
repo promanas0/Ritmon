@@ -149,6 +149,7 @@ function createFallbackSave(): PlayerSave {
     xp: 0,
     coins: 300,
     outfitId: 'dlicom_blue',
+    profileAvatar: '',
     currentMap: 'pehla_lab',
     regionName: 'Green Valley',
     posX: 7 * 32 + 16,
@@ -419,6 +420,10 @@ export function useGameStore() {
   const setDisplayName = useCallback((displayName: string) => {
     const cleaned = displayName.trim().slice(0, 18) || 'Adventurer';
     updateSave((prev) => ({ ...prev, displayName: cleaned }));
+  }, [updateSave]);
+
+  const setProfileAvatar = useCallback((profileAvatar: string) => {
+    updateSave((prev) => ({ ...prev, profileAvatar }));
   }, [updateSave]);
 
   const chooseStarter = useCallback(
@@ -936,6 +941,7 @@ export function useGameStore() {
     logout,
     setOutfit,
     setDisplayName,
+    setProfileAvatar,
     chooseStarter,
     toggleActiveTeam,
     reorderActiveTeam,

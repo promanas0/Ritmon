@@ -50,6 +50,7 @@ export function ItemShopOverlay({
       : 'Welcome to the Ritmon Item Shop!'
   );
   const [tab, setTab] = useState<'buy' | 'bag'>(mode === 'bag' ? 'bag' : 'buy');
+  const [bagSection, setBagSection] = useState<'items' | 'ritmons'>('items');
   const [catFilter, setCatFilter] = useState<'all' | ItemCategory>('all');
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
@@ -121,8 +122,8 @@ export function ItemShopOverlay({
           </div>
         </div>
 
-        {/* Only show Buy/Bag tabs inside an actual Shopkeeper NPC! Bag mode NEVER shows Buy! */}
-        {mode === 'shop' && (
+        {/* Only show Buy/Bag tabs inside an actual Shopkeeper NPC! Bag mode shows 2 clean sections: Items & Ritmons! */}
+        {mode === 'shop' ? (
           <div className="auth-tabs" style={{ maxInlineSize: '300px' }}>
             <button type="button" className="auth-tab" aria-selected={tab === 'buy'} onClick={() => setTab('buy')}>
               Buy Items
@@ -131,20 +132,41 @@ export function ItemShopOverlay({
               My Bag
             </button>
           </div>
+        ) : (
+          <div className="auth-tabs" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', maxInlineSize: '340px' }}>
+            <button
+              type="button"
+              className="auth-tab"
+              aria-selected={bagSection === 'items'}
+              onClick={() => setBagSection('items')}
+            >
+              🎒 Items
+            </button>
+            <button
+              type="button"
+              className="auth-tab"
+              aria-selected={bagSection === 'ritmons'}
+              onClick={() => setBagSection('ritmons')}
+            >
+              🐾 Ritmons ({activeTeam.length})
+            </button>
+          </div>
         )}
 
-        <div className="item-cat-pills">
-          {presentCategories.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              className={`item-cat-pill ${catFilter === c.key ? 'is-active' : ''}`}
-              onClick={() => setCatFilter(c.key)}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
+        {(showingShop || bagSection === 'items') && (
+          <div className="item-cat-pills">
+            {presentCategories.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                className={`item-cat-pill ${catFilter === c.key ? 'is-active' : ''}`}
+                onClick={() => setCatFilter(c.key)}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {showingShop ? (
           <div className="shop-list" style={{ maxBlockSize: '420px', overflowY: 'auto' }}>
@@ -187,47 +209,64 @@ export function ItemShopOverlay({
           </div>
         ) : (
           <div className="shop-list">
-            {/* Owned Items Summary (No Buy buttons inside Bag!) */}
-            <div className="bag-items-strip" style={{ maxBlockSize: '150px', overflowY: 'auto' }}>
-              {filteredItems.map((item) => {
-                const qty = save.inventory[item.id] ?? 0;
-                const canUseRope = item.id === 'escape_rope' && qty > 0 && inCave && onUseEscapeRope;
-                return (
-                  <div key={item.id} className="bag-item-chip" style={{ borderColor: item.color }}>
-                    <img src={item.icon} alt={item.name} width={28} height={28} className="pixel-art" />
-                    <div style={{ flex: 1, minInlineSize: 0 }}>
-                      <div style={{ fontWeight: 800, fontSize: '0.8rem' }}>{item.name}</div>
-                      <div className="hud-sub">Owned: x{qty}</div>
-                    </div>
-                    {canUseRope && (
-                      <button
-                        type="button"
-                        className="rpg-btn rpg-btn--gold"
-                        style={{ padding: '0.25rem 0.55rem', fontSize: '0.7rem' }}
-                        onClick={() => {
-                          soundFx.playSummon();
-                          onUseEscapeRope();
-                        }}
-                      >
-                        🪢 Exit Cave
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+            {/* In Shop -> My Bag tab show mini switcher too */}
+            {mode === 'shop' && (
+              <div className="auth-tabs" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', maxInlineSize: '300px' }}>
+                <button type="button" className="auth-tab" aria-selected={bagSection === 'items'} onClick={() => setBagSection('items')}>
+                  🎒 Items
+                </button>
+                <button type="button" className="auth-tab" aria-selected={bagSection === 'ritmons'} onClick={() => setBagSection('ritmons')}>
+                  🐾 Ritmons ({activeTeam.length})
+                </button>
+              </div>
+            )}
 
-            {/* Drag-and-Drop / Touch Reorderable Active Battle Team + Live HP & EXP Bars! */}
-            {activeTeam.length === 0 ? (
+            {bagSection === 'items' ? (
+              /* SECTION 1: CLEAN OWNED ITEMS GRID */
+              <div className="bag-items-strip" style={{ maxBlockSize: '360px', overflowY: 'auto' }}>
+                {filteredItems.map((item) => {
+                  const qty = save.inventory[item.id] ?? 0;
+                  const canUseRope = item.id === 'escape_rope' && qty > 0 && inCave && onUseEscapeRope;
+                  return (
+                    <div key={item.id} className="bag-item-chip" style={{ borderColor: item.color }}>
+                      <img src={item.icon} alt={item.name} width={30} height={30} className="pixel-art" />
+                      <div style={{ flex: 1, minInlineSize: 0 }}>
+                        <div style={{ fontWeight: 800, fontSize: '0.82rem' }}>{item.name}</div>
+                        <div className="hud-sub">Owned: x{qty}</div>
+                      </div>
+                      {canUseRope && (
+                        <button
+                          type="button"
+                          className="rpg-btn rpg-btn--gold"
+                          style={{ padding: '0.25rem 0.55rem', fontSize: '0.7rem' }}
+                          onClick={() => {
+                            soundFx.playSummon();
+                            onUseEscapeRope();
+                          }}
+                        >
+                          🪢 Exit Cave
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : activeTeam.length === 0 ? (
               <div className="phase-note">Choose your starter Ritmon in the Research Lab first!</div>
             ) : (
+              /* SECTION 2: REORDERABLE ACTIVE RITMONS (Heal Potion buttons appear ONLY when HP < MaxHP!) */
               activeTeam.map((inst, idx) => {
                 const sp = spMap.get(inst.speciesId);
                 const hpPct = Math.round((inst.currentHp / Math.max(1, inst.maxHp)) * 100);
+                const needsHeal = inst.currentHp < inst.maxHp;
                 const xpNeed = xpNeededForLevel(inst.level);
                 const xpPct = Math.min(100, Math.round((inst.xp / Math.max(1, xpNeed)) * 100));
                 const isDragging = dragIdx === idx;
                 const isOver = dragOverIdx === idx && dragIdx !== null && dragIdx !== idx;
+                const availHeals = needsHeal ? items.filter((it) => it.category === 'heal' && (save.inventory[it.id] ?? 0) > 0) : [];
+                const availExpPotions = onUseExpPotion
+                  ? items.filter((it) => Boolean(it.xpAmount) && (save.inventory[it.id] ?? 0) > 0)
+                  : [];
 
                 return (
                   <div
@@ -253,7 +292,6 @@ export function ItemShopOverlay({
                       isDragging ? 'is-dragging' : ''
                     } ${isOver ? 'is-drop-target' : ''}`}
                   >
-                    {/* Drag Handle + Order Controls (works with Mouse Drag AND Phone Finger Taps!) */}
                     {onReorderTeam && activeTeam.length > 1 && (
                       <div className="reorder-controls" title="Drag or tap arrows to change battle order">
                         <button
@@ -296,11 +334,7 @@ export function ItemShopOverlay({
                         <span>{sp?.name ?? inst.speciesId}</span>
                         <span className="level-badge">LV.{inst.level}</span>
                         {idx > 0 && onReorderTeam && (
-                          <button
-                            type="button"
-                            className="dm-quick-btn"
-                            onClick={() => moveTeamSlot(idx, 0)}
-                          >
+                          <button type="button" className="dm-quick-btn" onClick={() => moveTeamSlot(idx, 0)}>
                             ⬆ Make #1 Lead
                           </button>
                         )}
@@ -324,23 +358,20 @@ export function ItemShopOverlay({
                         </span>
                       </div>
 
-                      {/* Per-Ritmon EXP Bar */}
                       <div className="exp-bar-track">
                         <div className="exp-bar-fill" style={{ inlineSize: `${xpPct}%` }} />
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                      {items
-                        .filter((it) => it.category === 'heal')
-                        .map((it) => {
+                    {(availHeals.length > 0 || availExpPotions.length > 0) && (
+                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        {availHeals.map((it) => {
                           const qty = save.inventory[it.id] ?? 0;
                           return (
                             <button
                               key={it.id}
                               type="button"
                               className="rpg-btn"
-                              disabled={qty <= 0 || inst.currentHp >= inst.maxHp}
                               onClick={() => {
                                 if (onUseHeal(it.id, inst.instanceId)) {
                                   soundFx.playHeal();
@@ -353,35 +384,32 @@ export function ItemShopOverlay({
                             </button>
                           );
                         })}
-                      {onUseExpPotion &&
-                        items
-                          .filter((it) => Boolean(it.xpAmount) && (save.inventory[it.id] ?? 0) > 0)
-                          .map((it) => {
-                            const qty = save.inventory[it.id] ?? 0;
-                            return (
-                              <button
-                                key={it.id}
-                                type="button"
-                                className="rpg-btn rpg-btn--gold"
-                                disabled={qty <= 0}
-                                onClick={() => {
-                                  const r = onUseExpPotion(it.id, inst.instanceId);
-                                  if (r.ok) {
-                                    soundFx.playQuestComplete();
-                                    setNotice(
-                                      r.leveledUp
-                                        ? `⭐ Used ${it.name}! ${sp?.name} gained +${r.xpAdded} EXP and leveled up to LV.${r.newLevel}!`
-                                        : `⭐ Used ${it.name}! ${sp?.name} gained +${r.xpAdded} EXP!`
-                                    );
-                                  }
-                                }}
-                              >
-                                <img src={it.icon} alt="" width={20} height={20} className="pixel-art" />+{it.xpAmount}{' '}
-                                EXP ({qty})
-                              </button>
-                            );
-                          })}
-                    </div>
+                        {availExpPotions.map((it) => {
+                          const qty = save.inventory[it.id] ?? 0;
+                          return (
+                            <button
+                              key={it.id}
+                              type="button"
+                              className="rpg-btn rpg-btn--gold"
+                              onClick={() => {
+                                const r = onUseExpPotion!(it.id, inst.instanceId);
+                                if (r.ok) {
+                                  soundFx.playQuestComplete();
+                                  setNotice(
+                                    r.leveledUp
+                                      ? `⭐ Used ${it.name}! ${sp?.name} gained +${r.xpAdded} EXP and leveled up to LV.${r.newLevel}!`
+                                      : `⭐ Used ${it.name}! ${sp?.name} gained +${r.xpAdded} EXP!`
+                                  );
+                                }
+                              }}
+                            >
+                              <img src={it.icon} alt="" width={20} height={20} className="pixel-art" />+{it.xpAmount}{' '}
+                              EXP ({qty})
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 );
               })

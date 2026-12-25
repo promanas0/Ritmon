@@ -27,6 +27,7 @@ export interface BattleRoomState {
   currentRound: number;
   teamAScore: number;
   teamBScore: number;
+  eliminatedUserIds?: string[];
   winnerTeam: 'A' | 'B' | 'DRAW' | null;
   winnerUserId: string | null;
   settings: {
@@ -103,9 +104,9 @@ const MODE_INFO: Record<
     arena: 'arena_4v4',
   },
   '20p': {
-    label: '20 PLAYERS MATCH',
+    label: '20 PLAYERS SOLO',
     players: 20,
-    desc: 'Emperor 20-Player Colosseum (96×72) — 10v10 + 6 Sanctuary Heal Platforms.',
+    desc: 'Emperor 20-Player Solo FFA Arena (96×72) — No teams! Defeat opponents to climb the Leaderboard.',
     arena: 'arena_20p',
   },
 };
@@ -690,7 +691,69 @@ export function BattleRoomsPage({
 
             {statusMsg && <div className="auth-error">{statusMsg}</div>}
 
-            {/* Team A vs Team B Interactive Slot Grid */}
+            {/* 20P Solo Free-For-All Roster (NO Team A / Team B!) vs Team A / Team B for 1v1 / 2v2 / 4v4 */}
+            {activeRoom.settings.mode === '20p' ? (
+              <div className="room-team-box" style={{ borderColor: 'var(--border-gold)' }}>
+                <div className="room-team-header">
+                  <strong className="rpg-pixel-font" style={{ color: '#fde047' }}>
+                    ⚔ 20-PLAYER SOLO FREE-FOR-ALL ({activeRoom.participants.length}/20) — NO TEAMS
+                  </strong>
+                  <span className="hud-sub">Defeated players spectate until round ends</span>
+                </div>
+                <div className="room-slots-list room-slots-grid-20p">
+                  {Array.from({ length: 20 }).map((_, idx) => {
+                    const teamKey: 'A' | 'B' = idx < 10 ? 'A' : 'B';
+                    const slotNum = (idx % 10) + 1;
+                    const displayPos = idx + 1;
+                    const member = activeRoom.participants.find((m) => m.team === teamKey && m.slot === slotNum);
+                    const isMe = member?.userId === user.id;
+
+                    if (member) {
+                      return (
+                        <div key={displayPos} className={`room-slot-row is-filled ${isMe ? 'is-me' : ''}`}>
+                          <span style={{ fontWeight: 800 }}>
+                            <span className="slot-num-badge">#{displayPos}</span>{' '}
+                            {member.userId === activeRoom.hostId ? '👑 ' : ''}
+                            {member.displayName}{' '}
+                            {isMe && <span className="type-chip" style={{ color: '#38bdf8' }}>YOU</span>}
+                          </span>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                            <span className="level-badge">LV.{member.level}</span>
+                            <span className="type-chip" style={{ color: member.ready ? '#86efac' : '#fde047' }}>
+                              {member.ready ? '✔' : '…'}
+                            </span>
+                            {isHost && !isMe && (
+                              <button
+                                type="button"
+                                className="rpg-btn rpg-btn--danger"
+                                style={{ padding: '0.12rem 0.4rem', fontSize: '0.68rem' }}
+                                onClick={() => void roomAction('kick', { userId: member.userId })}
+                              >
+                                Kick
+                              </button>
+                            )}
+                          </span>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <button
+                        key={displayPos}
+                        type="button"
+                        className="room-slot-row room-slot-open-btn"
+                        onClick={() => void roomAction('slot', { team: teamKey, slot: slotNum })}
+                      >
+                        <span>
+                          <span className="slot-num-badge">#{displayPos}</span> Open Spot
+                        </span>
+                        <span className="slot-move-hint">⇄ Join Spot</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
             <div className="room-teams-grid">
               {(['A', 'B'] as const).map((teamKey) => {
                 const perTeam = activeRoom.maxPlayers / 2;
@@ -770,6 +833,7 @@ export function BattleRoomsPage({
                 );
               })}
             </div>
+            )}
 
             {/* Room Footer Controls:
                 - Joined non-host players ONLY see READY + Leave Room!
@@ -897,20 +961,6 @@ export function BattleRoomsPage({
             </form>
 
             {statusMsg && <div className="auth-error">{statusMsg}</div>}
-
-            <h2 className="panel-heading" style={{ marginTop: '0.6rem' }}>
-              Arena Modes <span className="panel-badge">AUTO-FIGHT</span>
-            </h2>
-            <div className="arena-preview-grid">
-              {(['1v1', '2v2', '4v4', '20p'] as const).map((m) => (
-                <div key={m} className="arena-preview-card" style={{ cursor: 'default' }}>
-                  <strong className="rpg-pixel-font" style={{ color: m === '20p' ? '#fde047' : '#38bdf8' }}>
-                    {MODE_INFO[m].label}
-                  </strong>
-                  <small>{MODE_INFO[m].desc}</small>
-                </div>
-              ))}
-            </div>
           </section>
         </main>
       )}

@@ -9,6 +9,7 @@ interface MainLobbyProps {
   currentOutfit: CharacterOutfit;
   ritmons: RitmonSpecies[];
   onNavigate: (screen: AppScreen) => void;
+  onOpenProfile?: () => void;
   unreadDmCount?: number;
   onLogout: () => void;
   onPlay: () => void;
@@ -20,6 +21,7 @@ export function MainLobby({
   currentOutfit,
   ritmons,
   onNavigate,
+  onOpenProfile,
   unreadDmCount = 0,
   onLogout,
   onPlay,
@@ -44,10 +46,16 @@ export function MainLobby({
       <div className="stumble-ui-layer">
         {/* Top Bar */}
         <header className="stumble-top">
-          <div className="stumble-profile-pill">
+          <button
+            type="button"
+            className="stumble-profile-pill"
+            onClick={onOpenProfile}
+            title="Edit Profile Picture & Name"
+            style={{ cursor: 'pointer', textAlign: 'start', color: 'inherit' }}
+          >
             <img
-              src={currentOutfit.portrait}
-              alt={currentOutfit.name}
+              src={save.profileAvatar || currentOutfit.portrait}
+              alt={save.displayName}
               width={48}
               height={48}
               className="pixel-art profile-avatar"
@@ -61,7 +69,7 @@ export function MainLobby({
                 @{user.username} · {save.playerCode} · XP {save.xp}
               </span>
             </div>
-          </div>
+          </button>
 
           <div className="stumble-brand-center">
             <h1 className="brand-title stumble-logo">RITMON</h1>

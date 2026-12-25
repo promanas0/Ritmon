@@ -7,9 +7,11 @@ interface WorldHUDProps {
   outfit: CharacterOutfit;
   hudState: WorldHudState;
   inArenaRoom?: boolean;
+  isSpectator?: boolean;
   arenaRoundBanner?: string | null;
   onOpenArenaLeaderboard?: () => void;
   onOpenMap?: () => void;
+  onOpenProfile?: () => void;
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
   onInteract: () => void;
   onDismissDialogue: () => void;
@@ -26,9 +28,11 @@ export function WorldHUD({
   outfit,
   hudState,
   inArenaRoom,
+  isSpectator,
   arenaRoundBanner,
   onOpenArenaLeaderboard,
   onOpenMap,
+  onOpenProfile,
   virtualInputRef,
   onInteract,
   onDismissDialogue,
@@ -118,23 +122,31 @@ export function WorldHUD({
         </div>
 
         <div className="hud-box" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <img src={outfit.portrait} alt="" width={32} height={32} className="pixel-art" />
-          {!save.hud.compactMode && (
-            <div>
-              <div style={{ fontWeight: 800, fontSize: '0.84rem' }}>{save.displayName}</div>
-              <div className="hud-sub">
-                LV.{save.level} · {save.activeTeamIds.length}/3 Team
+          <button
+            type="button"
+            className="hud-profile-trigger"
+            onClick={onOpenProfile}
+            title="Edit Profile Picture & Name"
+          >
+            <img
+              src={save.profileAvatar || outfit.portrait}
+              alt=""
+              width={32}
+              height={32}
+              className="pixel-art profile-avatar"
+            />
+            {!save.hud.compactMode && (
+              <div style={{ textAlign: 'start' }}>
+                <div style={{ fontWeight: 800, fontSize: '0.84rem' }}>{save.displayName}</div>
+                <div className="hud-sub">
+                  LV.{save.level} · {save.activeTeamIds.length}/3 Team
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </button>
           {inArenaRoom && onOpenArenaLeaderboard && (
             <button type="button" className="rpg-btn rpg-btn--gold" onClick={onOpenArenaLeaderboard}>
               🏆 Leaderboard
-            </button>
-          )}
-          {onOpenMap && !inArenaRoom && (
-            <button type="button" className="rpg-btn rpg-btn--gold" onClick={onOpenMap}>
-              <span>🗺 Map</span>
             </button>
           )}
           <button type="button" className="rpg-btn" onClick={() => void toggleGameFullscreen()} title="Toggle 16:9 Fullscreen">
@@ -157,7 +169,13 @@ export function WorldHUD({
         </div>
       </div>
 
-      <div />
+      {isSpectator ? (
+        <div className="spectator-banner">
+          👁 SPECTATOR MODE — Watching remaining fighters until this round ends...
+        </div>
+      ) : (
+        <div />
+      )}
 
       {/* Mobile Portrait -> 16:9 Fullscreen Landscape One-Tap Prompt */}
       {!dismissPortraitTip && (
@@ -227,7 +245,7 @@ export function WorldHUD({
         ) : (
           hudState.nearbyInteractable && (
             <button type="button" className="interact-prompt" onClick={onInteract}>
-              [E / ✕] {hudState.nearbyInteractable.label}
+              {hudState.nearbyInteractable.label}
             </button>
           )
         )}
@@ -277,20 +295,23 @@ export function WorldHUD({
           {/* Clean professional bottom bar — control-hint text pill removed! */}
           <div />
 
-          {/* Bottom-Right: PS5 / Emulator 4-Button Face Diamond */}
-          <div className="emu-diamond" aria-label="PlayStation style action buttons">
-            <button type="button" className="emu-btn emu-btn--triangle" aria-label="Open Bag" onClick={onOpenBag}>
-              <span className="emu-glyph">△</span>
-              <span className="emu-sublabel">BAG</span>
+          {/* Bottom-Right: Clean Pro 4-Button Diamond (B = Bag, M = Map, R = Run, A = Attack/Interact — NO text labels!) */}
+          <div className="emu-diamond" aria-label="Action buttons">
+            <button type="button" className="emu-btn emu-btn--triangle" aria-label="Bag" onClick={onOpenBag}>
+              <span className="emu-glyph">B</span>
             </button>
-            <button type="button" className="emu-btn emu-btn--square" aria-label="Return to Lobby" onClick={onReturnToLobby}>
-              <span className="emu-glyph">□</span>
-              <span className="emu-sublabel">LOBBY</span>
+            <button
+              type="button"
+              className="emu-btn emu-btn--square"
+              aria-label="Map"
+              onClick={() => onOpenMap?.()}
+            >
+              <span className="emu-glyph">M</span>
             </button>
             <button
               type="button"
               className={`emu-btn emu-btn--circle ${touchRun ? 'is-active' : ''}`}
-              aria-label="Toggle Sprint"
+              aria-label="Run"
               aria-pressed={touchRun}
               onClick={() => {
                 setTouchRun((prev) => {
@@ -300,17 +321,15 @@ export function WorldHUD({
                 });
               }}
             >
-              <span className="emu-glyph">○</span>
-              <span className="emu-sublabel">{touchRun ? 'FAST' : 'RUN'}</span>
+              <span className="emu-glyph">R</span>
             </button>
             <button
               type="button"
               className={`emu-btn emu-btn--cross ${hudState.nearbyInteractable ? 'is-ready' : ''}`}
-              aria-label="Interact"
+              aria-label="Attack or Interact"
               onClick={onInteract}
             >
-              <span className="emu-glyph">✕</span>
-              <span className="emu-sublabel">ACT</span>
+              <span className="emu-glyph">A</span>
             </button>
           </div>
         </div>

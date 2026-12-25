@@ -23,6 +23,8 @@ interface PhaserCanvasProps {
   myUserId: string;
   arenaTeam?: 'A' | 'B' | null;
   arenaSlot?: number | null;
+  isSpectator?: boolean;
+  eliminatedUserIds?: string[];
   save: PlayerSave;
   ritmons: RitmonSpecies[];
   overlayActive: boolean;
@@ -85,6 +87,12 @@ export function PhaserCanvas(props: PhaserCanvasProps) {
       },
       get arenaSlot() {
         return propsRef.current.arenaSlot;
+      },
+      get isSpectator() {
+        return Boolean(propsRef.current.isSpectator);
+      },
+      get eliminatedUserIds() {
+        return propsRef.current.eliminatedUserIds ?? [];
       },
       getSave: () => propsRef.current.save,
       get ritmons() {

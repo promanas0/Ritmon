@@ -19,6 +19,7 @@ import { GlobalChatPanel } from './components/world/GlobalChatPanel';
 import { NotificationsOverlay } from './components/world/NotificationsOverlay';
 import { InvitePlayersModal } from './components/world/InvitePlayersModal';
 import { WorldMapOverlay } from './components/world/WorldMapOverlay';
+import { ProfileModal } from './components/world/ProfileModal';
 
 // Escape Rope destinations: every cave -> safe spot right outside its entrance
 const CAVE_EXITS: Record<string, { mapKey: string; x: number; y: number; facing: Direction }> = {
@@ -60,6 +61,7 @@ export function App() {
     currentRound: number;
     teamAScore: number;
     teamBScore: number;
+    eliminatedUserIds: string[];
     team: 'A' | 'B';
     slot: number;
     x: number;
@@ -75,6 +77,7 @@ export function App() {
   const [dmInitialPartner, setDmInitialPartner] = useState<DmPartnerInfo | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [healNurseTitle, setHealNurseTitle] = useState<string | null>(null);
   const [activeBattle, setActiveBattle] = useState<BattleRequest | null>(null);
 
@@ -108,6 +111,7 @@ export function App() {
     logout,
     setOutfit,
     setDisplayName,
+    setProfileAvatar,
     chooseStarter,
     toggleActiveTeam,
     reorderActiveTeam,
@@ -172,6 +176,7 @@ export function App() {
           totalRounds: r.settings.totalRounds,
           teamAScore: r.teamAScore,
           teamBScore: r.teamBScore,
+          eliminatedUserIds: r.eliminatedUserIds ?? [],
           x: mySpawn?.x ?? prev.x,
           y: mySpawn?.y ?? prev.y,
           facing: mySpawn?.facing ?? prev.facing,
@@ -214,6 +219,7 @@ export function App() {
     setChatOpen(false);
     setInviteOpen(false);
     setMapOpen(false);
+    setProfileOpen(false);
     setHealNurseTitle(null);
     setActiveBattle(null);
     setScreen('auth');
@@ -300,6 +306,7 @@ export function App() {
     setChatOpen(false);
     setInviteOpen(false);
     setMapOpen(false);
+    setProfileOpen(false);
     setHealNurseTitle(null);
     setActiveBattle(null);
 
@@ -391,6 +398,16 @@ export function App() {
               ? `🔄 ROUND ${r.currentRound}/${r.settings.totalRounds}! All 20 spawns rotated & teams healed!`
               : `🔄 ROUND ${r.currentRound}/${r.settings.totalRounds} · SIDES SWAPPED! (Team A ${r.teamAScore} - ${r.teamBScore} Team B)`;
           chat.pushNotification({ id: `round_adv_${Date.now()}`, kind: 'info', text: roundMsg });
+        } else if (
+          r.settings.mode === '20p' &&
+          user &&
+          (r.eliminatedUserIds ?? []).includes(user.id)
+        ) {
+          chat.pushNotification({
+            id: `spec_${Date.now()}`,
+            kind: 'info',
+            text: '👁 Eliminated for this round! Spectating remaining fighters until Round ends...',
+          });
         }
       }
     },
@@ -419,6 +436,7 @@ export function App() {
         currentRound: payload.currentRound,
         teamAScore: payload.teamAScore,
         teamBScore: payload.teamBScore,
+        eliminatedUserIds: [],
         team: payload.team,
         slot: payload.slot,
         x: sp.x,
@@ -545,8 +563,33 @@ export function App() {
   const activeMoveLearnSp = activeMoveLearn ? ritmons.find((r) => r.id === activeMoveLearn.speciesId) : undefined;
 
   const overlayActive = Boolean(
-    starterOpen || shopMode || chatOpen || inviteOpen || mapOpen || healNurseTitle || activeBattle || activeMoveLearn
+    starterOpen || shopMode || chatOpen || inviteOpen || mapOpen || profileOpen || healNurseTitle || activeBattle || activeMoveLearn
   );
+
+  const isSpectator = Boolean(
+    activeArenaOverride &&
+      activeArenaOverride.mode === '20p' &&
+      user &&
+      activeArenaOverride.eliminatedUserIds.includes(user.id)
+  );
+
+  // Clean PC keyboard shortcuts: M = Map, B = Bag (strictly ignored when typing inside any input/chat!)
+  useEffect(() => {
+    if (screen !== 'world') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === 'm' && !activeBattle && !chatOpen) {
+        setMapOpen((prev) => !prev);
+      } else if (k === 'b' && !activeBattle && !chatOpen) {
+        setShopMode((prev) => (prev === 'bag' ? null : 'bag'));
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeBattle, chatOpen, screen]);
 
   const inCave = Boolean(CAVE_EXITS[hudState.mapKey]);
   const handleUseEscapeRope = () => {
@@ -695,6 +738,19 @@ export function App() {
     );
   }
 
+  const profileModal = profileOpen ? (
+    <ProfileModal
+      user={user}
+      save={save}
+      outfits={outfits}
+      currentOutfit={currentOutfit}
+      ritmons={ritmons}
+      onChangeName={setDisplayName}
+      onChangeAvatar={setProfileAvatar}
+      onClose={() => setProfileOpen(false)}
+    />
+  ) : null;
+
   if (screen === 'lobby') {
     return (
       <>
@@ -705,10 +761,12 @@ export function App() {
           currentOutfit={currentOutfit}
           ritmons={ritmons}
           onNavigate={setScreen}
+          onOpenProfile={() => setProfileOpen(true)}
           unreadDmCount={chat.unreadDmCount}
           onLogout={handleLogout}
           onPlay={handlePlay}
         />
+        {profileModal}
       </>
     );
   }
@@ -720,6 +778,8 @@ export function App() {
         myUserId={user.id}
         arenaTeam={activeArenaOverride?.team ?? null}
         arenaSlot={activeArenaOverride?.slot ?? null}
+        isSpectator={isSpectator}
+        eliminatedUserIds={activeArenaOverride?.eliminatedUserIds ?? []}
         save={
           activeArenaOverride
             ? {
@@ -763,6 +823,7 @@ export function App() {
           outfit={currentOutfit}
           hudState={hudState}
           inArenaRoom={Boolean(activeArenaOverride)}
+          isSpectator={isSpectator}
           arenaRoundBanner={
             activeArenaOverride
               ? activeArenaOverride.mode === '20p'
@@ -772,6 +833,7 @@ export function App() {
           }
           onOpenArenaLeaderboard={activeArenaOverride ? handleOpenArenaLeaderboard : undefined}
           onOpenMap={() => setMapOpen(true)}
+          onOpenProfile={() => setProfileOpen(true)}
           virtualInputRef={virtualInputRef}
           onInteract={() => gameApiRef.current.interact()}
           onDismissDialogue={() => gameApiRef.current.dismissDialogue()}
@@ -823,6 +885,8 @@ export function App() {
           onClose={() => setMapOpen(false)}
         />
       )}
+
+      {profileModal}
 
       {inviteOpen && (
         <InvitePlayersModal

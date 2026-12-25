@@ -32,6 +32,8 @@ export interface WorldSceneBridge {
   myUserId: string;
   arenaTeam?: 'A' | 'B' | null;
   arenaSlot?: number | null;
+  isSpectator?: boolean;
+  eliminatedUserIds?: string[];
   getSave: () => PlayerSave;
   ritmons: RitmonSpecies[];
   virtualInput: VirtualInputState;
@@ -1711,15 +1713,24 @@ export class WorldScene extends Phaser.Scene {
     cam.fadeIn(110, 11, 18, 32);
 
     if (this.input.keyboard) {
-      this.cursors = this.input.keyboard.createCursorKeys();
+      // NEVER swallow Space, W, A, S, D, E or Arrows globally so Chat & Profile inputs work 100% smoothly!
+      this.input.keyboard.disableGlobalCapture();
+      this.cursors = {
+        up: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.UP, false),
+        down: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN, false),
+        left: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT, false),
+        right: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT, false),
+        space: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE, false),
+        shift: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT, false),
+      };
       this.wasd = {
-        W: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W),
-        A: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A),
-        S: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S),
-        D: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D),
-        SHIFT: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT),
-        E: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E),
-        SPACE: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE),
+        W: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W, false),
+        A: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A, false),
+        S: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S, false),
+        D: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D, false),
+        SHIFT: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT, false),
+        E: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E, false),
+        SPACE: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE, false),
       };
     }
 
@@ -3342,7 +3353,13 @@ export class WorldScene extends Phaser.Scene {
     const bridge = this.getBridge();
     const save = bridge.getSave();
 
-    if (this.encounterLock || bridge.isOverlayActive()) {
+    const activeEl = document.activeElement?.tagName;
+    const typingInInput = activeEl === 'INPUT' || activeEl === 'TEXTAREA' || activeEl === 'SELECT';
+    if (this.input.keyboard) {
+      this.input.keyboard.enabled = !bridge.isOverlayActive() && !typingInInput;
+    }
+
+    if (this.encounterLock || bridge.isOverlayActive() || typingInInput) {
       this.player.setVelocity(0, 0);
       this.player.play(`${this.outfitId}_idle_${this.facing}`, true);
       if (bridge.isOverlayActive()) {
@@ -3350,6 +3367,17 @@ export class WorldScene extends Phaser.Scene {
         this.blockCooldownUntil = time + 1100;
       }
       return;
+    }
+
+    // 20P Spectator Ghost Mode: defeated players float freely to watch live fighters until the round ends!
+    const isSpec = Boolean(bridge.isSpectator);
+    if (this.player.alpha !== (isSpec ? 0.35 : 1)) {
+      this.player.setAlpha(isSpec ? 0.35 : 1);
+      if (this.player.body) {
+        (this.player.body as Phaser.Physics.Arcade.Body).checkCollision.none = isSpec;
+      }
+      this.playerLabel.setText(isSpec ? `👁 ${save.displayName} (SPECTATOR)` : save.displayName);
+      this.playerLabel.setColor(isSpec ? '#cbd5e1' : '#f8fafc');
     }
 
     for (const tr of this.trainers) {
@@ -3437,12 +3465,19 @@ export class WorldScene extends Phaser.Scene {
     this.syncRemotePlayers();
 
     // 0-ARENA-PVP: Inside any Battle Arena, walking close to an opposing player AUTO-STARTS a PvP Duel!
-    // (In 20P Battle Royale, ANY player can battle ANY other player to climb the Leaderboard!)
-    if (this.descriptor.key.startsWith('arena_') && time >= this.pvpCooldownUntil && save.collection.length > 0) {
+    // (In 20P Battle Royale, ANY alive player can battle ANY other alive player; Spectators never trigger duels!)
+    if (
+      this.descriptor.key.startsWith('arena_') &&
+      !bridge.isSpectator &&
+      time >= this.pvpCooldownUntil &&
+      save.collection.length > 0
+    ) {
       const remotes = bridge.getRemotePlayers?.() ?? [];
       const isFreeForAll20p = this.descriptor.key === 'arena_20p';
+      const elimSet = new Set(bridge.eliminatedUserIds ?? []);
       for (const rp of remotes) {
         if (!rp.userId || rp.userId === bridge.myUserId || rp.mapKey !== this.descriptor.key) continue;
+        if (elimSet.has(rp.userId)) continue;
         if (!isFreeForAll20p && bridge.arenaTeam && rp.team && rp.team === bridge.arenaTeam) continue;
         const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, rp.x, rp.y);
         if (d <= 62) {

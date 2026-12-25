@@ -197,6 +197,7 @@ export function createDefaultPlayerSave(displayName: string, playerCode: string)
     xp: 0,
     coins: 300,
     outfitId: 'dlicom_blue',
+    profileAvatar: '',
     currentMap: 'pehla_lab',
     regionName: 'Green Valley',
     posX: 7 * 32 + 16,

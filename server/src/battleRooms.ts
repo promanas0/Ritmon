@@ -57,6 +57,7 @@ export interface BattleRoomState {
   teamAScore: number;
   teamBScore: number;
   roundDuelsCompleted: number;
+  eliminatedUserIds: string[];
   winnerTeam: 'A' | 'B' | 'DRAW' | null;
   winnerUserId: string | null;
   participants: RoomParticipant[];
@@ -337,6 +338,7 @@ export async function createBattleRoom(
     teamAScore: 0,
     teamBScore: 0,
     roundDuelsCompleted: 0,
+    eliminatedUserIds: [],
     winnerTeam: null,
     winnerUserId: null,
     participants: [
@@ -531,6 +533,7 @@ export async function startBattleRoom(
   room.teamAScore = 0;
   room.teamBScore = 0;
   room.roundDuelsCompleted = 0;
+  room.eliminatedUserIds = [];
   room.winnerTeam = null;
   room.winnerUserId = null;
   for (const p of room.participants) {
@@ -575,10 +578,14 @@ export async function recordArenaDuelResult(
   let matchCompleted = false;
 
   if (room.settings.mode === '20p') {
-    // 20P Battle Royale: rank strictly by opponents defeated; rotate spawns each round!
-    const duelsPerRound = Math.max(1, Math.floor(room.participants.length / 2));
-    if (room.roundDuelsCompleted >= duelsPerRound) {
+    // 20P Solo Free-For-All: defeated player becomes a Spectator until the round ends (<= 1 alive left)!
+    if (!room.eliminatedUserIds.includes(loserUserId)) {
+      room.eliminatedUserIds.push(loserUserId);
+    }
+    const aliveCount = room.participants.filter((p) => !room.eliminatedUserIds.includes(p.userId)).length;
+    if (aliveCount <= 1) {
       room.roundDuelsCompleted = 0;
+      room.eliminatedUserIds = [];
       if (room.currentRound >= room.settings.totalRounds) {
         room.status = 'completed';
         room.winnerUserId = room.leaderboard[0]?.userId ?? winner.userId;

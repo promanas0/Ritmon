@@ -51,20 +51,6 @@ interface RenderedMapPreview {
   height: number;
 }
 
-const WORLD_ROUTE: { key: string; short: string }[] = [
-  { key: 'pehla', short: 'Green Valley Village' },
-  { key: 'pehla2', short: 'Forest Maze' },
-  { key: 'pehla3', short: 'Item Shop Village' },
-  { key: 'pehla4', short: 'Mountain Pass' },
-  { key: 'pehla5', short: 'Jungle & Mountain Gate' },
-  { key: 'pehla6', short: 'Mountain Cave' },
-  { key: 'pehla7', short: 'Ancient Ruins' },
-  { key: 'pehla8', short: 'Riverside Village' },
-  { key: 'pehla9', short: 'Giant Temple Jungle' },
-  { key: 'pehla10', short: 'Deep Cave I' },
-  { key: 'pehla11', short: 'Deep Cave II' },
-];
-
 function outdoorParentOf(mapKey: string): string {
   if (mapKey.startsWith('arena_')) return mapKey;
   const m = mapKey.match(/^(pehla\d*)_/);
@@ -374,198 +360,102 @@ async function renderRealTiledMapPreview(mapKey: string): Promise<RenderedMapPre
 
 export function WorldMapOverlay({ save, currentMapKey, tileX, tileY, onClose }: WorldMapOverlayProps) {
   const parentKey = outdoorParentOf(currentMapKey);
-  const visitedSet = useMemo(() => {
-    const s = new Set<string>(['pehla', ...(save.visitedMaps ?? [])]);
-    if (!currentMapKey.startsWith('arena_')) s.add(parentKey);
-    return s;
-  }, [save.visitedMaps, currentMapKey, parentKey]);
+  const visitedSet = useMemo(() => new Set<string>([parentKey]), [parentKey]);
 
-  const [tab, setTab] = useState<'area' | 'world'>('area');
-  const [viewKey, setViewKey] = useState<string>(parentKey);
   const [preview, setPreview] = useState<RenderedMapPreview | null>(() => RENDERED_MAP_CACHE.get(parentKey) ?? null);
   const [selectedBlip, setSelectedBlip] = useState<MissionBlip | null>(null);
 
-  const blips = useMemo(() => buildMissionBlips(save, visitedSet), [save, visitedSet]);
-  const viewBlips = blips.filter((bl) => bl.mapKey === viewKey);
+  const viewBlips = useMemo(() => buildMissionBlips(save, visitedSet), [save, visitedSet]);
   const isInterior = parentKey !== currentMapKey;
-  const showPlayer = viewKey === parentKey && !isInterior;
-  const desc = getMapDescriptor(viewKey);
+  const showPlayer = !isInterior;
+  const desc = getMapDescriptor(parentKey);
 
   useEffect(() => {
     let alive = true;
-    // Never load or reveal maps the player hasn't visited yet!
-    if (!visitedSet.has(viewKey)) {
-      setPreview(null);
-      return;
-    }
-    const cached = RENDERED_MAP_CACHE.get(viewKey);
+    const cached = RENDERED_MAP_CACHE.get(parentKey);
     if (cached) {
       setPreview(cached);
       return;
     }
     setPreview(null);
-    void renderRealTiledMapPreview(viewKey).then((res) => {
+    void renderRealTiledMapPreview(parentKey).then((res) => {
       if (alive && res) setPreview(res);
     });
     return () => {
       alive = false;
     };
-  }, [viewKey, visitedSet]);
+  }, [parentKey]);
 
   const pct = (v: number, total: number) => `${((v + 0.5) / Math.max(1, total)) * 100}%`;
 
   return (
-    <div className="overlay-backdrop" role="dialog" aria-modal="true" aria-label="World Map">
+    <div className="overlay-backdrop" role="dialog" aria-modal="true" aria-label="Area Map">
       <section className="overlay-card overlay-card--wide map-overlay-card">
         <div className="overlay-head">
           <div>
             <h2 className="dialog-title">🗺 {desc.areaName}</h2>
-            <p className="hud-sub" style={{ margin: '0.2rem 0 0' }}>
-              📍 Current Location:{' '}
-              <strong style={{ color: '#fde047' }}>{getMapDescriptor(currentMapKey).areaName}</strong>
+            <p className="hud-sub" style={{ margin: '0.18rem 0 0' }}>
+              📍 {getMapDescriptor(currentMapKey).areaName}
               {isInterior ? ' (Indoors)' : ` · (${tileX}, ${tileY})`}
             </p>
           </div>
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            <div className="auth-tabs" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', minInlineSize: '210px' }}>
-              <button type="button" className="auth-tab" aria-selected={tab === 'area'} onClick={() => setTab('area')}>
-                🗺 Map View
-              </button>
-              <button type="button" className="auth-tab" aria-selected={tab === 'world'} onClick={() => setTab('world')}>
-                🧭 Discovered ({visitedSet.size}/{WORLD_ROUTE.length})
-              </button>
-            </div>
-            <button type="button" className="rpg-btn" onClick={onClose}>
-              ✕ Close
-            </button>
-          </div>
+          <button type="button" className="rpg-btn" onClick={onClose}>
+            ✕ Close
+          </button>
         </div>
 
-        {tab === 'area' ? (
-          <div className="map-full-wrap">
-            {viewKey !== parentKey && (
-              <div className="map-canvas-title">
-                <span>Viewing visited map: <strong>{desc.areaName}</strong></span>
-                <button
-                  type="button"
-                  className="dm-quick-btn"
-                  onClick={() => {
-                    soundFx.playUiConfirm();
-                    setSelectedBlip(null);
-                    setViewKey(parentKey);
-                  }}
-                >
-                  ⌖ Back to My Location
-                </button>
-              </div>
-            )}
+        <div className="map-full-wrap">
+          <div className="map-real-frame">
+            {preview ? (
+              <div className="map-real-stage" style={{ aspectRatio: `${preview.width} / ${preview.height}` }}>
+                <img src={preview.dataUrl} alt={desc.areaName} className="map-real-img" draggable={false} />
 
-            <div className="map-real-frame">
-              {preview ? (
-                <div
-                  className="map-real-stage"
-                  style={{ aspectRatio: `${preview.width} / ${preview.height}` }}
-                >
-                  <img
-                    src={preview.dataUrl}
-                    alt={desc.areaName}
-                    className="map-real-img"
-                    draggable={false}
-                  />
-
-                  {viewBlips.map((bl) => (
-                    <button
-                      key={bl.id}
-                      type="button"
-                      className={`map-blip ${selectedBlip?.id === bl.id ? 'is-selected' : ''}`}
-                      style={{ left: pct(bl.x, preview.width), top: pct(bl.y, preview.height), borderColor: bl.color }}
-                      title={`${bl.title}: ${bl.objective}`}
-                      onClick={() => {
-                        soundFx.playUiConfirm();
-                        setSelectedBlip((cur) => (cur?.id === bl.id ? null : bl));
-                      }}
-                    >
-                      <span>{bl.icon}</span>
-                    </button>
-                  ))}
-
-                  {showPlayer && (
-                    <div
-                      className="map-player-blip"
-                      style={{ left: pct(tileX, preview.width), top: pct(tileY, preview.height) }}
-                      title="You are here!"
-                    />
-                  )}
-                </div>
-              ) : (
-                <div className="phase-note" style={{ margin: 'auto' }}>
-                  Rendering real map image...
-                </div>
-              )}
-            </div>
-
-            <div className="map-bottom-bar">
-              {selectedBlip ? (
-                <div className="map-selected-tip">
-                  <span>{selectedBlip.icon}</span>
-                  <strong>{selectedBlip.title}:</strong>
-                  <span>{selectedBlip.objective}</span>
-                </div>
-              ) : (
-                <div className="map-legend">
-                  <span><i className="lg lg-me" /> You</span>
-                  <span><i className="lg lg-mission" /> Mission (tap icon for details)</span>
-                </div>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="map-world-route">
-            {WORLD_ROUTE.map((node, idx) => {
-              const unlocked = visitedSet.has(node.key);
-              const count = unlocked ? blips.filter((bl) => bl.mapKey === node.key).length : 0;
-              const here = node.key === parentKey;
-
-              if (!unlocked) {
-                return (
-                  <div key={node.key} className="map-route-item">
-                    <div className="map-route-node is-locked" aria-disabled="true">
-                      <span className="map-route-num">MAP {idx + 1}</span>
-                      <strong>🔒 ???</strong>
-                      <small style={{ color: '#64748b' }}>Unexplored Area</small>
-                    </div>
-                    {idx < WORLD_ROUTE.length - 1 && <span className="map-route-link">➜</span>}
-                  </div>
-                );
-              }
-
-              return (
-                <div key={node.key} className="map-route-item">
+                {viewBlips.map((bl) => (
                   <button
+                    key={bl.id}
                     type="button"
-                    className={`map-route-node ${here ? 'is-here' : ''}`}
+                    className={`map-blip ${selectedBlip?.id === bl.id ? 'is-selected' : ''}`}
+                    style={{ left: pct(bl.x, preview.width), top: pct(bl.y, preview.height), borderColor: bl.color }}
+                    title={`${bl.title}: ${bl.objective}`}
                     onClick={() => {
                       soundFx.playUiConfirm();
-                      setSelectedBlip(null);
-                      setViewKey(node.key);
-                      setTab('area');
+                      setSelectedBlip((cur) => (cur?.id === bl.id ? null : bl));
                     }}
                   >
-                    <span className="map-route-num">MAP {idx + 1}</span>
-                    <strong>{node.short}</strong>
-                    {here && <small style={{ color: '#fde047' }}>📍 YOU ARE HERE</small>}
-                    {count > 0 && (
-                      <small style={{ color: '#facc15' }}>
-                        🎯 {count} mission{count > 1 ? 's' : ''}
-                      </small>
-                    )}
+                    <span>{bl.icon}</span>
                   </button>
-                  {idx < WORLD_ROUTE.length - 1 && <span className="map-route-link">➜</span>}
-                </div>
-              );
-            })}
+                ))}
+
+                {showPlayer && (
+                  <div
+                    className="map-player-blip"
+                    style={{ left: pct(tileX, preview.width), top: pct(tileY, preview.height) }}
+                    title="You are here!"
+                  />
+                )}
+              </div>
+            ) : (
+              <div className="phase-note" style={{ margin: 'auto' }}>
+                Rendering map...
+              </div>
+            )}
           </div>
-        )}
+
+          <div className="map-bottom-bar">
+            {selectedBlip ? (
+              <div className="map-selected-tip">
+                <span>{selectedBlip.icon}</span>
+                <strong>{selectedBlip.title}:</strong>
+                <span>{selectedBlip.objective}</span>
+              </div>
+            ) : (
+              <div className="map-legend">
+                <span><i className="lg lg-me" /> You</span>
+                <span><i className="lg lg-mission" /> Mission (tap icon)</span>
+              </div>
+            )}
+          </div>
+        </div>
       </section>
     </div>
   );

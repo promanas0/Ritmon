@@ -159,6 +159,7 @@ export interface RoomRoundUpdatePayload {
     currentRound: number;
     teamAScore: number;
     teamBScore: number;
+    eliminatedUserIds?: string[];
     winnerTeam: 'A' | 'B' | 'DRAW' | null;
     winnerUserId: string | null;
     settings: { roomName: string; mode: '1v1' | '2v2' | '4v4' | '20p'; totalRounds: number };

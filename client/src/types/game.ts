@@ -158,6 +158,7 @@ export interface PlayerSave {
   xp: number;
   coins: number;
   outfitId: string;
+  profileAvatar?: string;
   currentMap: string;
   regionName: string;
   posX: number;
