@@ -2232,36 +2232,36 @@ input:focus-visible {
   inset-inline-start: 0;
   inset-block-start: 50%;
   transform: translateY(-50%);
-  border-color: #c084fc;
-  color: #e9d5ff;
+  border-color: #38bdf8;
+  color: #bae6fd;
+}
+
+.emu-btn--square.is-ready {
+  background: radial-gradient(circle at 35% 30%, #38bdf8, #0369a1 85%);
+  color: #ffffff;
+  box-shadow: 0 5px 0 #0c4a6e, 0 0 20px rgba(56, 189, 248, 0.85);
 }
 
 .emu-btn--circle {
   inset-inline-end: 0;
   inset-block-start: 50%;
   transform: translateY(-50%);
-  border-color: #fb7185;
-  color: #fda4af;
-}
-
-.emu-btn--circle.is-active {
-  background: radial-gradient(circle at 35% 30%, #f43f5e, #9f1239 85%);
-  color: #ffffff;
-  box-shadow: 0 5px 0 #4c0519, 0 0 18px rgba(244, 63, 94, 0.75);
+  border-color: #facc15;
+  color: #fef08a;
 }
 
 .emu-btn--cross {
   inset-inline-start: 50%;
   inset-block-end: 0;
   transform: translateX(-50%);
-  border-color: #38bdf8;
-  color: #bae6fd;
+  border-color: #fb7185;
+  color: #fda4af;
 }
 
-.emu-btn--cross.is-ready {
-  background: radial-gradient(circle at 35% 30%, #38bdf8, #0369a1 85%);
+.emu-btn--cross.is-active {
+  background: radial-gradient(circle at 35% 30%, #f43f5e, #9f1239 85%);
   color: #ffffff;
-  box-shadow: 0 5px 0 #0c4a6e, 0 0 20px rgba(56, 189, 248, 0.85);
+  box-shadow: 0 5px 0 #4c0519, 0 0 18px rgba(244, 63, 94, 0.75);
 }
 
 @media (max-width: 720px) {

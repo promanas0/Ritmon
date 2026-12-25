@@ -3125,8 +3125,12 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private updateCameraZoom(): void {
-    // Exact integer 2x zoom across mobile & desktop completely eliminates 1.5x/2.5x pixel-art shimmer while walking!
-    this.cameras.main.setZoom(2);
+    const w = this.scale.width;
+    const h = this.scale.height;
+    const isMobileViewport = h <= 560 || w <= 920;
+    // Wide, comfortable camera view on mobile (shows ~21x10 tiles on 16:9 phones!), crisp 2x untouched on desktop!
+    const zoom = isMobileViewport ? (this.descriptor.isInterior ? 1.5 : 1.25) : 2;
+    this.cameras.main.setZoom(zoom);
   }
 
   private triggerPortal(portal: PortalZone): void {

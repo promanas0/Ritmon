@@ -295,14 +295,22 @@ export function WorldHUD({
           {/* Clean professional bottom bar — control-hint text pill removed! */}
           <div />
 
-          {/* Bottom-Right: Clean Pro 4-Button Diamond (B = Bag, M = Map, R = Run, A = Attack/Interact — NO text labels!) */}
+          {/* Bottom-Right: Clean Pro 4-Button Diamond (Top=B Bag, Right=M Map, Bottom=R Run, Left=A Attack/Interact) */}
           <div className="emu-diamond" aria-label="Action buttons">
             <button type="button" className="emu-btn emu-btn--triangle" aria-label="Bag" onClick={onOpenBag}>
               <span className="emu-glyph">B</span>
             </button>
             <button
               type="button"
-              className="emu-btn emu-btn--square"
+              className={`emu-btn emu-btn--square ${hudState.nearbyInteractable ? 'is-ready' : ''}`}
+              aria-label="Attack or Interact"
+              onClick={onInteract}
+            >
+              <span className="emu-glyph">A</span>
+            </button>
+            <button
+              type="button"
+              className="emu-btn emu-btn--circle"
               aria-label="Map"
               onClick={() => onOpenMap?.()}
             >
@@ -310,7 +318,7 @@ export function WorldHUD({
             </button>
             <button
               type="button"
-              className={`emu-btn emu-btn--circle ${touchRun ? 'is-active' : ''}`}
+              className={`emu-btn emu-btn--cross ${touchRun ? 'is-active' : ''}`}
               aria-label="Run"
               aria-pressed={touchRun}
               onClick={() => {
@@ -322,14 +330,6 @@ export function WorldHUD({
               }}
             >
               <span className="emu-glyph">R</span>
-            </button>
-            <button
-              type="button"
-              className={`emu-btn emu-btn--cross ${hudState.nearbyInteractable ? 'is-ready' : ''}`}
-              aria-label="Attack or Interact"
-              onClick={onInteract}
-            >
-              <span className="emu-glyph">A</span>
             </button>
           </div>
         </div>
