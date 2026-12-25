@@ -50,7 +50,7 @@ export function ItemShopOverlay({
       : 'Welcome to the Ritmon Item Shop!'
   );
   const [tab, setTab] = useState<'buy' | 'bag'>(mode === 'bag' ? 'bag' : 'buy');
-  const [bagSection, setBagSection] = useState<'items' | 'ritmons'>('items');
+  const [bagSection, setBagSection] = useState<'ritmons' | 'items'>('ritmons');
   const [catFilter, setCatFilter] = useState<'all' | ItemCategory>('all');
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
@@ -137,18 +137,18 @@ export function ItemShopOverlay({
             <button
               type="button"
               className="auth-tab"
-              aria-selected={bagSection === 'items'}
-              onClick={() => setBagSection('items')}
-            >
-              🎒 Items
-            </button>
-            <button
-              type="button"
-              className="auth-tab"
               aria-selected={bagSection === 'ritmons'}
               onClick={() => setBagSection('ritmons')}
             >
               🐾 Ritmons ({activeTeam.length})
+            </button>
+            <button
+              type="button"
+              className="auth-tab"
+              aria-selected={bagSection === 'items'}
+              onClick={() => setBagSection('items')}
+            >
+              🎒 Items
             </button>
           </div>
         )}
