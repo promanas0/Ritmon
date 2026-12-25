@@ -289,8 +289,8 @@ export function useGameStore() {
           return;
         }
 
-        // ONLY clear session if server explicitly rejects token with 401 Unauthorized!
-        if (res.status === 401) {
+        // ONLY clear session if server explicitly rejects token (401) or account was banned (403)!
+        if (res.status === 401 || res.status === 403) {
           localStorage.removeItem(TOKEN_KEY);
           localStorage.removeItem(SESSION_CACHE_KEY);
           setToken(null);
@@ -360,6 +360,12 @@ export function useGameStore() {
         body: JSON.stringify({ save: nextSave }),
       }).catch(() => {});
     }, 300);
+  }, []);
+
+  const applyRemoteSaveSync = useCallback((rawSave: Partial<PlayerSave>) => {
+    const norm = normalizeSave(rawSave);
+    setSave(norm);
+    if (userRef.current) writeCachedSession(userRef.current, norm);
   }, []);
 
   const updateSave = useCallback(
@@ -942,6 +948,7 @@ export function useGameStore() {
     setOutfit,
     setDisplayName,
     setProfileAvatar,
+    applyRemoteSaveSync,
     chooseStarter,
     toggleActiveTeam,
     reorderActiveTeam,

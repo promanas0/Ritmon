@@ -8,10 +8,19 @@ import {
   addDirectMessageFast,
   addGlobalChatMessage,
   addGlobalChatMessageFast,
+  buildServerOwnedRitmon,
+  calcServerRitmonMaxHp,
+  deleteGlobalChatMessage,
+  ensureAdminHasAllRitmons,
+  getActiveTimeoutRemainingMins,
   getDirectMessages,
+  getModerationFromSave,
   getRecentGlobalChat,
+  getServerRitmonSpecs,
   getStorageMode,
   getUserById,
+  isAdminUser,
+  listAllUsersForAdmin,
   listFriendData,
   loginUser,
   pruneExpiredChatMessages,
@@ -43,10 +52,12 @@ import {
 } from './battleRooms.js';
 import {
   addServerChatMessage,
+  deleteServerChatMessage,
   getSocketServerInfo,
   getWorldServerPlayers,
   joinWorldServer,
   leaveWorldServer,
+  listAllServerChatMessages,
   listWorldServers,
   MAX_PLAYERS_PER_WORLD_SERVER,
   updateWorldPlayer,
@@ -133,15 +144,20 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
       res.status(400).json({ error: result.error ?? 'Registration failed.' });
       return;
     }
-    const token = signToken(result.user.id);
+    let authedUser = result.user;
+    if (isAdminUser(authedUser)) {
+      authedUser = await ensureAdminHasAllRitmons(authedUser);
+    }
+    const token = signToken(authedUser.id);
     res.status(201).json({
       token,
       user: {
-        id: result.user.id,
-        username: result.user.username,
-        playerCode: result.user.playerCode,
+        id: authedUser.id,
+        username: authedUser.username,
+        playerCode: authedUser.playerCode,
+        isAdmin: isAdminUser(authedUser),
       },
-      save: result.user.save,
+      save: authedUser.save,
     });
   } catch {
     res.status(500).json({ error: 'Server error during registration.' });
@@ -156,15 +172,25 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
       res.status(401).json({ error: result.error ?? 'Login failed.' });
       return;
     }
-    const token = signToken(result.user.id);
+    const mod = getModerationFromSave(result.user.save);
+    if (mod.banned && !isAdminUser(result.user)) {
+      res.status(403).json({ error: `Account banned by Admin.${mod.banReason ? ` Reason: ${mod.banReason}` : ''}` });
+      return;
+    }
+    let authedUser = result.user;
+    if (isAdminUser(authedUser)) {
+      authedUser = await ensureAdminHasAllRitmons(authedUser);
+    }
+    const token = signToken(authedUser.id);
     res.json({
       token,
       user: {
-        id: result.user.id,
-        username: result.user.username,
-        playerCode: result.user.playerCode,
+        id: authedUser.id,
+        username: authedUser.username,
+        playerCode: authedUser.playerCode,
+        isAdmin: isAdminUser(authedUser),
       },
-      save: result.user.save,
+      save: authedUser.save,
     });
   } catch {
     res.status(500).json({ error: 'Server error during login.' });
@@ -182,9 +208,15 @@ app.get('/api/auth/me', async (req: Request, res: Response) => {
     res.status(401).json({ error: 'Session expired.' });
     return;
   }
+  const mod = getModerationFromSave(user.save);
+  if (mod.banned && !isAdminUser(user)) {
+    res.status(403).json({ error: `Account banned by Admin.${mod.banReason ? ` Reason: ${mod.banReason}` : ''}` });
+    return;
+  }
+  const synced = isAdminUser(user) ? await ensureAdminHasAllRitmons(user) : user;
   res.json({
-    user: { id: user.id, username: user.username, playerCode: user.playerCode },
-    save: user.save,
+    user: { id: synced.id, username: synced.username, playerCode: synced.playerCode, isAdmin: isAdminUser(synced) },
+    save: synced.save,
   });
 });
 
@@ -605,6 +637,257 @@ app.get('/api/rooms/:code', async (req: Request, res: Response) => {
   res.json({ room });
 });
 
+// ==================== ADMIN DASHBOARD API (STRICTLY @promanas ONLY!) ====================
+async function requireAdmin(req: Request, res: Response) {
+  const uid = extractUserId(req);
+  if (!uid) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return null;
+  }
+  const user = await getUserById(uid);
+  if (!user || !isAdminUser(user)) {
+    res.status(403).json({ error: 'Admin access restricted to @promanas only.' });
+    return null;
+  }
+  return user;
+}
+
+app.get('/api/admin/overview', async (req: Request, res: Response) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const onlineSet = new Set(onlineSockets.values());
+  const allUsers = await listAllUsersForAdmin();
+  const globalMessages = await getRecentGlobalChat(80);
+  const serverMessages = listAllServerChatMessages();
+
+  res.json({
+    players: allUsers.map((u) => {
+      const s = u.save ?? {};
+      const col = Array.isArray(s.collection) ? (s.collection as Record<string, unknown>[]) : [];
+      const mod = getModerationFromSave(s);
+      return {
+        id: u.id,
+        username: u.username,
+        displayName: String(s.displayName || u.username),
+        playerCode: u.playerCode,
+        isAdmin: isAdminUser(u),
+        online: onlineSet.has(u.id),
+        level: Number(s.level || 1),
+        coins: Number(s.coins || 0),
+        currentMap: String(s.currentMap || 'pehla'),
+        regionName: String(s.regionName || 'Green Valley'),
+        ritmonCount: col.length,
+        ritmons: col.slice(0, 80).map((c) => ({
+          instanceId: String(c.instanceId),
+          speciesId: String(c.speciesId),
+          level: Number(c.level || 1),
+        })),
+        banned: Boolean(mod.banned),
+        banReason: mod.banReason || '',
+        timeoutUntil: mod.timeoutUntil || null,
+        timeoutRemainingMins: getActiveTimeoutRemainingMins(s),
+      };
+    }),
+    globalMessages,
+    serverMessages,
+  });
+});
+
+app.post('/api/admin/sync-all-ritmons', async (req: Request, res: Response) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const updated = await ensureAdminHasAllRitmons(admin);
+  io.to(`user:${admin.id}`).emit('admin:save_sync', {
+    save: updated.save,
+    notice: '🛡 All 70 Ritmons synced to your Admin account!',
+  });
+  res.json({ ok: true, count: Array.isArray(updated.save.collection) ? updated.save.collection.length : 0, save: updated.save });
+});
+
+app.post('/api/admin/player/:userId/ban', async (req: Request, res: Response) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const targetId = String(req.params.userId || '').trim();
+  const target = await getUserById(targetId);
+  if (!target) {
+    res.status(404).json({ error: 'Player not found.' });
+    return;
+  }
+  if (isAdminUser(target)) {
+    res.status(400).json({ error: 'Cannot ban the Admin account!' });
+    return;
+  }
+  const banned = Boolean(req.body?.banned);
+  const banReason = String(req.body?.reason ?? '').trim().slice(0, 140);
+  const curMod = getModerationFromSave(target.save);
+  const updated = await updateUserSave(
+    target.id,
+    { moderation: { ...curMod, banned, banReason: banned ? banReason : '' } },
+    true
+  );
+
+  if (banned) {
+    io.to(`user:${target.id}`).emit('admin:kicked', {
+      reason: `You have been banned by Admin promanas.${banReason ? ` Reason: ${banReason}` : ''}`,
+    });
+    for (const [sid, uid] of onlineSockets.entries()) {
+      if (uid === target.id) {
+        io.sockets.sockets.get(sid)?.disconnect(true);
+      }
+    }
+  }
+  res.json({ ok: true, banned, user: updated?.username });
+});
+
+app.post('/api/admin/player/:userId/timeout', async (req: Request, res: Response) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const targetId = String(req.params.userId || '').trim();
+  const target = await getUserById(targetId);
+  if (!target) {
+    res.status(404).json({ error: 'Player not found.' });
+    return;
+  }
+  if (isAdminUser(target)) {
+    res.status(400).json({ error: 'Cannot timeout the Admin account!' });
+    return;
+  }
+  const minutes = Math.max(0, Math.min(10080, Number(req.body?.minutes ?? 0)));
+  const timeoutReason = String(req.body?.reason ?? '').trim().slice(0, 140);
+  const timeoutUntil = minutes > 0 ? new Date(Date.now() + minutes * 60_000).toISOString() : null;
+  const curMod = getModerationFromSave(target.save);
+  await updateUserSave(
+    target.id,
+    { moderation: { ...curMod, timeoutUntil, timeoutReason: minutes > 0 ? timeoutReason : '' } },
+    true
+  );
+
+  io.to(`user:${target.id}`).emit('notify:info', {
+    text:
+      minutes > 0
+        ? `⏳ Admin promanas timed you out from chat for ${minutes} min(s).${timeoutReason ? ` (${timeoutReason})` : ''}`
+        : '✔ Your chat timeout has been removed by Admin promanas.',
+  });
+  res.json({ ok: true, timeoutUntil, minutes });
+});
+
+app.post('/api/admin/player/:userId/level', async (req: Request, res: Response) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const targetId = String(req.params.userId || '').trim();
+  const target = await getUserById(targetId);
+  if (!target) {
+    res.status(404).json({ error: 'Player not found.' });
+    return;
+  }
+  const specs = new Map(getServerRitmonSpecs().map((s) => [s.id, s]));
+  const patch: Record<string, unknown> = {};
+  const notices: string[] = [];
+
+  if (req.body?.playerLevel !== undefined && req.body?.playerLevel !== '') {
+    const lv = Math.max(1, Math.min(100, Math.floor(Number(req.body.playerLevel))));
+    patch.level = lv;
+    patch.xp = 0;
+    notices.push(`Trainer LV.${lv}`);
+  }
+  if (req.body?.coins !== undefined && req.body?.coins !== '') {
+    const coins = Math.max(0, Math.min(9999999, Math.floor(Number(req.body.coins))));
+    patch.coins = coins;
+    notices.push(`${coins} Coins`);
+  }
+
+  const col = Array.isArray(target.save?.collection) ? [...(target.save.collection as Record<string, unknown>[])] : [];
+  const allLvRaw = req.body?.allRitmonsLevel;
+  const singleInstId = typeof req.body?.instanceId === 'string' ? req.body.instanceId : '';
+  const singleLvRaw = req.body?.ritmonLevel;
+
+  if (allLvRaw !== undefined && allLvRaw !== '') {
+    const rLv = Math.max(1, Math.min(100, Math.floor(Number(allLvRaw))));
+    patch.collection = col.map((c) => {
+      const sp = specs.get(String(c.speciesId || ''));
+      const maxHp = sp ? calcServerRitmonMaxHp(sp, rLv) : Math.max(20, rLv * 4 + 20);
+      return { ...c, level: rLv, xp: 0, maxHp, currentHp: maxHp, isUpgraded: rLv >= 50 || sp?.stage === 'evolved' };
+    });
+    notices.push(`All Ritmons LV.${rLv}`);
+  } else if (singleInstId && singleLvRaw !== undefined && singleLvRaw !== '') {
+    const rLv = Math.max(1, Math.min(100, Math.floor(Number(singleLvRaw))));
+    patch.collection = col.map((c) => {
+      if (String(c.instanceId) !== singleInstId) return c;
+      const sp = specs.get(String(c.speciesId || ''));
+      const maxHp = sp ? calcServerRitmonMaxHp(sp, rLv) : Math.max(20, rLv * 4 + 20);
+      return { ...c, level: rLv, xp: 0, maxHp, currentHp: maxHp, isUpgraded: rLv >= 50 || sp?.stage === 'evolved' };
+    });
+    notices.push(`Ritmon LV.${rLv}`);
+  }
+
+  const updated = await updateUserSave(target.id, patch);
+  if (updated) {
+    io.to(`user:${target.id}`).emit('admin:save_sync', {
+      save: updated.save,
+      notice: `🛡 Admin updated your stats: ${notices.join(', ')}!`,
+    });
+  }
+  res.json({ ok: true, save: updated?.save });
+});
+
+app.post('/api/admin/player/:userId/gift-ritmon', async (req: Request, res: Response) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const targetId = String(req.params.userId || '').trim();
+  const target = await getUserById(targetId);
+  if (!target) {
+    res.status(404).json({ error: 'Player not found.' });
+    return;
+  }
+  const speciesId = String(req.body?.speciesId || '').trim().toLowerCase();
+  const sp = getServerRitmonSpecs().find((s) => s.id === speciesId);
+  if (!sp) {
+    res.status(400).json({ error: `Unknown Ritmon species: ${speciesId}` });
+    return;
+  }
+  const level = Math.max(1, Math.min(100, Math.floor(Number(req.body?.level ?? 15))));
+  const gifted = buildServerOwnedRitmon(sp, level);
+  const col = Array.isArray(target.save?.collection) ? [...(target.save.collection as Record<string, unknown>[])] : [];
+  col.push(gifted);
+  const activeTeamIds = Array.isArray(target.save?.activeTeamIds) ? [...(target.save.activeTeamIds as string[])] : [];
+  if (activeTeamIds.length < 3) activeTeamIds.push(String(gifted.instanceId));
+
+  const updated = await updateUserSave(target.id, {
+    starterChosen: true,
+    collection: col,
+    activeTeamIds,
+  });
+  if (updated) {
+    io.to(`user:${target.id}`).emit('admin:save_sync', {
+      save: updated.save,
+      notice: `🎁 Admin promanas gifted you Lv.${level} ${sp.name}!`,
+    });
+  }
+  res.json({ ok: true, gifted, save: updated?.save });
+});
+
+app.delete('/api/admin/chat/global/:msgId', async (req: Request, res: Response) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const msgId = String(req.params.msgId || '').trim();
+  await deleteGlobalChatMessage(msgId);
+  io.to('global').emit('chat:deleted', { channel: 'global', id: msgId });
+  res.json({ ok: true, id: msgId });
+});
+
+app.delete('/api/admin/chat/server/:msgId', async (req: Request, res: Response) => {
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
+  const msgId = String(req.params.msgId || '').trim();
+  const removed = deleteServerChatMessage(msgId);
+  if (removed) {
+    io.to(`world:${removed.serverId}`).emit('chat:deleted', { channel: 'server', id: msgId });
+  } else {
+    io.to('global').emit('chat:deleted', { channel: 'server', id: msgId });
+  }
+  res.json({ ok: true, id: msgId });
+});
+
 // ==================== SOCKET.IO REAL-TIME ENGINE ====================
 const httpServer = createServer(app);
 const io = new SocketIOServer(httpServer, {
@@ -764,14 +1047,20 @@ io.on('connection', async (socket) => {
   // ==================== SERVER CHAT (ONLY PLAYERS IN THIS 12P SERVER CHANNEL) ====================
   socket.on(
     'server_chat:send',
-    (payload: { body?: string; sharedLocation?: ChatMessageRecord['sharedLocation'] }) => {
+    async (payload: { body?: string; sharedLocation?: ChatMessageRecord['sharedLocation'] }) => {
+      const latest = (await getUserById(user.id)) ?? user;
+      const remTimeout = getActiveTimeoutRemainingMins(latest.save);
+      if (remTimeout > 0 && !isAdminUser(latest)) {
+        socket.emit('chat:error', { error: `⏳ You are timed out from chat for ${remTimeout} more min(s).` });
+        return;
+      }
       const body = String(payload?.body ?? '').trim().slice(0, 240);
       if (!body) return;
-      const displayName = String((user.save as Record<string, unknown>)?.displayName || user.username);
+      const displayName = String((latest.save as Record<string, unknown>)?.displayName || latest.username);
       const msg = addServerChatMessage(socket.id, {
-        senderId: user.id,
+        senderId: latest.id,
         senderName: displayName,
-        senderCode: user.playerCode,
+        senderCode: latest.playerCode,
         body,
         sharedLocation: payload?.sharedLocation ?? null,
       });
@@ -968,7 +1257,13 @@ io.on('connection', async (socket) => {
 
   socket.on(
     'chat:send',
-    (payload: { body?: string; sharedLocation?: ChatMessageRecord['sharedLocation'] }) => {
+    async (payload: { body?: string; sharedLocation?: ChatMessageRecord['sharedLocation'] }) => {
+      const latest = (await getUserById(user.id)) ?? user;
+      const remTimeout = getActiveTimeoutRemainingMins(latest.save);
+      if (remTimeout > 0 && !isAdminUser(latest)) {
+        socket.emit('chat:error', { error: `⏳ You are timed out from chat for ${remTimeout} more min(s).` });
+        return;
+      }
       const now = Date.now();
       const prev = lastChatSentAt.get(user.id) ?? 0;
       if (now - prev < 280) {
@@ -980,11 +1275,11 @@ io.on('connection', async (socket) => {
       if (!body) return;
       lastChatSentAt.set(user.id, now);
 
-      const displayName = String((user.save as Record<string, unknown>)?.displayName || user.username);
+      const displayName = String((latest.save as Record<string, unknown>)?.displayName || latest.username);
       const msg = addGlobalChatMessageFast({
-        senderId: user.id,
+        senderId: latest.id,
         senderName: displayName,
-        senderCode: user.playerCode,
+        senderCode: latest.playerCode,
         body,
         sharedLocation: payload?.sharedLocation ?? null,
       });

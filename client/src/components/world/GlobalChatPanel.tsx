@@ -25,6 +25,7 @@ interface GlobalChatPanelProps {
   errorMsg: string | null;
   defaultTab?: 'global' | 'server' | 'dm';
   dmOnly?: boolean;
+  isAdmin?: boolean;
   initialPartner?: DmPlayer | null;
   currentLocation?: { mapKey: string; areaName: string; tileX: number; tileY: number } | null;
   onSendGlobal: (
@@ -35,6 +36,7 @@ interface GlobalChatPanelProps {
     body: string,
     sharedLocation?: { mapKey: string; areaName: string; tileX: number; tileY: number } | null
   ) => void;
+  onDeleteMessage?: (channel: 'global' | 'server', id: string) => void;
   onLoadDm: (partnerId: string) => void;
   onSendDm: (
     targetUserId: string,
@@ -66,10 +68,12 @@ export function GlobalChatPanel({
   errorMsg,
   defaultTab = 'global',
   dmOnly = false,
+  isAdmin = false,
   initialPartner = null,
   currentLocation,
   onSendGlobal,
   onSendServer,
+  onDeleteMessage,
   onLoadDm,
   onSendDm,
   onClose,
@@ -284,6 +288,17 @@ export function GlobalChatPanel({
                       </strong>
                       <span className="chat-code-tag">{m.senderCode}</span>
                       <span className="chat-time">{formatTime(m.createdAt)}</span>
+                      {isAdmin && onDeleteMessage && (tab === 'global' || tab === 'server') && (
+                        <button
+                          type="button"
+                          className="dm-quick-btn"
+                          style={{ borderColor: '#f43f5e', color: '#fda4af', background: 'rgba(244,63,94,0.16)' }}
+                          title="Delete message (Admin)"
+                          onClick={() => onDeleteMessage(tab, m.id)}
+                        >
+                          🗑
+                        </button>
+                      )}
                     </div>
                     <div className="chat-bubble-body">{m.body}</div>
                     {m.sharedLocation && (

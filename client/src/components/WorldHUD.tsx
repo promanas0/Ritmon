@@ -11,6 +11,7 @@ interface WorldHUDProps {
   onOpenArenaLeaderboard?: () => void;
   onOpenMap?: () => void;
   onOpenProfile?: () => void;
+  onOpenAdmin?: () => void;
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
   onInteract: () => void;
   onDismissDialogue: () => void;
@@ -32,6 +33,7 @@ export function WorldHUD({
   onOpenArenaLeaderboard,
   onOpenMap,
   onOpenProfile,
+  onOpenAdmin,
   virtualInputRef,
   onInteract,
   onDismissDialogue,
@@ -145,6 +147,11 @@ export function WorldHUD({
           {inArenaRoom && onOpenArenaLeaderboard && (
             <button type="button" className="rpg-btn rpg-btn--gold" onClick={onOpenArenaLeaderboard}>
               🏆 Leaderboard
+            </button>
+          )}
+          {onOpenAdmin && (
+            <button type="button" className="rpg-btn rpg-btn--gold" onClick={onOpenAdmin}>
+              🛡 Admin
             </button>
           )}
           <button type="button" className="rpg-btn" onClick={onOpenInvite}>

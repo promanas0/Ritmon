@@ -51,6 +51,16 @@ interface RenderedMapPreview {
   height: number;
 }
 
+/** All Heal Houses / Healing Centres across maps — shown as a glowing Green Ring with a small "HEAL" tag! */
+const HEAL_HOUSE_MARKERS: Record<string, { x: number; y: number; name: string }[]> = {
+  pehla: [{ x: 16, y: 31, name: 'Green Valley Inn (Free Heal)' }],
+  pehla3: [{ x: 12, y: 38, name: 'Shop Village Inn (Free Heal)' }],
+  pehla8: [
+    { x: 41.5, y: 22, name: 'Ritmon Healing Centre' },
+    { x: 10, y: 37, name: 'Travelers Inn (Free Heal)' },
+  ],
+};
+
 function outdoorParentOf(mapKey: string): string {
   if (mapKey.startsWith('arena_')) return mapKey;
   const m = mapKey.match(/^(pehla\d*)_/);
@@ -300,7 +310,7 @@ function loadTilesetImage(relPath: string): Promise<HTMLImageElement | null> {
 }
 
 /** Renders the REAL Tiled pixel-art map (all tile layers + real tilesets) into a crisp cached PNG image! */
-async function renderRealTiledMapPreview(mapKey: string): Promise<RenderedMapPreview | null> {
+export async function renderRealTiledMapPreview(mapKey: string): Promise<RenderedMapPreview | null> {
   const cached = RENDERED_MAP_CACHE.get(mapKey);
   if (cached) return cached;
 
@@ -366,6 +376,7 @@ export function WorldMapOverlay({ save, currentMapKey, tileX, tileY, onClose }: 
   const [selectedBlip, setSelectedBlip] = useState<MissionBlip | null>(null);
 
   const viewBlips = useMemo(() => buildMissionBlips(save, visitedSet), [save, visitedSet]);
+  const healMarkers = HEAL_HOUSE_MARKERS[parentKey] ?? [];
   const isInterior = parentKey !== currentMapKey;
   const showPlayer = !isInterior;
   const desc = getMapDescriptor(parentKey);
@@ -410,6 +421,18 @@ export function WorldMapOverlay({ save, currentMapKey, tileX, tileY, onClose }: 
               <div className="map-real-stage" style={{ aspectRatio: `${preview.width} / ${preview.height}` }}>
                 <img src={preview.dataUrl} alt={desc.areaName} className="map-real-img" draggable={false} />
 
+                {healMarkers.map((hm, idx) => (
+                  <div
+                    key={`heal_${idx}`}
+                    className="map-heal-marker"
+                    style={{ left: pct(hm.x, preview.width), top: pct(hm.y, preview.height) }}
+                    title={hm.name}
+                  >
+                    <span className="map-heal-tag">HEAL</span>
+                    <span className="map-heal-ring" />
+                  </div>
+                ))}
+
                 {viewBlips.map((bl) => (
                   <button
                     key={bl.id}
@@ -451,6 +474,7 @@ export function WorldMapOverlay({ save, currentMapKey, tileX, tileY, onClose }: 
             ) : (
               <div className="map-legend">
                 <span><i className="lg lg-me" /> You</span>
+                <span><i className="lg lg-heal" /> Heal House</span>
                 <span><i className="lg lg-mission" /> Mission (tap icon)</span>
               </div>
             )}

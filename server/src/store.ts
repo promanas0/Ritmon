@@ -10,6 +10,111 @@ const DB_PATH = path.join(DATA_DIR, 'ritmon-db.json');
 const TOKEN_SECRET = process.env.JWT_SECRET || 'ritmon-dev-secret-key-change-in-prod';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+export const ADMIN_USERNAME_LOWER = 'promanas';
+
+export function isAdminUser(user?: { usernameLower?: string; username?: string } | null): boolean {
+  if (!user) return false;
+  const lower = (user.usernameLower || user.username || '').trim().toLowerCase();
+  return lower === ADMIN_USERNAME_LOWER;
+}
+
+export interface UserModeration {
+  banned?: boolean;
+  banReason?: string;
+  timeoutUntil?: string | null;
+  timeoutReason?: string;
+}
+
+export function getModerationFromSave(save?: Record<string, unknown> | null): UserModeration {
+  const m = (save?.moderation as UserModeration | undefined) ?? {};
+  return {
+    banned: Boolean(m.banned),
+    banReason: typeof m.banReason === 'string' ? m.banReason : '',
+    timeoutUntil: typeof m.timeoutUntil === 'string' ? m.timeoutUntil : null,
+    timeoutReason: typeof m.timeoutReason === 'string' ? m.timeoutReason : '',
+  };
+}
+
+export function getActiveTimeoutRemainingMins(save?: Record<string, unknown> | null): number {
+  const m = getModerationFromSave(save);
+  if (!m.timeoutUntil) return 0;
+  const ms = new Date(m.timeoutUntil).getTime() - Date.now();
+  return ms > 0 ? Math.ceil(ms / 60000) : 0;
+}
+
+interface GameRitmonSpec {
+  id: string;
+  name: string;
+  stage?: string;
+  stats: { hp: number; atk: number; def: number; spa: number; spd: number; spe: number };
+  moves: string[];
+  learnset?: { level: number; moveId: string }[];
+}
+
+let cachedRitmonSpecs: GameRitmonSpec[] | null = null;
+export function getServerRitmonSpecs(): GameRitmonSpec[] {
+  if (cachedRitmonSpecs) return cachedRitmonSpecs;
+  try {
+    const fp = path.join(DATA_DIR, 'game', 'ritmons.json');
+    const parsed = JSON.parse(fs.readFileSync(fp, 'utf8')) as { ritmons?: GameRitmonSpec[] };
+    cachedRitmonSpecs = Array.isArray(parsed.ritmons) ? parsed.ritmons : [];
+  } catch {
+    cachedRitmonSpecs = [];
+  }
+  return cachedRitmonSpecs;
+}
+
+export function calcServerRitmonMaxHp(sp: GameRitmonSpec, level: number): number {
+  const apexMult = level >= 50 || sp.stage === 'evolved' ? 1.24 : 1;
+  return Math.round((sp.stats.hp * 2 * level) / 50 + level + 16 * apexMult);
+}
+
+export function buildServerOwnedRitmon(sp: GameRitmonSpec, level: number): Record<string, unknown> {
+  const lv = Math.max(1, Math.min(100, Math.floor(level)));
+  const maxHp = calcServerRitmonMaxHp(sp, lv);
+  const learned = (sp.learnset?.length ? sp.learnset.filter((e) => e.level <= lv).map((e) => e.moveId) : sp.moves).slice(-4);
+  return {
+    instanceId: `rm_${sp.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    speciesId: sp.id,
+    level: lv,
+    xp: 0,
+    currentHp: maxHp,
+    maxHp,
+    learnedMoves: learned.length ? learned : sp.moves.slice(0, 4),
+    isUpgraded: lv >= 50 || sp.stage === 'evolved',
+  };
+}
+
+/** Ensures the @promanas Admin account ALWAYS owns ALL 70 Ritmon species! */
+export async function ensureAdminHasAllRitmons(user: StoredUser): Promise<StoredUser> {
+  if (!isAdminUser(user)) return user;
+  const specs = getServerRitmonSpecs();
+  if (!specs.length) return user;
+
+  const col = Array.isArray(user.save?.collection) ? [...(user.save.collection as Record<string, unknown>[])] : [];
+  const ownedIds = new Set(col.map((c) => String(c.speciesId || '')));
+  let added = 0;
+  for (const sp of specs) {
+    if (!ownedIds.has(sp.id)) {
+      col.push(buildServerOwnedRitmon(sp, 50));
+      ownedIds.add(sp.id);
+      added++;
+    }
+  }
+  if (added === 0 && user.save?.starterChosen) return user;
+
+  const activeTeamIds =
+    Array.isArray(user.save?.activeTeamIds) && (user.save.activeTeamIds as string[]).length > 0
+      ? (user.save.activeTeamIds as string[])
+      : col.slice(0, 3).map((c) => String(c.instanceId));
+
+  const updated = await updateUserSave(user.id, {
+    starterChosen: true,
+    collection: col,
+    activeTeamIds,
+  });
+  return updated ?? user;
+}
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').trim();
 const SUPABASE_SECRET_KEY = (
@@ -456,14 +561,18 @@ export async function getUsersByIds(userIds: string[]): Promise<Map<string, Stor
 
 export async function updateUserSave(
   userId: string,
-  savePatch: Record<string, unknown>
+  savePatch: Record<string, unknown>,
+  allowModerationPatch = false
 ): Promise<StoredUser | null> {
+  const safePatch = { ...savePatch };
+  if (!allowModerationPatch) delete safePatch.moderation;
+
   if (supabase) {
     const existing = await getUserById(userId);
     if (!existing) return null;
     const mergedSave = {
       ...existing.save,
-      ...savePatch,
+      ...safePatch,
       playerCode: existing.playerCode,
     };
     const optimistic: StoredUser = { ...existing, save: mergedSave };
@@ -488,12 +597,44 @@ export async function updateUserSave(
   const user = db.users[idx];
   user.save = {
     ...user.save,
-    ...savePatch,
+    ...safePatch,
     playerCode: user.playerCode,
   };
   writeLocalDb(db);
   cacheUser(user);
   return user;
+}
+
+export async function listAllUsersForAdmin(): Promise<StoredUser[]> {
+  if (supabase) {
+    const { data } = await supabase.from('ritmon_users').select('*').order('created_at', { ascending: false }).limit(200);
+    const list = (data ?? []).map((r) => mapSupabaseUser(r as Record<string, unknown>));
+    for (const u of list) cacheUser(u);
+    return list;
+  }
+  return readLocalDb().users;
+}
+
+export async function deleteGlobalChatMessage(msgId: string): Promise<boolean> {
+  const cleanId = msgId.trim();
+  if (!cleanId) return false;
+  let removedBody: string | null = null;
+  if (globalChatCache) {
+    const found = globalChatCache.find((m) => m.id === cleanId);
+    if (found) removedBody = found.body;
+    globalChatCache = globalChatCache.filter((m) => m.id !== cleanId);
+  }
+  if (supabase) {
+    const { error } = await supabase.from('ritmon_chat_messages').delete().eq('id', cleanId);
+    if (error && removedBody) {
+      await supabase.from('ritmon_chat_messages').delete().eq('channel', 'global').eq('body', removedBody);
+    }
+    return true;
+  }
+  const db = readLocalDb();
+  db.chatMessages = db.chatMessages.filter((m) => m.id !== cleanId);
+  writeLocalDb(db);
+  return true;
 }
 
 export async function searchPlayers(query: string, excludeUserId: string) {

@@ -193,7 +193,9 @@ export function useGlobalChat(
   isOpen: boolean,
   onPvpStart?: (payload: IncomingPvpStart) => void,
   myProfile?: { userId: string; displayName: string; playerCode: string },
-  onRoomRoundUpdate?: (payload: RoomRoundUpdatePayload) => void
+  onRoomRoundUpdate?: (payload: RoomRoundUpdatePayload) => void,
+  onAdminSaveSync?: (save: Record<string, unknown>, notice?: string) => void,
+  onAdminKicked?: (reason: string) => void
 ) {
   const [messages, setMessages] = useState<GlobalChatMessage[]>([]);
   const [serverMessages, setServerMessages] = useState<GlobalChatMessage[]>([]);
@@ -215,6 +217,10 @@ export function useGlobalChat(
   onPvpStartRef.current = onPvpStart;
   const onRoomRoundUpdateRef = useRef(onRoomRoundUpdate);
   onRoomRoundUpdateRef.current = onRoomRoundUpdate;
+  const onAdminSaveSyncRef = useRef(onAdminSaveSync);
+  onAdminSaveSyncRef.current = onAdminSaveSync;
+  const onAdminKickedRef = useRef(onAdminKicked);
+  onAdminKickedRef.current = onAdminKicked;
   const onPvpTurnResolvedRef = useRef<((payload: { state: PvpPerspectiveView; events: PvpTurnEvent[] }) => void) | null>(null);
   const myProfileRef = useRef(myProfile);
   myProfileRef.current = myProfile;
@@ -467,6 +473,26 @@ export function useGlobalChat(
 
     socket.on('room:round_update', (payload: RoomRoundUpdatePayload) => {
       onRoomRoundUpdateRef.current?.(payload);
+    });
+
+    socket.on('chat:deleted', (payload: { channel?: 'global' | 'server'; id?: string }) => {
+      if (!payload?.id) return;
+      if (payload.channel === 'server') {
+        setServerMessages((prev) => prev.filter((m) => m.id !== payload.id));
+      } else {
+        setMessages((prev) => prev.filter((m) => m.id !== payload.id));
+      }
+      for (const [uid, b] of Object.entries(chatBubblesRef.current)) {
+        if (b.id === payload.id) delete chatBubblesRef.current[uid];
+      }
+    });
+
+    socket.on('admin:save_sync', (payload: { save?: Record<string, unknown>; notice?: string }) => {
+      if (payload?.save) onAdminSaveSyncRef.current?.(payload.save, payload.notice);
+    });
+
+    socket.on('admin:kicked', (payload: { reason?: string }) => {
+      onAdminKickedRef.current?.(payload?.reason || 'You have been banned by Admin.');
     });
 
     // ==================== 12-PLAYER OPEN-WORLD LIVE SERVER EVENTS ====================
@@ -804,6 +830,19 @@ export function useGlobalChat(
     [token]
   );
 
+  const deleteChatMessage = useCallback(
+    async (channel: 'global' | 'server', id: string) => {
+      if (!token || !id) return;
+      if (channel === 'server') setServerMessages((prev) => prev.filter((m) => m.id !== id));
+      else setMessages((prev) => prev.filter((m) => m.id !== id));
+      await fetch(apiUrl(`/api/admin/chat/${channel}/${encodeURIComponent(id)}`), {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      }).catch(() => {});
+    },
+    [token]
+  );
+
   return {
     messages,
     serverMessages,
@@ -824,6 +863,7 @@ export function useGlobalChat(
     leaveWorld,
     sendMessage,
     sendServerMessage,
+    deleteChatMessage,
     sendWorldInvite,
     sendPvpChallenge,
     respondPvpChallenge,

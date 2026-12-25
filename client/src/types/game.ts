@@ -15,6 +15,7 @@ export interface AuthUser {
   id: string;
   username: string;
   playerCode: string;
+  isAdmin?: boolean;
 }
 
 export interface CharacterOutfit {

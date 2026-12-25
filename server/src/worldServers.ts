@@ -175,6 +175,25 @@ export function addServerChatMessage(
   return full;
 }
 
+export function deleteServerChatMessage(msgId: string): { serverId: string; msgId: string } | null {
+  for (const ch of channels.values()) {
+    const idx = ch.chatHistory.findIndex((m) => m.id === msgId);
+    if (idx >= 0) {
+      ch.chatHistory.splice(idx, 1);
+      return { serverId: ch.id, msgId };
+    }
+  }
+  return null;
+}
+
+export function listAllServerChatMessages(): ServerChatMessage[] {
+  const all: ServerChatMessage[] = [];
+  for (const ch of channels.values()) {
+    all.push(...ch.chatHistory);
+  }
+  return all.sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(-120);
+}
+
 export function joinWorldServer(
   socketId: string,
   info: {

@@ -9,6 +9,7 @@ interface MainLobbyProps {
   ritmons: RitmonSpecies[];
   onNavigate: (screen: AppScreen) => void;
   onOpenProfile?: () => void;
+  onOpenAdmin?: () => void;
   unreadDmCount?: number;
   onLogout: () => void;
   onPlay: () => void;
@@ -21,6 +22,7 @@ export function MainLobby({
   ritmons,
   onNavigate,
   onOpenProfile,
+  onOpenAdmin,
   unreadDmCount = 0,
   onLogout,
   onPlay,
@@ -80,6 +82,16 @@ export function MainLobby({
               <img src="/sprites/icons/coin.png" alt="Coins" width={24} height={24} className="pixel-art" />
               <span>{save.coins}</span>
             </div>
+            {onOpenAdmin && (
+              <button
+                type="button"
+                className="stumble-icon-btn"
+                style={{ borderColor: '#facc15', color: '#fde047' }}
+                onClick={onOpenAdmin}
+              >
+                🛡 Admin
+              </button>
+            )}
             <button type="button" className="stumble-icon-btn" onClick={() => onNavigate('settings')}>
               ⚙ Settings
             </button>

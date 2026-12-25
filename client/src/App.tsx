@@ -20,6 +20,7 @@ import { NotificationsOverlay } from './components/world/NotificationsOverlay';
 import { InvitePlayersModal } from './components/world/InvitePlayersModal';
 import { WorldMapOverlay } from './components/world/WorldMapOverlay';
 import { ProfileModal } from './components/world/ProfileModal';
+import { AdminDashboardModal } from './components/world/AdminDashboardModal';
 
 // Escape Rope destinations: every cave -> safe spot right outside its entrance
 const CAVE_EXITS: Record<string, { mapKey: string; x: number; y: number; facing: Direction }> = {
@@ -78,6 +79,7 @@ export function App() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
   const [healNurseTitle, setHealNurseTitle] = useState<string | null>(null);
   const [activeBattle, setActiveBattle] = useState<BattleRequest | null>(null);
 
@@ -112,6 +114,7 @@ export function App() {
     setOutfit,
     setDisplayName,
     setProfileAvatar,
+    applyRemoteSaveSync,
     chooseStarter,
     toggleActiveTeam,
     reorderActiveTeam,
@@ -187,13 +190,41 @@ export function App() {
     [user]
   );
 
+  const chatRefPushNotif = useRef<((text: string) => void) | null>(null);
+
+  const handleAdminSaveSync = useCallback(
+    (rawSave: Record<string, unknown>, notice?: string) => {
+      applyRemoteSaveSync(rawSave as Partial<typeof save>);
+      if (notice) {
+        chatRefPushNotif.current?.(notice);
+      }
+    },
+    [applyRemoteSaveSync]
+  );
+
+  const handleAdminKicked = useCallback(
+    (reason: string) => {
+      logout();
+      setActiveArenaOverride(null);
+      setAdminOpen(false);
+      setScreen('auth');
+      window.alert(reason);
+    },
+    [logout]
+  );
+
   const chat = useGlobalChat(
     token,
     chatOpen,
     handleIncomingPvpStart,
     user ? { userId: user.id, displayName: save.displayName, playerCode: save.playerCode } : undefined,
-    handleRoomRoundUpdate
+    handleRoomRoundUpdate,
+    handleAdminSaveSync,
+    handleAdminKicked
   );
+
+  chatRefPushNotif.current = (text: string) =>
+    chat.pushNotification({ id: `adm_${Date.now()}`, kind: 'info', text });
 
   const leadPartner = useMemo(() => {
     const firstId = save.activeTeamIds[0];
@@ -232,6 +263,7 @@ export function App() {
     setInviteOpen(false);
     setMapOpen(false);
     setProfileOpen(false);
+    setAdminOpen(false);
     setHealNurseTitle(null);
     setActiveBattle(null);
     setScreen('auth');
@@ -319,6 +351,7 @@ export function App() {
     setInviteOpen(false);
     setMapOpen(false);
     setProfileOpen(false);
+    setAdminOpen(false);
     setHealNurseTitle(null);
     setActiveBattle(null);
 
@@ -574,8 +607,54 @@ export function App() {
     : undefined;
   const activeMoveLearnSp = activeMoveLearn ? ritmons.find((r) => r.id === activeMoveLearn.speciesId) : undefined;
 
+  const isAdmin = Boolean(user && (user.isAdmin || user.username.toLowerCase() === 'promanas'));
+
+  const handleAdminTeleport = useCallback(
+    (mapKey: string, tileX: number, tileY: number, facing: Direction = 'down') => {
+      const px = tileX * 32 + 16;
+      const py = tileY * 32 + 16;
+      if (mapKey.startsWith('arena_')) {
+        setActiveArenaOverride({
+          roomCode: 'ADMIN',
+          mapKey: mapKey as 'arena_1v1' | 'arena_2v2' | 'arena_4v4' | 'arena_20p',
+          mode: mapKey === 'arena_20p' ? '20p' : mapKey === 'arena_4v4' ? '4v4' : mapKey === 'arena_2v2' ? '2v2' : '1v1',
+          totalRounds: 5,
+          currentRound: 1,
+          teamAScore: 0,
+          teamBScore: 0,
+          eliminatedUserIds: [],
+          team: 'A',
+          slot: 1,
+          x: px,
+          y: py,
+          facing,
+        });
+      } else {
+        setActiveArenaOverride(null);
+        saveWorldLocation(mapKey, mapKey, px, py, facing);
+      }
+      if (screen === 'world') {
+        gameApiRef.current.teleportToMap(mapKey, px, py, facing);
+      } else {
+        chat.joinWorld({
+          mapKey,
+          x: px,
+          y: py,
+          facing,
+          outfitId: save.outfitId,
+          level: save.level,
+          displayName: save.displayName,
+          starterChosen: save.starterChosen,
+          activeTeam: myActiveBattleEnemies(),
+        });
+        setScreen('world');
+      }
+    },
+    [chat, myActiveBattleEnemies, save.displayName, save.level, save.outfitId, save.starterChosen, saveWorldLocation, screen]
+  );
+
   const overlayActive = Boolean(
-    starterOpen || shopMode || chatOpen || inviteOpen || mapOpen || profileOpen || healNurseTitle || activeBattle || activeMoveLearn
+    starterOpen || shopMode || chatOpen || inviteOpen || mapOpen || profileOpen || adminOpen || healNurseTitle || activeBattle || activeMoveLearn
   );
 
   const isSpectator = Boolean(
@@ -642,6 +721,7 @@ export function App() {
       errorMsg={chat.errorMsg}
       defaultTab={chatDefaultTab}
       dmOnly={screen === 'friends'}
+      isAdmin={isAdmin}
       initialPartner={screen === 'friends' ? dmInitialPartner : null}
       currentLocation={
         screen === 'world'
@@ -655,6 +735,7 @@ export function App() {
       }
       onSendGlobal={chat.sendMessage}
       onSendServer={chat.sendServerMessage}
+      onDeleteMessage={isAdmin ? (ch, id) => void chat.deleteChatMessage(ch, id) : undefined}
       onLoadDm={chat.loadDirectThread}
       onSendDm={chat.sendDirectMessage}
       onClose={() => setChatOpen(false)}
@@ -763,6 +844,19 @@ export function App() {
     />
   ) : null;
 
+  const adminModal =
+    adminOpen && isAdmin ? (
+      <AdminDashboardModal
+        token={token}
+        ritmons={ritmons}
+        currentMapKey={hudState.mapKey || save.currentMap}
+        onTeleport={handleAdminTeleport}
+        onSyncSave={(rawSave) => applyRemoteSaveSync(rawSave as Partial<typeof save>)}
+        onDeleteChat={(ch, id) => void chat.deleteChatMessage(ch, id)}
+        onClose={() => setAdminOpen(false)}
+      />
+    ) : null;
+
   if (screen === 'lobby') {
     return (
       <>
@@ -774,11 +868,13 @@ export function App() {
           ritmons={ritmons}
           onNavigate={setScreen}
           onOpenProfile={() => setProfileOpen(true)}
+          onOpenAdmin={isAdmin ? () => setAdminOpen(true) : undefined}
           unreadDmCount={chat.unreadDmCount}
           onLogout={handleLogout}
           onPlay={handlePlay}
         />
         {profileModal}
+        {adminModal}
       </>
     );
   }
@@ -847,6 +943,7 @@ export function App() {
           onOpenArenaLeaderboard={activeArenaOverride ? handleOpenArenaLeaderboard : undefined}
           onOpenMap={() => setMapOpen(true)}
           onOpenProfile={() => setProfileOpen(true)}
+          onOpenAdmin={isAdmin ? () => setAdminOpen(true) : undefined}
           virtualInputRef={virtualInputRef}
           onInteract={() => gameApiRef.current.interact()}
           onDismissDialogue={() => gameApiRef.current.dismissDialogue()}
@@ -900,6 +997,7 @@ export function App() {
       )}
 
       {profileModal}
+      {adminModal}
 
       {inviteOpen && (
         <InvitePlayersModal

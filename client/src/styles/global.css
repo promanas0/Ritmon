@@ -4894,6 +4894,113 @@ body,
   }
 }
 
+/* ==================== WORLD MAP HEAL HOUSE GREEN RING + "HEAL" TAG ==================== */
+.map-heal-marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  z-index: 5;
+  pointer-events: auto;
+}
+
+.map-heal-tag {
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #052e16;
+  border: 1.5px solid #4ade80;
+  color: #86efac;
+  font-family: var(--font-pixel);
+  font-size: 0.52rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+
+.map-heal-ring {
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  border: 3px solid #22c55e;
+  background: rgba(34, 197, 94, 0.22);
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.9), inset 0 0 8px rgba(74, 222, 128, 0.5);
+  animation: healRingPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes healRingPulse {
+  0%, 100% {
+    transform: scale(0.95);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+}
+
+.map-legend .lg-heal {
+  background: rgba(34, 197, 94, 0.35);
+  border: 2.5px solid #22c55e;
+}
+
+/* ==================== ADMIN DASHBOARD MODAL (@promanas ONLY) ==================== */
+.admin-modal-card {
+  max-inline-size: min(980px, 96vw);
+  max-block-size: min(92dvh, 760px);
+}
+
+.admin-split-grid {
+  display: grid;
+  grid-template-columns: minmax(210px, 280px) minmax(0, 1fr);
+  gap: 0.75rem;
+  min-block-size: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.admin-list-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+  overflow-y: auto;
+  max-block-size: 56dvh;
+  padding-inline-end: 0.2rem;
+}
+
+.admin-detail-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  overflow-y: auto;
+  max-block-size: 56dvh;
+}
+
+.admin-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  background: #0e1628;
+  border: 1.5px solid var(--border-dim);
+}
+
+.admin-inline-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.45rem;
+}
+
+@media (max-width: 720px) {
+  .admin-split-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
 
 
 
