@@ -18,6 +18,15 @@ import { MoveLearnOverlay } from './components/world/MoveLearnOverlay';
 import { GlobalChatPanel } from './components/world/GlobalChatPanel';
 import { NotificationsOverlay } from './components/world/NotificationsOverlay';
 import { InvitePlayersModal } from './components/world/InvitePlayersModal';
+import { WorldMapOverlay } from './components/world/WorldMapOverlay';
+
+// Escape Rope destinations: every cave -> safe spot right outside its entrance
+const CAVE_EXITS: Record<string, { mapKey: string; x: number; y: number; facing: Direction }> = {
+  pehla4_hiddencave: { mapKey: 'pehla4', x: 22 * 32 + 16, y: 15 * 32 + 16, facing: 'down' },
+  pehla6: { mapKey: 'pehla5', x: 44 * 32 + 16, y: 23 * 32 + 16, facing: 'down' },
+  pehla10: { mapKey: 'pehla9', x: 48 * 32, y: 33 * 32 + 16, facing: 'down' },
+  pehla11: { mapKey: 'pehla9', x: 48 * 32, y: 33 * 32 + 16, facing: 'down' },
+};
 import {
   useGlobalChat,
   type IncomingPvpStart,
@@ -65,6 +74,7 @@ export function App() {
   const [chatDefaultTab, setChatDefaultTab] = useState<'global' | 'server' | 'dm'>('global');
   const [dmInitialPartner, setDmInitialPartner] = useState<DmPartnerInfo | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const [healNurseTitle, setHealNurseTitle] = useState<string | null>(null);
   const [activeBattle, setActiveBattle] = useState<BattleRequest | null>(null);
 
@@ -114,6 +124,9 @@ export function App() {
     setHoneyQuest,
     setForestHuntQuest,
     setMountainBrotherQuest,
+    setAxeQuest,
+    setRopeQuest,
+    setTorchQuest,
     updateHud,
     resetHud,
     saveWorldLocation,
@@ -199,6 +212,7 @@ export function App() {
     setShopMode(null);
     setChatOpen(false);
     setInviteOpen(false);
+    setMapOpen(false);
     setHealNurseTitle(null);
     setActiveBattle(null);
     setScreen('auth');
@@ -284,6 +298,7 @@ export function App() {
     setShopMode(null);
     setChatOpen(false);
     setInviteOpen(false);
+    setMapOpen(false);
     setHealNurseTitle(null);
     setActiveBattle(null);
 
@@ -529,8 +544,18 @@ export function App() {
   const activeMoveLearnSp = activeMoveLearn ? ritmons.find((r) => r.id === activeMoveLearn.speciesId) : undefined;
 
   const overlayActive = Boolean(
-    starterOpen || shopMode || chatOpen || inviteOpen || healNurseTitle || activeBattle || activeMoveLearn
+    starterOpen || shopMode || chatOpen || inviteOpen || mapOpen || healNurseTitle || activeBattle || activeMoveLearn
   );
+
+  const inCave = Boolean(CAVE_EXITS[hudState.mapKey]);
+  const handleUseEscapeRope = () => {
+    const exit = CAVE_EXITS[hudState.mapKey];
+    if (!exit || (save.inventory.escape_rope ?? 0) <= 0) return;
+    consumeInventoryItem('escape_rope');
+    setShopMode(null);
+    chat.pushNotification({ id: `rope_${Date.now()}`, kind: 'info', text: '🪢 Used Escape Rope! You climbed safely out of the cave.' });
+    window.setTimeout(() => gameApiRef.current.teleportToMap(exit.mapKey, exit.x, exit.y, exit.facing), 60);
+  };
 
   if (!user || screen === 'auth') {
     return <AuthScreen onSubmit={authSubmit} onSuccess={handleAuthSuccess} />;
@@ -724,6 +749,9 @@ export function App() {
         onUpdateForestHuntQuest={setForestHuntQuest}
         onUpdateMountainBrotherQuest={setMountainBrotherQuest}
         onClaimCaveTreasure={claimCaveTreasure}
+        onUpdateAxeQuest={setAxeQuest}
+        onUpdateRopeQuest={setRopeQuest}
+        onUpdateTorchQuest={setTorchQuest}
         onGameReady={handleGameReady}
       />
 
@@ -741,6 +769,7 @@ export function App() {
               : null
           }
           onOpenArenaLeaderboard={activeArenaOverride ? handleOpenArenaLeaderboard : undefined}
+          onOpenMap={() => setMapOpen(true)}
           virtualInputRef={virtualInputRef}
           onInteract={() => gameApiRef.current.interact()}
           onDismissDialogue={() => gameApiRef.current.dismissDialogue()}
@@ -773,11 +802,23 @@ export function App() {
           items={items}
           ritmons={ritmons}
           mode={shopMode}
+          inCave={inCave}
+          onUseEscapeRope={handleUseEscapeRope}
           onBuy={buyItem}
           onUseHeal={useHealItemOutOfBattle}
           onUseExpPotion={useExpPotionOutOfBattle}
           onReorderTeam={reorderActiveTeam}
           onClose={() => setShopMode(null)}
+        />
+      )}
+
+      {mapOpen && (
+        <WorldMapOverlay
+          save={save}
+          currentMapKey={hudState.mapKey}
+          tileX={hudState.tileX}
+          tileY={hudState.tileY}
+          onClose={() => setMapOpen(false)}
         />
       )}
 

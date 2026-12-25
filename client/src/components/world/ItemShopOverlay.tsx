@@ -9,12 +9,14 @@ interface ItemShopOverlayProps {
   ritmons: RitmonSpecies[];
   /** 'bag' = strictly Adventurer Bag (NO buying allowed!). 'shop' = Shopkeeper NPC (can buy items!). */
   mode: 'shop' | 'bag';
+  inCave?: boolean;
   onBuy: (itemId: string) => { ok: boolean; message: string };
   onUseHeal: (itemId: string, instanceId: string) => boolean;
   onUseExpPotion?: (
     itemId: string,
     instanceId: string
   ) => { ok: boolean; leveledUp: boolean; newLevel: number; xpAdded: number };
+  onUseEscapeRope?: () => void;
   onReorderTeam?: (orderedIds: string[]) => void;
   onClose: () => void;
 }
@@ -34,9 +36,11 @@ export function ItemShopOverlay({
   items,
   ritmons,
   mode,
+  inCave = false,
   onBuy,
   onUseHeal,
   onUseExpPotion,
+  onUseEscapeRope,
   onReorderTeam,
   onClose,
 }: ItemShopOverlayProps) {
@@ -57,16 +61,24 @@ export function ItemShopOverlay({
 
   const showingShop = mode === 'shop' && tab === 'buy';
 
+  const isShopVisible = (i: ItemDef) => {
+    if (i.shopHidden) return false;
+    if (i.unlockByQuest === 'ropeQuest' && save.ropeQuest !== 'completed') return false;
+    return true;
+  };
+
   const presentCategories = useMemo(() => {
-    const visible = showingShop ? items.filter((i) => !i.shopHidden) : items;
+    const visible = showingShop ? items.filter(isShopVisible) : items;
     const s = new Set(visible.map((i) => i.category));
     return CATEGORY_TABS.filter((c) => c.key === 'all' || s.has(c.key));
-  }, [items, showingShop]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, showingShop, save.ropeQuest]);
 
   const filteredItems = useMemo(() => {
-    const base = showingShop ? items.filter((i) => !i.shopHidden) : items;
+    const base = showingShop ? items.filter(isShopVisible) : items;
     return catFilter === 'all' ? base : base.filter((i) => i.category === catFilter);
-  }, [catFilter, items, showingShop]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catFilter, items, showingShop, save.ropeQuest]);
 
   const moveTeamSlot = (fromIdx: number, toIdx: number) => {
     if (!onReorderTeam || fromIdx === toIdx || toIdx < 0 || toIdx >= save.activeTeamIds.length) return;
@@ -177,15 +189,32 @@ export function ItemShopOverlay({
           <div className="shop-list">
             {/* Owned Items Summary (No Buy buttons inside Bag!) */}
             <div className="bag-items-strip" style={{ maxBlockSize: '150px', overflowY: 'auto' }}>
-              {filteredItems.map((item) => (
-                <div key={item.id} className="bag-item-chip" style={{ borderColor: item.color }}>
-                  <img src={item.icon} alt={item.name} width={28} height={28} className="pixel-art" />
-                  <div>
-                    <div style={{ fontWeight: 800, fontSize: '0.8rem' }}>{item.name}</div>
-                    <div className="hud-sub">Owned: x{save.inventory[item.id] ?? 0}</div>
+              {filteredItems.map((item) => {
+                const qty = save.inventory[item.id] ?? 0;
+                const canUseRope = item.id === 'escape_rope' && qty > 0 && inCave && onUseEscapeRope;
+                return (
+                  <div key={item.id} className="bag-item-chip" style={{ borderColor: item.color }}>
+                    <img src={item.icon} alt={item.name} width={28} height={28} className="pixel-art" />
+                    <div style={{ flex: 1, minInlineSize: 0 }}>
+                      <div style={{ fontWeight: 800, fontSize: '0.8rem' }}>{item.name}</div>
+                      <div className="hud-sub">Owned: x{qty}</div>
+                    </div>
+                    {canUseRope && (
+                      <button
+                        type="button"
+                        className="rpg-btn rpg-btn--gold"
+                        style={{ padding: '0.25rem 0.55rem', fontSize: '0.7rem' }}
+                        onClick={() => {
+                          soundFx.playSummon();
+                          onUseEscapeRope();
+                        }}
+                      >
+                        🪢 Exit Cave
+                      </button>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             {/* Drag-and-Drop / Touch Reorderable Active Battle Team + Live HP & EXP Bars! */}

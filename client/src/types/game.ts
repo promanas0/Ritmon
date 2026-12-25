@@ -75,6 +75,7 @@ export interface ItemDef {
   rarity?: 'common' | 'rare' | 'epic' | 'legendary';
   price: number;
   shopHidden?: boolean;
+  unlockByQuest?: 'ropeQuest';
   healAmount?: number;
   xpAmount?: number;
   catchBonus?: number;
@@ -146,6 +147,9 @@ export type LostGirlQuestStatus = 'not_started' | 'accepted' | 'escorting' | 'co
 export type HoneyQuestStatus = 'not_started' | 'accepted' | 'talked_anya' | 'got_honey' | 'completed';
 export type ForestHuntQuestStatus = 'not_started' | 'accepted' | 'completed';
 export type MountainBrotherQuestStatus = 'not_started' | 'accepted' | 'rescued' | 'escorting' | 'completed';
+export type AxeQuestStatus = 'not_started' | 'accepted' | 'got_axe' | 'completed';
+export type RopeQuestStatus = 'not_started' | 'accepted' | 'completed';
+export type TorchQuestStatus = 'not_started' | 'accepted' | 'completed';
 
 export interface PlayerSave {
   playerCode: string;
@@ -167,6 +171,10 @@ export interface PlayerSave {
   forestHuntCount: number;
   mountainBrotherQuest: MountainBrotherQuestStatus;
   caveTreasureClaimed: boolean;
+  axeQuest: AxeQuestStatus;
+  ropeQuest: RopeQuestStatus;
+  torchQuest: TorchQuestStatus;
+  hasTorch: boolean;
   defeatedTrainers: string[];
   discoveredAreas: string[];
   inventory: Record<string, number>;
@@ -212,6 +220,14 @@ export interface InteractableTarget {
     | 'quest_brother_leo'
     | 'quest_treasure_hint'
     | 'cave_treasure_box'
+    | 'quest_forester'
+    | 'quest_blocking_tree'
+    | 'quest_woodcutter'
+    | 'quest_gravekeeper'
+    | 'quest_cave_ghost'
+    | 'quest_cave_gate_scout'
+    | 'quest_torchmaker'
+    | 'ancient_portal'
     | 'pvp_player';
   title: string;
   body: string;

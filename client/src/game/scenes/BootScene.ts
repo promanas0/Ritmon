@@ -13,6 +13,10 @@ const CUSTOM_NPCS = [
   'npc_mystic',
   'npc_little_girl',
   'npc_anya_sad',
+  'npc_woodcutter',
+  'npc_forester',
+  'npc_gravekeeper',
+  'npc_torchmaker',
 ] as const;
 
 // Preload ALL 9 project tileset PNGs upfront once so house exits & map transitions are 100% instant with ZERO blank screens!
@@ -46,6 +50,9 @@ export class BootScene extends Phaser.Scene {
     }
 
     this.load.image('icon_wild_honey', '/sprites/icons/wild_honey.png');
+    this.load.image('icon_wood_axe', '/sprites/icons/wood_axe.png');
+    this.load.image('icon_escape_rope', '/sprites/icons/escape_rope.png');
+    this.load.image('icon_cave_torch', '/sprites/icons/cave_torch.png');
 
     for (const tsPath of ALL_TILESETS) {
       this.load.image(`tex_${tsPath}`, `/${tsPath}`);
@@ -86,6 +93,30 @@ export class BootScene extends Phaser.Scene {
       g.fillStyle(0x16a34a, 1);
       g.fillRect(9, 8, 3, 2);
       g.generateTexture('ancient_grave', 32, 40);
+      g.destroy();
+    }
+
+    // Giant Fallen Blocking Tree texture for Map 3 East Road (cut with Woodcutter's Axe!)
+    if (!this.textures.exists('blocking_giant_tree')) {
+      const g = this.add.graphics();
+      g.fillStyle(0x090e1a, 0.42);
+      g.fillEllipse(24, 52, 42, 12);
+      // Thick dark trunk
+      g.fillStyle(0x451a03, 1);
+      g.fillRoundedRect(16, 26, 16, 26, 3);
+      g.fillStyle(0x78350f, 1);
+      g.fillRect(19, 28, 10, 22);
+      // Dense thorny canopy layers
+      g.fillStyle(0x14532d, 1);
+      g.fillCircle(24, 24, 20);
+      g.fillStyle(0x15803d, 1);
+      g.fillCircle(16, 22, 13);
+      g.fillCircle(32, 22, 13);
+      g.fillCircle(24, 15, 14);
+      g.fillStyle(0x22c55e, 1);
+      g.fillCircle(20, 14, 7);
+      g.fillCircle(28, 16, 6);
+      g.generateTexture('blocking_giant_tree', 48, 56);
       g.destroy();
     }
 

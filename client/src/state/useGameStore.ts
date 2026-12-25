@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   AuthUser,
+  AxeQuestStatus,
   BattleResult,
   CharacterOutfit,
   ForestHuntQuestStatus,
@@ -13,6 +14,8 @@ import type {
   PendingMoveLearn,
   PlayerSave,
   RitmonSpecies,
+  RopeQuestStatus,
+  TorchQuestStatus,
   TypeChart,
   VfxSheetMeta,
 } from '../types/game';
@@ -25,6 +28,27 @@ import {
 import { apiUrl } from '../config/api';
 
 const TOKEN_KEY = 'ritmon_auth_token_v1';
+const SESSION_CACHE_KEY = 'ritmon_session_cache_v1';
+
+function readCachedSession(): { user: AuthUser; save: PlayerSave } | null {
+  try {
+    const raw = localStorage.getItem(SESSION_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { user?: AuthUser; save?: Partial<PlayerSave> };
+    if (!parsed?.user?.id) return null;
+    return { user: parsed.user, save: normalizeSave(parsed.save) };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedSession(user: AuthUser, save: PlayerSave): void {
+  try {
+    localStorage.setItem(SESSION_CACHE_KEY, JSON.stringify({ user, save }));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 export const DEFAULT_OUTFITS: CharacterOutfit[] = [
   {
@@ -138,6 +162,10 @@ function createFallbackSave(): PlayerSave {
     forestHuntCount: 0,
     mountainBrotherQuest: 'not_started',
     caveTreasureClaimed: false,
+    axeQuest: 'not_started',
+    ropeQuest: 'not_started',
+    torchQuest: 'not_started',
+    hasTorch: false,
     defeatedTrainers: [],
     discoveredAreas: ['Ritmon Research Lab'],
     inventory: {
@@ -185,6 +213,10 @@ function normalizeSave(raw?: Partial<PlayerSave>): PlayerSave {
     forestHuntCount: typeof raw.forestHuntCount === 'number' ? raw.forestHuntCount : 0,
     mountainBrotherQuest: raw.mountainBrotherQuest ?? 'not_started',
     caveTreasureClaimed: Boolean(raw.caveTreasureClaimed),
+    axeQuest: raw.axeQuest ?? 'not_started',
+    ropeQuest: raw.ropeQuest ?? 'not_started',
+    torchQuest: raw.torchQuest ?? 'not_started',
+    hasTorch: Boolean(raw.hasTorch || raw.torchQuest === 'completed' || (raw.inventory?.cave_torch ?? 0) > 0),
     defeatedTrainers: Array.isArray(raw.defeatedTrainers) ? raw.defeatedTrainers : [],
     inventory: { ...base.inventory, ...(raw.inventory ?? {}) },
     hud: { ...base.hud, ...(raw.hud ?? {}) },
@@ -195,10 +227,12 @@ function normalizeSave(raw?: Partial<PlayerSave>): PlayerSave {
 }
 
 export function useGameStore() {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [authChecked, setAuthChecked] = useState(false);
-  const [save, setSave] = useState<PlayerSave>(() => createFallbackSave());
+  const initialToken = localStorage.getItem(TOKEN_KEY);
+  const initialCached = initialToken ? readCachedSession() : null;
+  const [token, setToken] = useState<string | null>(initialToken);
+  const [user, setUser] = useState<AuthUser | null>(initialCached?.user ?? null);
+  const [authChecked, setAuthChecked] = useState<boolean>(Boolean(initialCached));
+  const [save, setSave] = useState<PlayerSave>(() => initialCached?.save ?? createFallbackSave());
   const [ritmons, setRitmons] = useState<RitmonSpecies[]>([]);
   const [moves, setMoves] = useState<MoveDef[]>([]);
   const [typeChart, setTypeChart] = useState<TypeChart>({});
@@ -208,7 +242,11 @@ export function useGameStore() {
   const saveTimerRef = useRef<number | undefined>(undefined);
   const tokenRef = useRef(token);
   tokenRef.current = token;
+  const userRef = useRef(user);
+  userRef.current = user;
 
+  // Permanent Login Session: stay logged in forever until explicit Logout!
+  // Never wipes localStorage token on Render cold-start, 502/503, or temporary network drops!
   useEffect(() => {
     let active = true;
     const savedToken = localStorage.getItem(TOKEN_KEY);
@@ -216,22 +254,54 @@ export function useGameStore() {
       setAuthChecked(true);
       return;
     }
-    fetch(apiUrl('/api/auth/me'), { headers: { Authorization: `Bearer ${savedToken}` } })
-      .then((res) => (res.ok ? res.json() : Promise.reject()))
-      .then((data: { user: AuthUser; save: Partial<PlayerSave> }) => {
+
+    const verifySession = async (attempt: number) => {
+      try {
+        const res = await fetch(apiUrl('/api/auth/me'), {
+          headers: { Authorization: `Bearer ${savedToken}` },
+        });
         if (!active) return;
-        setUser(data.user);
-        setSave(normalizeSave(data.save));
-        setToken(savedToken);
-        setAuthChecked(true);
-      })
-      .catch(() => {
+
+        if (res.ok) {
+          const data = (await res.json()) as { user: AuthUser; save: Partial<PlayerSave> };
+          if (!active) return;
+          const norm = normalizeSave(data.save);
+          setUser(data.user);
+          setSave(norm);
+          setToken(savedToken);
+          setAuthChecked(true);
+          writeCachedSession(data.user, norm);
+          return;
+        }
+
+        // ONLY clear session if server explicitly rejects token with 401 Unauthorized!
+        if (res.status === 401) {
+          localStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(SESSION_CACHE_KEY);
+          setToken(null);
+          setUser(null);
+          setAuthChecked(true);
+          return;
+        }
+
+        // 502/503/504 (Render cold start waking up): keep cached session & retry silently!
+        if (attempt < 5) {
+          window.setTimeout(() => void verifySession(attempt + 1), 3500);
+        } else {
+          setAuthChecked(true);
+        }
+      } catch {
+        // Offline / Render spinning up: NEVER log user out — keep cached session & retry!
         if (!active) return;
-        localStorage.removeItem(TOKEN_KEY);
-        setToken(null);
-        setUser(null);
-        setAuthChecked(true);
-      });
+        if (attempt < 5) {
+          window.setTimeout(() => void verifySession(attempt + 1), 3500);
+        } else {
+          setAuthChecked(true);
+        }
+      }
+    };
+
+    void verifySession(0);
     return () => {
       active = false;
     };
@@ -281,6 +351,7 @@ export function useGameStore() {
     (updater: (prev: PlayerSave) => PlayerSave) => {
       setSave((prev) => {
         const next = updater(prev);
+        if (userRef.current) writeCachedSession(userRef.current, next);
         persistToServer(next);
         return next;
       });
@@ -305,10 +376,12 @@ export function useGameStore() {
         if (!res.ok || !data.token || !data.user) {
           return { ok: false, error: data.error || 'Authentication failed.' };
         }
+        const norm = normalizeSave(data.save);
         localStorage.setItem(TOKEN_KEY, data.token);
+        writeCachedSession(data.user, norm);
         setToken(data.token);
         setUser(data.user);
-        setSave(normalizeSave(data.save));
+        setSave(norm);
         return { ok: true };
       } catch {
         return { ok: false, error: 'Cannot reach RITMON server (port 4000).' };
@@ -319,6 +392,7 @@ export function useGameStore() {
 
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(SESSION_CACHE_KEY);
     setToken(null);
     setUser(null);
     setSave(createFallbackSave());
@@ -590,6 +664,7 @@ export function useGameStore() {
         let nextHoneyQuest = prev.honeyQuest;
         let nextForestHuntCount = prev.forestHuntCount;
         let nextMountainBrotherQuest = prev.mountainBrotherQuest;
+        let nextRopeQuest = prev.ropeQuest;
         const nextInv = { ...prev.inventory };
 
         if ((result.outcome === 'win' || result.outcome === 'captured') && result.request.kind === 'wild') {
@@ -608,6 +683,10 @@ export function useGameStore() {
           if (result.request.trainerId === 'quest_map4_brothers_ambush') {
             if (nextMountainBrotherQuest !== 'completed') nextMountainBrotherQuest = 'escorting';
           }
+          if (result.request.trainerId === 'quest_map4_cave_ghost') {
+            nextInv.escape_rope = (nextInv.escape_rope ?? 0) + 1;
+            nextRopeQuest = 'completed';
+          }
         }
 
         return {
@@ -619,6 +698,7 @@ export function useGameStore() {
           honeyQuest: nextHoneyQuest,
           forestHuntCount: nextForestHuntCount,
           mountainBrotherQuest: nextMountainBrotherQuest,
+          ropeQuest: nextRopeQuest,
           inventory: nextInv,
           defeatedTrainers: Array.from(defeated),
           collection: nextCol,
@@ -734,6 +814,52 @@ export function useGameStore() {
     [updateSave]
   );
 
+  const setAxeQuest = useCallback(
+    (status: AxeQuestStatus) => {
+      updateSave((prev) => {
+        const nextInv = { ...prev.inventory };
+        if (status === 'got_axe' && (nextInv.wood_axe ?? 0) < 1) {
+          nextInv.wood_axe = 1;
+        }
+        return {
+          ...prev,
+          axeQuest: status,
+          inventory: nextInv,
+          coins: status === 'completed' && prev.axeQuest !== 'completed' ? prev.coins + 250 : prev.coins,
+        };
+      });
+    },
+    [updateSave]
+  );
+
+  const setRopeQuest = useCallback(
+    (status: RopeQuestStatus) => {
+      updateSave((prev) => {
+        const nextInv = { ...prev.inventory };
+        if (status === 'completed' && prev.ropeQuest !== 'completed') {
+          nextInv.escape_rope = (nextInv.escape_rope ?? 0) + 1;
+        }
+        return { ...prev, ropeQuest: status, inventory: nextInv };
+      });
+    },
+    [updateSave]
+  );
+
+  const setTorchQuest = useCallback(
+    (status: TorchQuestStatus) => {
+      updateSave((prev) => {
+        const nextInv = { ...prev.inventory };
+        let hasTorch = prev.hasTorch;
+        if (status === 'completed') {
+          nextInv.cave_torch = Math.max(1, nextInv.cave_torch ?? 0);
+          hasTorch = true;
+        }
+        return { ...prev, torchQuest: status, hasTorch, inventory: nextInv };
+      });
+    },
+    [updateSave]
+  );
+
   const updateHud = useCallback((patch: Partial<HudSettings>) => {
     updateSave((prev) => ({ ...prev, hud: { ...prev.hud, ...patch } }));
   }, [updateSave]);
@@ -800,6 +926,9 @@ export function useGameStore() {
     setHoneyQuest,
     setForestHuntQuest,
     setMountainBrotherQuest,
+    setAxeQuest,
+    setRopeQuest,
+    setTorchQuest,
     updateHud,
     resetHud,
     saveWorldLocation,

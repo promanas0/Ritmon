@@ -67,6 +67,39 @@
       "icon": "/sprites/icons/high_exp_potion.png",
       "color": "#facc15",
       "description": "Ultra-rare golden elixir that grants +500 EXP to any Ritmon. Cannot be bought in any Item Shop!"
+    },
+    {
+      "id": "wood_axe",
+      "name": "Woodcutter's Axe",
+      "category": "special",
+      "rarity": "rare",
+      "price": 0,
+      "shopHidden": true,
+      "icon": "/sprites/icons/wood_axe.png",
+      "color": "#fb923c",
+      "description": "Heavy forged axe from Green Valley's Woodcutter. Cuts down giant blocking trees on the road to Map 4!"
+    },
+    {
+      "id": "escape_rope",
+      "name": "Escape Rope",
+      "category": "special",
+      "rarity": "rare",
+      "price": 120,
+      "unlockByQuest": "ropeQuest",
+      "icon": "/sprites/icons/escape_rope.png",
+      "color": "#f59e0b",
+      "description": "Use inside any cave to instantly escape back outside! Unlocks in all Item Shops after defeating the Map 4 Cave Ghost."
+    },
+    {
+      "id": "cave_torch",
+      "name": "Explorer's Torch",
+      "category": "special",
+      "rarity": "epic",
+      "price": 0,
+      "shopHidden": true,
+      "icon": "/sprites/icons/cave_torch.png",
+      "color": "#f97316",
+      "description": "Ever-burning flame crafted by Torchmaker Orin. Lights up pitch-dark giant caves (Maps 6, 10, and 11)!"
     }
   ]
 }

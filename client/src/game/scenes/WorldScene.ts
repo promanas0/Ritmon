@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type {
   ActiveDialogueState,
+  AxeQuestStatus,
   BattleRequest,
   Direction,
   ForestHuntQuestStatus,
@@ -10,6 +11,8 @@ import type {
   MountainBrotherQuestStatus,
   PlayerSave,
   RitmonSpecies,
+  RopeQuestStatus,
+  TorchQuestStatus,
   VirtualInputState,
   WorldHudState,
 } from '../../types/game';
@@ -60,6 +63,9 @@ export interface WorldSceneBridge {
   onUpdateForestHuntQuest: (status: ForestHuntQuestStatus, grantReward?: boolean) => void;
   onUpdateMountainBrotherQuest: (status: MountainBrotherQuestStatus, grantReward?: boolean) => void;
   onClaimCaveTreasure?: () => boolean;
+  onUpdateAxeQuest?: (status: AxeQuestStatus) => void;
+  onUpdateRopeQuest?: (status: RopeQuestStatus) => void;
+  onUpdateTorchQuest?: (status: TorchQuestStatus) => void;
 }
 
 interface WorldSceneInitData {
@@ -116,6 +122,21 @@ const BROTHER_REUNITED_TILE = { x: 7, y: 22 }; // Reunited beside Sam at Map 4 s
 const FARMER_TILE = { x: 42, y: 40 };  // Standing right beside Thatched Farmhouse (pehla3_house05) on pehla3!
 const TREASURE_HINT_NPC_TILE = { x: 46, y: 24 }; // Standing on the side of Map 3 telling players about Map 4 Cave Treasure Box!
 const BEEFY_TILE = { x: 60.5, y: 37.5 }; // Lv.10 Beefy directly in front of the REAL 2x2 Stone Grave Monument (60..61, 35..36) in pehla2 SE Secret Glade!
+
+// New Story Missions:
+// - Map 3 Blocking Tree + Forester Bram <-> Map 1 Woodcutter Garin (beside log/stump at 9,17)
+const MAP3_FORESTER_TILE = { x: 75, y: 23 };
+const MAP3_BLOCK_TREE_X = 78;
+const MAP1_WOODCUTTER_TILE = { x: 10, y: 17 };
+// - Map 4 Mountain Grave + Gravekeeper Silas <-> Map 4 Cave Ghost Boss (Escape Rope!)
+const MAP4_GRAVE_TILE = { x: 18, y: 15.6 };
+const MAP4_GRAVEKEEPER_TILE = { x: 18, y: 17.2 };
+const MAP4_CAVE_GHOST_POS = { x: 240, y: 204 };
+// - Map 5 Cave Gate Scout + Stone Pillar Portal (58,40) <-> Map 1 Torchmaker Orin (beside big log at 15..16,39)
+const MAP5_GATE_SCOUT_TILE = { x: 40, y: 23 };
+const MAP5_STONE_PORTAL_TILE = { x: 58, y: 40 };
+const MAP1_TORCHMAKER_TILE = { x: 16, y: 38 };
+const MAP1_RETURN_PORTAL_TILE = { x: 36, y: 34 };
 
 // Pure JS JSON cache so map/house exits NEVER call Phaser Loader during transitions (ZERO blank-screen race!)
 const MAP_JSON_CACHE = new Map<string, TiledJsonStub>();
@@ -178,6 +199,13 @@ export class WorldScene extends Phaser.Scene {
   // Map 4 Hidden Cave Treasure Box visuals
   private caveChestSprite?: Phaser.GameObjects.Image;
   private caveChestPip?: Phaser.GameObjects.Text;
+  // Map 3 Blocking Tree, Map 4 Cave Ghost & Giant Cave Darkness Overlay
+  private blockingTreeObjects: Phaser.GameObjects.GameObject[] = [];
+  private caveGhostObjects: Phaser.GameObjects.GameObject[] = [];
+  private darkOverlayImg?: Phaser.GameObjects.Image;
+  private darkOverlayTex?: Phaser.Textures.CanvasTexture;
+  private lastDarknessW = 0;
+  private lastDarknessH = 0;
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd?: {
     W: Phaser.Input.Keyboard.Key;
@@ -290,6 +318,12 @@ export class WorldScene extends Phaser.Scene {
     this.leoFollowTrail = [];
     this.caveChestSprite = undefined;
     this.caveChestPip = undefined;
+    this.blockingTreeObjects = [];
+    this.caveGhostObjects = [];
+    this.darkOverlayImg = undefined;
+    this.darkOverlayTex = undefined;
+    this.lastDarknessW = 0;
+    this.lastDarknessH = 0;
     this.girlSprite = undefined;
     this.girlShadow = undefined;
     this.girlLabel = undefined;
@@ -328,6 +362,12 @@ export class WorldScene extends Phaser.Scene {
     this.sceneShutdown = false;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.sceneShutdown = true;
+      this.darkOverlayImg?.destroy();
+      this.darkOverlayImg = undefined;
+      this.darkOverlayTex = undefined;
+      if (this.textures.exists('giant_cave_darkness_rt')) {
+        this.textures.remove('giant_cave_darkness_rt');
+      }
     });
     this.events.once(Phaser.Scenes.Events.DESTROY, () => {
       this.sceneShutdown = true;
@@ -814,6 +854,205 @@ export class WorldScene extends Phaser.Scene {
         y: ry,
         radius: 66,
       });
+
+      // Map 3 Blocking Tree Mission: Forester Bram + Giant Blocking Tree on East Road to Map 4!
+      const brx = MAP3_FORESTER_TILE.x * 32 + 16;
+      const bry = MAP3_FORESTER_TILE.y * 32 + 16;
+      this.placeCharacterVisual(colliders, brx, bry, 'npc_forester');
+      this.add
+        .text(brx, bry - 27, 'Forester Bram', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#86efac',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      const bramPip = this.add
+        .text(brx, bry - 40, save.axeQuest === 'completed' ? '✔' : '🪓', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: save.axeQuest === 'completed' ? '#4ade80' : '#facc15',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      this.tweens.add({ targets: bramPip, y: bry - 45, duration: 640, yoyo: true, repeat: -1 });
+
+      this.interactables.push({
+        id: 'quest_map3_forester',
+        label: 'Talk to Forester Bram',
+        kind: 'quest_forester',
+        title: 'Forester Bram · Road Warden',
+        portrait: '/sprites/npcs/npc_forester.png',
+        body: '',
+        x: brx,
+        y: bry,
+        radius: 66,
+      });
+
+      if (save.axeQuest !== 'completed') {
+        const treeX = MAP3_BLOCK_TREE_X * 32 + 16;
+        for (const ty of [21.5, 23.2, 24.9]) {
+          const tImg = this.add
+            .image(treeX, ty * 32 + 16, 'blocking_giant_tree')
+            .setScale(1.18)
+            .setDepth(7.5);
+          this.blockingTreeObjects.push(tImg);
+        }
+        const treeTag = this.add
+          .text(treeX, 20.6 * 32, '🪓 BLOCKING TREE', {
+            fontFamily: 'Segoe UI, sans-serif',
+            fontSize: '10px',
+            fontStyle: 'bold',
+            color: '#fde047',
+            backgroundColor: '#14532d',
+            padding: { x: 5, y: 2 },
+            stroke: '#000000',
+            strokeThickness: 2,
+          })
+          .setOrigin(0.5)
+          .setDepth(16);
+        this.blockingTreeObjects.push(treeTag);
+
+        this.interactables.push({
+          id: 'quest_map3_blocking_tree',
+          label: save.axeQuest === 'got_axe' || (save.inventory.wood_axe ?? 0) > 0 ? '🪓 Cut Blocking Tree!' : 'Inspect Blocking Tree',
+          kind: 'quest_blocking_tree',
+          title: 'Giant Blocking Tree',
+          portrait: '/sprites/icons/wood_axe.png',
+          body: '',
+          x: treeX - 24,
+          y: 23 * 32 + 16,
+          radius: 76,
+        });
+      }
+    }
+
+    // Map 4 (pehla4): Ancient Mountain Grave + Gravekeeper Silas (Escape Rope Quest!)
+    if (this.descriptor.key === 'pehla4') {
+      const gx = MAP4_GRAVE_TILE.x * 32 + 16;
+      const gy = MAP4_GRAVE_TILE.y * 32 + 16;
+      this.add.image(gx, gy, 'ancient_grave').setScale(1.18).setDepth(5.4);
+      const sx = MAP4_GRAVEKEEPER_TILE.x * 32 + 16;
+      const sy = MAP4_GRAVEKEEPER_TILE.y * 32 + 16;
+      this.placeCharacterVisual(colliders, sx, sy, 'npc_gravekeeper');
+      this.add
+        .text(sx, sy - 27, 'Gravekeeper Silas', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#c4b5fd',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      const silasPip = this.add
+        .text(sx, sy - 40, save.ropeQuest === 'completed' ? '✔' : '👻', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: save.ropeQuest === 'completed' ? '#4ade80' : '#c084fc',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      this.tweens.add({ targets: silasPip, y: sy - 45, duration: 640, yoyo: true, repeat: -1 });
+
+      this.interactables.push({
+        id: 'quest_map4_gravekeeper',
+        label: 'Talk to Gravekeeper Silas',
+        kind: 'quest_gravekeeper',
+        title: 'Gravekeeper Silas · Mountain Shrine',
+        portrait: '/sprites/npcs/npc_gravekeeper.png',
+        body: '',
+        x: sx,
+        y: sy,
+        radius: 68,
+      });
+    }
+
+    // Map 5 (pehla5): Cave Gate Scout Daren (Torch Mission!) + Ancient Stone Pillar Warp Portal to Village 1!
+    if (this.descriptor.key === 'pehla5') {
+      const dx = MAP5_GATE_SCOUT_TILE.x * 32 + 16;
+      const dy = MAP5_GATE_SCOUT_TILE.y * 32 + 16;
+      this.placeCharacterVisual(colliders, dx, dy, 'npc_guide');
+      this.add
+        .text(dx, dy - 27, 'Scout Daren', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#fdba74',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      const darenPip = this.add
+        .text(dx, dy - 40, save.hasTorch ? '✔' : '🔥', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: save.hasTorch ? '#4ade80' : '#fb923c',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      this.tweens.add({ targets: darenPip, y: dy - 45, duration: 600, yoyo: true, repeat: -1 });
+
+      this.interactables.push({
+        id: 'quest_map5_gate_scout',
+        label: 'Talk to Cave Scout Daren',
+        kind: 'quest_cave_gate_scout',
+        title: 'Scout Daren · Dark Cave Warning',
+        portrait: '/sprites/npcs/npc_guide.png',
+        body: '',
+        x: dx,
+        y: dy,
+        radius: 68,
+      });
+
+      // Glowing Ancient Warp Portal right in the middle of the Stone Block & Pillars (58, 40)!
+      const px = MAP5_STONE_PORTAL_TILE.x * 32 + 16;
+      const py = MAP5_STONE_PORTAL_TILE.y * 32 + 16;
+      const outer = this.add.ellipse(px, py, 54, 42, 0x38bdf8, 0.25).setDepth(4.5);
+      outer.setStrokeStyle(3, 0xa855f7, 0.95);
+      const inner = this.add.ellipse(px, py, 30, 22, 0xc084fc, 0.55).setDepth(4.6);
+      this.tweens.add({ targets: outer, scaleX: 1.16, scaleY: 1.16, alpha: 0.52, duration: 850, yoyo: true, repeat: -1 });
+      this.tweens.add({ targets: inner, angle: 360, duration: 2400, repeat: -1 });
+      this.add
+        .text(px, py - 30, '🌀 PORTAL → VILLAGE 1', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#bae6fd',
+          backgroundColor: '#1e1b4b',
+          padding: { x: 5, y: 2 },
+          stroke: '#000000',
+          strokeThickness: 2,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+
+      this.interactables.push({
+        id: 'map5_ancient_portal',
+        label: '🌀 Step Into Portal → Green Valley (Map 1)',
+        kind: 'ancient_portal',
+        title: 'Ancient Stone Pillar Portal',
+        portrait: '/sprites/icons/cave_torch.png',
+        body: '',
+        targetMap: 'pehla',
+        x: px,
+        y: py,
+        radius: 56,
+      });
     }
 
     // Map 4 Hidden Mountain Cave (pehla4_hiddencave): Secret Golden Treasure Chest (5x EXP Potion + 5x High EXP Potion!)
@@ -876,6 +1115,49 @@ export class WorldScene extends Phaser.Scene {
         y: cy + 20,
         radius: 64,
       });
+
+      // Map 4 Hidden Cave Ghost Boss (Lv.14 Ghosty guarding the Escape Rope!)
+      const ghostDefeated =
+        save.ropeQuest === 'completed' ||
+        save.defeatedTrainers.includes('quest_map4_cave_ghost') ||
+        SESSION_DEFEATED_TRAINERS.has('quest_map4_cave_ghost');
+      if (!ghostDefeated) {
+        const ghx = MAP4_CAVE_GHOST_POS.x;
+        const ghy = MAP4_CAVE_GHOST_POS.y;
+        const aura = this.add.circle(ghx, ghy, 24, 0xa855f7, 0.24).setDepth(5.3);
+        this.tweens.add({ targets: aura, scale: 1.25, alpha: 0.08, duration: 750, yoyo: true, repeat: -1 });
+        const ghostSpr = this.add
+          .image(ghx, ghy - 4, this.textures.exists('ow_ghosty') ? 'ow_ghosty' : 'npc_mystic')
+          .setScale(1.38)
+          .setDepth(6.2);
+        this.tweens.add({ targets: ghostSpr, y: ghy - 12, duration: 680, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        const ghostTag = this.add
+          .text(ghx, ghy - 30, '👻 Ghosty Lv.14 (Escape Rope)', {
+            fontFamily: 'Segoe UI, sans-serif',
+            fontSize: '10px',
+            fontStyle: 'bold',
+            color: '#e9d5ff',
+            backgroundColor: '#3b0764',
+            padding: { x: 5, y: 2 },
+            stroke: '#000000',
+            strokeThickness: 2,
+          })
+          .setOrigin(0.5)
+          .setDepth(16);
+        this.caveGhostObjects.push(aura, ghostSpr, ghostTag);
+
+        this.interactables.push({
+          id: 'quest_map4_cave_ghost_spot',
+          label: '⚔ Battle Cave Ghost (Lv.14 Ghosty)',
+          kind: 'quest_cave_ghost',
+          title: 'Haunting Cave Ghost · LV.14',
+          portrait: '/sprites/ritmons/battle/ghosty.png',
+          body: '',
+          x: ghx,
+          y: ghy,
+          radius: 66,
+        });
+      }
     }
 
     // Arena Side Heal Platforms (loaded from HealPads object layer on all 4 Battle Arenas!)
@@ -1071,6 +1353,119 @@ export class WorldScene extends Phaser.Scene {
         y: startGirlY,
         radius: 62,
       });
+
+      // 3. Woodcutter Garin beside the chopped log/tree stump & axe-bag at (9, 17) — gives Woodcutter's Axe!
+      const wcx = MAP1_WOODCUTTER_TILE.x * 32 + 16;
+      const wcy = MAP1_WOODCUTTER_TILE.y * 32 + 16;
+      this.add.image(9 * 32 + 16, 17 * 32 + 8, 'icon_wood_axe').setScale(0.75).setDepth(5.6);
+      this.placeCharacterVisual(colliders, wcx, wcy, 'npc_woodcutter');
+      this.add
+        .text(wcx, wcy - 27, 'Woodcutter Garin', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#fca5a5',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      const wcPip = this.add
+        .text(wcx, wcy - 40, save.axeQuest === 'accepted' ? '🪓' : save.axeQuest === 'got_axe' || save.axeQuest === 'completed' ? '✔' : '·', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: save.axeQuest === 'accepted' ? '#facc15' : '#4ade80',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      this.tweens.add({ targets: wcPip, y: wcy - 44, duration: 640, yoyo: true, repeat: -1 });
+      this.interactables.push({
+        id: 'quest_map1_woodcutter',
+        label: 'Talk to Woodcutter Garin',
+        kind: 'quest_woodcutter',
+        title: 'Woodcutter Garin · Village Lumberjack',
+        portrait: '/sprites/npcs/npc_woodcutter.png',
+        body: '',
+        x: wcx,
+        y: wcy,
+        radius: 66,
+      });
+
+      // 4. Torchmaker Orin beside the big fallen log at (15..16, 39) — gives Explorer's Torch for Giant Dark Caves!
+      const tmx = MAP1_TORCHMAKER_TILE.x * 32 + 16;
+      const tmy = MAP1_TORCHMAKER_TILE.y * 32 + 16;
+      this.placeCharacterVisual(colliders, tmx, tmy, 'npc_torchmaker');
+      this.add
+        .text(tmx, tmy - 27, 'Torchmaker Orin', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#fdba74',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      const tmPip = this.add
+        .text(tmx, tmy - 40, save.torchQuest === 'accepted' ? '🔥' : save.hasTorch ? '✔' : '·', {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: save.torchQuest === 'accepted' ? '#fb923c' : '#4ade80',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        })
+        .setOrigin(0.5)
+        .setDepth(16);
+      this.tweens.add({ targets: tmPip, y: tmy - 44, duration: 640, yoyo: true, repeat: -1 });
+      this.interactables.push({
+        id: 'quest_map1_torchmaker',
+        label: 'Talk to Torchmaker Orin',
+        kind: 'quest_torchmaker',
+        title: 'Torchmaker Orin · Fire Keeper',
+        portrait: '/sprites/npcs/npc_torchmaker.png',
+        body: '',
+        x: tmx,
+        y: tmy,
+        radius: 66,
+      });
+
+      // 5. Return Ancient Warp Portal back to Map 5 Stone Pillars (unlocked once Map 5 / Torch quest reached!)
+      if (save.torchQuest !== 'not_started' || save.discoveredAreas.includes('Dense Jungle & Mountain Gate')) {
+        const rpx = MAP1_RETURN_PORTAL_TILE.x * 32 + 16;
+        const rpy = MAP1_RETURN_PORTAL_TILE.y * 32 + 16;
+        const rOuter = this.add.ellipse(rpx, rpy, 48, 36, 0x38bdf8, 0.24).setDepth(4.5);
+        rOuter.setStrokeStyle(2.5, 0xa855f7, 0.9);
+        this.tweens.add({ targets: rOuter, scaleX: 1.15, scaleY: 1.15, alpha: 0.5, duration: 850, yoyo: true, repeat: -1 });
+        this.add
+          .text(rpx, rpy - 28, '🌀 PORTAL → MAP 5', {
+            fontFamily: 'Segoe UI, sans-serif',
+            fontSize: '10px',
+            fontStyle: 'bold',
+            color: '#bae6fd',
+            backgroundColor: '#1e1b4b',
+            padding: { x: 5, y: 2 },
+            stroke: '#000000',
+            strokeThickness: 2,
+          })
+          .setOrigin(0.5)
+          .setDepth(16);
+        this.interactables.push({
+          id: 'map1_return_portal_map5',
+          label: '🌀 Return Portal → Dense Jungle (Map 5)',
+          kind: 'ancient_portal',
+          title: 'Ancient Return Portal',
+          portrait: '/sprites/icons/cave_torch.png',
+          body: '',
+          targetMap: 'pehla5',
+          x: rpx,
+          y: rpy,
+          radius: 56,
+        });
+      }
     }
 
     // Interior NPCs
@@ -1880,6 +2275,332 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  // ==================== MAP 3 BLOCKING TREE & WOODCUTTER'S AXE MISSION ====================
+  private openForesterDialogue(): void {
+    const save = this.getBridge().getSave();
+    const hasAxe = save.axeQuest === 'got_axe' || (save.inventory.wood_axe ?? 0) > 0;
+    soundFx.playUiConfirm();
+
+    if (save.axeQuest === 'completed') {
+      this.openDialogue({
+        title: 'Forester Bram · Road Warden',
+        body: 'Great job chopping through that massive fallen tree! The road to Mountain Pass (Map 4) is wide open now!',
+        tag: 'ROAD CLEARED ✔',
+        portrait: '/sprites/npcs/npc_forester.png',
+        actions: [{ id: 'close', label: '✔ Onward!', variant: 'accept' }],
+      });
+      return;
+    }
+
+    if (hasAxe) {
+      this.openDialogue({
+        title: 'Forester Bram · Road Warden',
+        body: 'You brought the Woodcutter’s Axe from Green Valley Village! Go ahead and chop down the blocking tree right now to open the road to Mountain Pass (Map 4)!',
+        tag: 'READY TO CHOP',
+        portrait: '/sprites/icons/wood_axe.png',
+        actions: [
+          { id: 'cut_blocking_tree', label: '🪓 Cut Blocking Tree!', variant: 'accept' },
+          { id: 'close', label: 'Later', variant: 'neutral' },
+        ],
+      });
+      return;
+    }
+
+    if (save.axeQuest === 'accepted') {
+      this.openDialogue({
+        title: 'Forester Bram · Road Warden',
+        body: 'Still need the Woodcutter’s Axe! Return to Green Valley Village (Map 1) and speak with Woodcutter Garin — he stands near the tree stump and bag with an axe on top (west of House 1).',
+        tag: 'MISSION ACTIVE',
+        portrait: '/sprites/npcs/npc_forester.png',
+        actions: [{ id: 'close', label: '✔ I will get the Axe!', variant: 'gold' }],
+      });
+      return;
+    }
+
+    this.openDialogue({
+      title: 'Forester Bram · Road Warden',
+      body: 'Stop, traveler! A giant fallen tree is blocking the road to Mountain Pass (Map 4)! You need a heavy Woodcutter’s Axe to cut through it. Go to Green Valley Village (Map 1) and ask the Woodcutter near the chopped tree and log pile — he can lend you his Axe!',
+      tag: 'ROADBLOCK MISSION',
+      portrait: '/sprites/npcs/npc_forester.png',
+      actions: [
+        { id: 'accept_axe_quest', label: '✔ Accept Mission (Find Axe)', variant: 'accept' },
+        { id: 'close', label: '✖ Later', variant: 'neutral' },
+      ],
+    });
+  }
+
+  private openBlockingTreeDialogue(): void {
+    const save = this.getBridge().getSave();
+    const hasAxe = save.axeQuest === 'got_axe' || (save.inventory.wood_axe ?? 0) > 0;
+    soundFx.playUiConfirm();
+
+    if (hasAxe) {
+      this.openDialogue({
+        title: 'Giant Blocking Tree',
+        body: 'Your Woodcutter’s Axe is gleaming! Cut down this huge tree blocking the East Road to Mountain Pass (Map 4)?',
+        tag: 'WOODCUTTER’S AXE READY',
+        portrait: '/sprites/icons/wood_axe.png',
+        actions: [
+          { id: 'cut_blocking_tree', label: '🪓 Chop Down Tree!', variant: 'accept' },
+          { id: 'close', label: 'Not yet', variant: 'neutral' },
+        ],
+      });
+      return;
+    }
+
+    this.openDialogue({
+      title: 'Giant Blocking Tree',
+      body: 'A massive fallen tree blocks the entire road to Map 4! Talk to Forester Bram standing right in front of it — you will need the Woodcutter’s Axe from Village 1 to cut it down.',
+      tag: 'PATH BLOCKED',
+      portrait: '/sprites/icons/wood_axe.png',
+      actions: [{ id: 'close', label: '✔ Talk to Forester Bram', variant: 'gold' }],
+    });
+  }
+
+  private openWoodcutterDialogue(): void {
+    const save = this.getBridge().getSave();
+    soundFx.playUiConfirm();
+
+    // BEFORE taking the mission on Map 3 -> tells the player to leave!
+    if (save.axeQuest === 'not_started') {
+      this.openDialogue({
+        title: 'Woodcutter Garin',
+        body: 'Leave! Don’t touch my axe or my timber pile. Leave me alone unless someone on the roads actually sends you for my Axe.',
+        tag: 'BUSY',
+        portrait: '/sprites/npcs/npc_woodcutter.png',
+        actions: [{ id: 'close', label: 'Leave', variant: 'neutral' }],
+      });
+      return;
+    }
+
+    if (save.axeQuest === 'accepted') {
+      this.openDialogue({
+        title: 'Woodcutter Garin · Village Lumberjack',
+        body: 'Forester Bram sent you because a giant tree blocked the road on Map 3?! Take my forged Woodcutter’s Axe right off the log bag — it will slice right through that tree!',
+        tag: 'OBTAIN WOODCUTTER’S AXE',
+        portrait: '/sprites/icons/wood_axe.png',
+        actions: [{ id: 'claim_wood_axe', label: '🪓 Take Woodcutter’s Axe!', variant: 'accept' }],
+      });
+      return;
+    }
+
+    this.openDialogue({
+      title: 'Woodcutter Garin · Village Lumberjack',
+      body: 'Take good care of my Woodcutter’s Axe! Return to the East Road on Map 3 (Item Shop Village) to chop down that blocking tree!',
+      tag: 'AXE EQUIPPED ✔',
+      portrait: '/sprites/npcs/npc_woodcutter.png',
+      actions: [{ id: 'close', label: '✔ Thanks, Garin!', variant: 'accept' }],
+    });
+  }
+
+  // ==================== MAP 4 GRAVEKEEPER + CAVE GHOST BOSS (ESCAPE ROPE!) ====================
+  private openGravekeeperDialogue(): void {
+    const save = this.getBridge().getSave();
+    soundFx.playUiConfirm();
+
+    if (save.ropeQuest === 'completed') {
+      this.openDialogue({
+        title: 'Gravekeeper Silas · Mountain Shrine',
+        body: 'Peace has returned to the Mountain Cave! You now own the Escape Rope — use it from your Bag inside any cave to exit instantly, and you can now buy more Escape Ropes in every Item Shop!',
+        tag: 'ESCAPE ROPE UNLOCKED ✔',
+        portrait: '/sprites/icons/escape_rope.png',
+        actions: [{ id: 'close', label: '✔ Thank you!', variant: 'accept' }],
+      });
+      return;
+    }
+
+    if (save.ropeQuest === 'accepted') {
+      this.openDialogue({
+        title: 'Gravekeeper Silas · Mountain Shrine',
+        body: 'Enter the Hidden Mountain Cave right northeast of this grave (tile 22, 14) and defeat the haunting Lv.14 Ghosty! It will drop the Escape Rope and unlock Escape Ropes in all Item Shops!',
+        tag: 'MISSION ACTIVE',
+        portrait: '/sprites/npcs/npc_gravekeeper.png',
+        actions: [{ id: 'close', label: '✔ Heading into the Cave!', variant: 'gold' }],
+      });
+      return;
+    }
+
+    this.openDialogue({
+      title: 'Gravekeeper Silas · Mountain Shrine',
+      body: 'Traveler, beware... A restless Ghost Ritmon (Lv.14 Ghosty) is haunting the Hidden Cave here on Map 4! Defeat that Ghost inside the cave to claim the ancient Escape Rope — it lets you escape out of any cave instantly, and once you claim it, every Item Shop will start selling Escape Ropes!',
+      tag: 'GHOST CAVE MISSION',
+      portrait: '/sprites/npcs/npc_gravekeeper.png',
+      actions: [
+        { id: 'accept_rope_quest', label: '✔ Accept Ghost Mission', variant: 'accept' },
+        { id: 'close', label: '✖ Later', variant: 'neutral' },
+      ],
+    });
+  }
+
+  private openCaveGhostDialogue(): void {
+    soundFx.playAmbush(true);
+    this.openDialogue({
+      title: 'Haunting Cave Ghost · LV.14 Ghosty',
+      body: 'WOOOOOOH...! A spooky Lv.14 Ghosty guards a glowing Escape Rope inside the Mountain Cave! Defeat it to claim the Escape Rope and unlock Escape Ropes in all Item Shops!',
+      tag: 'CAVE GHOST BOSS · LV.14',
+      portrait: '/sprites/ritmons/battle/ghosty.png',
+      actions: [
+        { id: 'start_cave_ghost', label: '⚔ Battle Lv.14 Ghosty!', variant: 'battle' },
+        { id: 'close', label: '✖ Step Back', variant: 'neutral' },
+      ],
+    });
+  }
+
+  // ==================== MAP 5 CAVE GATE SCOUT + ANCIENT PORTAL + MAP 1 TORCHMAKER ====================
+  private openCaveGateScoutDialogue(): void {
+    const save = this.getBridge().getSave();
+    soundFx.playUiConfirm();
+
+    if (save.hasTorch) {
+      this.openDialogue({
+        title: 'Scout Daren · Gate Warden',
+        body: 'Your Explorer’s Torch is blazing bright! You can now see clearly inside the Giant Underground Caves (Maps 6, 10, and 11). Good luck exploring!',
+        tag: 'TORCH READY 🔥',
+        portrait: '/sprites/icons/cave_torch.png',
+        actions: [{ id: 'close', label: '🔥 Enter the Cave!', variant: 'accept' }],
+      });
+      return;
+    }
+
+    if (save.torchQuest === 'accepted') {
+      this.openDialogue({
+        title: 'Scout Daren · Gate Warden',
+        body: 'To reach Green Valley Village (Map 1) quickly, head straight to the Ancient Stone Block surrounded by Stone Pillars (SE Jungle Ruins) and step into the glowing Portal in the middle! Then talk to Torchmaker Orin beside the big fallen log in Village 1 to get a Torch!',
+        tag: 'TORCH MISSION ACTIVE',
+        portrait: '/sprites/npcs/npc_guide.png',
+        actions: [{ id: 'close', label: '✔ Find Stone Pillar Portal!', variant: 'gold' }],
+      });
+      return;
+    }
+
+    this.openDialogue({
+      title: 'Scout Daren · Dark Cave Warning',
+      body: 'Wait! The Giant Underground Cave through this gate is completely pitch black — you won’t be able to see anything ahead without a Torch! Go back to Green Valley Village (Map 1) and get a Torch from the man standing beside the big fallen log. Shortcut: Head to the stone block surrounded by pillars in Map 5 and step into the Portal in the middle to warp directly to Village 1!',
+      tag: 'DARK CAVE MISSION',
+      portrait: '/sprites/npcs/npc_guide.png',
+      actions: [
+        { id: 'accept_torch_quest', label: '✔ Accept Torch Mission', variant: 'accept' },
+        { id: 'close', label: '✖ Later', variant: 'neutral' },
+      ],
+    });
+  }
+
+  private openTorchmakerDialogue(): void {
+    const save = this.getBridge().getSave();
+    soundFx.playUiConfirm();
+
+    // BEFORE taking the Torch mission on Map 5 -> tells player to leave this area!
+    if (save.torchQuest === 'not_started') {
+      this.openDialogue({
+        title: 'Torchmaker Orin',
+        body: 'Leave this area right now! I do not give my flame torches to strangers who have no business in the deep dark caves.',
+        tag: 'LEAVE AREA',
+        portrait: '/sprites/npcs/npc_torchmaker.png',
+        actions: [{ id: 'close', label: 'Leave', variant: 'neutral' }],
+      });
+      return;
+    }
+
+    if (save.torchQuest === 'accepted' && !save.hasTorch) {
+      this.openDialogue({
+        title: 'Torchmaker Orin · Fire Keeper',
+        body: 'Scout Daren at the Map 5 Mountain Gate sent you through the Ancient Pillar Portal?! Very well — take this ever-burning Explorer’s Torch! Its warm light will automatically illuminate every pitch-dark Giant Cave ahead!',
+        tag: 'OBTAIN EXPLORER’S TORCH',
+        portrait: '/sprites/icons/cave_torch.png',
+        actions: [{ id: 'claim_cave_torch', label: '🔥 Claim Explorer’s Torch!', variant: 'accept' }],
+      });
+      return;
+    }
+
+    this.openDialogue({
+      title: 'Torchmaker Orin · Fire Keeper',
+      body: 'Your Explorer’s Torch will keep burning forever inside the Giant Dark Caves (Maps 6, 10, and 11)! Step onto the glowing Return Portal in South Village to warp right back to Map 5!',
+      tag: 'TORCH LIT 🔥',
+      portrait: '/sprites/npcs/npc_torchmaker.png',
+      actions: [{ id: 'close', label: '✔ Thanks, Orin!', variant: 'accept' }],
+    });
+  }
+
+  private activateAncientPortal(targetMap: string): void {
+    if (this.isTransitioning) return;
+    soundFx.playSummon();
+    this.cameras.main.flash(240, 56, 189, 248, false);
+    this.isTransitioning = true;
+    this.player?.setVelocity(0, 0);
+    const dest =
+      targetMap === 'pehla'
+        ? { mapKey: 'pehla', spawnX: MAP1_RETURN_PORTAL_TILE.x * 32 + 16, spawnY: (MAP1_RETURN_PORTAL_TILE.y + 1.5) * 32, facing: 'down' as Direction }
+        : { mapKey: 'pehla5', spawnX: MAP5_STONE_PORTAL_TILE.x * 32 + 16, spawnY: (MAP5_STONE_PORTAL_TILE.y + 1.8) * 32, facing: 'down' as Direction };
+    this.time.delayedCall(180, () => {
+      if (!this.sceneShutdown) this.scene.restart(dest);
+    });
+  }
+
+  /** Dynamic pitch-black darkness overlay for GIANT caves ONLY (pehla6, pehla10, pehla11 — NOT small cave pehla4_hiddencave!) */
+  private updateGiantCaveDarkness(time: number, hasTorch: boolean): void {
+    if (!CAVE_MAP_KEYS.has(this.descriptor.key) || !this.player) return;
+    const cam = this.cameras.main;
+    const w = Math.max(320, Math.round(cam.width));
+    const h = Math.max(200, Math.round(cam.height));
+
+    if (!this.darkOverlayTex || this.lastDarknessW !== w || this.lastDarknessH !== h) {
+      if (this.textures.exists('giant_cave_darkness_rt')) {
+        this.textures.remove('giant_cave_darkness_rt');
+      }
+      this.darkOverlayTex = this.textures.createCanvas('giant_cave_darkness_rt', w, h) ?? undefined;
+      this.lastDarknessW = w;
+      this.lastDarknessH = h;
+      this.darkOverlayImg?.destroy();
+      if (this.darkOverlayTex) {
+        this.darkOverlayImg = this.add
+          .image(w / 2, h / 2, 'giant_cave_darkness_rt')
+          .setScrollFactor(0)
+          .setDepth(18)
+          .setScale(1 / cam.zoom);
+      }
+    }
+
+    if (!this.darkOverlayTex || !this.darkOverlayImg) return;
+    this.darkOverlayImg.setPosition(w / 2, h / 2).setScale(1 / cam.zoom);
+
+    const ctx = this.darkOverlayTex.getContext();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = hasTorch ? 'rgba(3, 6, 14, 0.92)' : 'rgba(2, 4, 10, 0.992)';
+    ctx.fillRect(0, 0, w, h);
+
+    // Exact screen pixel center of the player inside the zoomed viewport!
+    const px = (this.player.x - cam.scrollX - cam.width / 2) * cam.zoom + cam.width / 2;
+    const py = (this.player.y - cam.scrollY - cam.height / 2) * cam.zoom + cam.height / 2;
+    const flicker = hasTorch ? Math.sin(time * 0.011) * 7 + Math.cos(time * 0.019) * 4 : 0;
+    const outerR = hasTorch ? 225 + flicker : 46;
+    const innerR = hasTorch ? 72 : 12;
+
+    ctx.globalCompositeOperation = 'destination-out';
+    const grad = ctx.createRadialGradient(px, py, innerR, px, py, outerR);
+    grad.addColorStop(0, 'rgba(0,0,0,1)');
+    grad.addColorStop(0.55, hasTorch ? 'rgba(0,0,0,0.88)' : 'rgba(0,0,0,0.35)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(px, py, outerR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle warm golden torchlight tint around player when Torch is lit!
+    if (hasTorch) {
+      ctx.globalCompositeOperation = 'source-over';
+      const warm = ctx.createRadialGradient(px, py, 10, px, py, outerR * 0.85);
+      warm.addColorStop(0, 'rgba(251, 146, 60, 0.14)');
+      warm.addColorStop(1, 'rgba(251, 146, 60, 0)');
+      ctx.fillStyle = warm;
+      ctx.beginPath();
+      ctx.arc(px, py, outerR * 0.85, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    this.darkOverlayTex.refresh();
+  }
+
   public handleDialogueAction(actionId: string): void {
     const bridge = this.getBridge();
     const save = bridge.getSave();
@@ -1926,6 +2647,80 @@ export class WorldScene extends Phaser.Scene {
     if (actionId === 'accept_mountain_brother') {
       soundFx.playQuestComplete();
       bridge.onUpdateMountainBrotherQuest('accepted', false);
+      this.dismissDialogue();
+      return;
+    }
+
+    if (actionId === 'accept_axe_quest') {
+      soundFx.playQuestComplete();
+      bridge.onUpdateAxeQuest?.('accepted');
+      this.dismissDialogue();
+      return;
+    }
+
+    if (actionId === 'claim_wood_axe') {
+      soundFx.playVictory();
+      bridge.onUpdateAxeQuest?.('got_axe');
+      this.dismissDialogue();
+      return;
+    }
+
+    if (actionId === 'cut_blocking_tree') {
+      soundFx.playVictory();
+      this.cameras.main.shake(220, 0.006);
+      bridge.onUpdateAxeQuest?.('completed');
+      for (const obj of this.blockingTreeObjects) obj.destroy();
+      this.blockingTreeObjects = [];
+      this.interactables = this.interactables.filter((i) => i.id !== 'quest_map3_blocking_tree');
+      this.dismissDialogue();
+      return;
+    }
+
+    if (actionId === 'accept_rope_quest') {
+      soundFx.playQuestComplete();
+      bridge.onUpdateRopeQuest?.('accepted');
+      this.dismissDialogue();
+      return;
+    }
+
+    if (actionId === 'start_cave_ghost') {
+      this.dismissDialogue();
+      if (!this.hasAliveTeamMember(save)) {
+        this.openDialogue({
+          title: 'Team Needs Healing!',
+          body: 'All of your active Ritmons have 0 HP! Heal with a Potion or visit a Healing Centre first.',
+          tag: 'LOW HP',
+          portrait: '/sprites/icons/heal_heart.png',
+          actions: [{ id: 'close', label: '✔ Okay', variant: 'gold' }],
+        });
+        return;
+      }
+      bridge.onStartBattle({
+        kind: 'trainer',
+        mapKey: 'pehla4_hiddencave',
+        trainerId: 'quest_map4_cave_ghost',
+        opponentName: 'Haunting Ghosty',
+        opponentTitle: 'Cave Ghost Boss',
+        introLine: 'The haunting Lv.14 Ghosty guarding the Escape Rope attacks in a chill of spectral mist!',
+        enemies: [{ speciesId: 'ghosty', level: 14 }],
+        rewardCoins: 260,
+        rewardPlayerXp: 130,
+        canRun: true,
+        canCapture: false,
+      });
+      return;
+    }
+
+    if (actionId === 'accept_torch_quest') {
+      soundFx.playQuestComplete();
+      bridge.onUpdateTorchQuest?.('accepted');
+      this.dismissDialogue();
+      return;
+    }
+
+    if (actionId === 'claim_cave_torch') {
+      soundFx.playVictory();
+      bridge.onUpdateTorchQuest?.('completed');
       this.dismissDialogue();
       return;
     }
@@ -2468,6 +3263,38 @@ export class WorldScene extends Phaser.Scene {
       this.openCaveTreasureBox();
       return;
     }
+    if (this.nearby.kind === 'quest_forester') {
+      this.openForesterDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'quest_blocking_tree') {
+      this.openBlockingTreeDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'quest_woodcutter') {
+      this.openWoodcutterDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'quest_gravekeeper') {
+      this.openGravekeeperDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'quest_cave_ghost') {
+      this.openCaveGhostDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'quest_cave_gate_scout') {
+      this.openCaveGateScoutDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'quest_torchmaker') {
+      this.openTorchmakerDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'ancient_portal' && this.nearby.targetMap) {
+      this.activateAncientPortal(this.nearby.targetMap);
+      return;
+    }
     if (this.nearby.kind === 'trainer' && this.nearby.trainerId) {
       const tr = this.trainers.find((t) => t.def.id === this.nearby?.trainerId);
       if (tr) {
@@ -2742,6 +3569,17 @@ export class WorldScene extends Phaser.Scene {
         }
       }
 
+      // Map 3 East Road Blocking Tree prevents passing toward Map 4 until cut with Woodcutter's Axe!
+      if (this.descriptor.key === 'pehla3' && save.axeQuest !== 'completed') {
+        const inMap3EastRoad = this.player.y >= 20 * 32 && this.player.y <= 26.5 * 32;
+        if (inMap3EastRoad && this.player.x >= (MAP3_BLOCK_TREE_X - 1.2) * 32) {
+          this.player.x = (MAP3_BLOCK_TREE_X - 1.8) * 32;
+          this.player.setVelocity(0, 0);
+          this.openBlockingTreeDialogue();
+          return;
+        }
+      }
+
       // Any undefeated trainer in any map intercepts you if you walk straight into their challenge zone!
       if (save.collection.length > 0) {
         for (const tr of this.trainers) {
@@ -2876,6 +3714,22 @@ export class WorldScene extends Phaser.Scene {
         }
       }
     }
+
+    // Clean up Map 4 Cave Ghost immediately once defeated!
+    if (
+      this.descriptor.key === 'pehla4_hiddencave' &&
+      this.caveGhostObjects.length > 0 &&
+      (save.ropeQuest === 'completed' ||
+        save.defeatedTrainers.includes('quest_map4_cave_ghost') ||
+        SESSION_DEFEATED_TRAINERS.has('quest_map4_cave_ghost'))
+    ) {
+      for (const obj of this.caveGhostObjects) obj.destroy();
+      this.caveGhostObjects = [];
+      this.interactables = this.interactables.filter((i) => i.id !== 'quest_map4_cave_ghost_spot');
+    }
+
+    // Dynamic Pitch-Black Giant Cave Darkness & Torchlight (pehla6, pehla10, pehla11 — NOT small cave!)
+    this.updateGiantCaveDarkness(time, Boolean(save.hasTorch));
 
     // 2. Real Map Tall Grass Swaying & Rustling + Wild Ritmon Ambush!
     const movedDist = Phaser.Math.Distance.Between(this.prevPlayerX, this.prevPlayerY, this.player.x, this.player.y);

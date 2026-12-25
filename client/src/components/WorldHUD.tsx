@@ -9,6 +9,7 @@ interface WorldHUDProps {
   inArenaRoom?: boolean;
   arenaRoundBanner?: string | null;
   onOpenArenaLeaderboard?: () => void;
+  onOpenMap?: () => void;
   virtualInputRef: React.MutableRefObject<VirtualInputState>;
   onInteract: () => void;
   onDismissDialogue: () => void;
@@ -27,6 +28,7 @@ export function WorldHUD({
   inArenaRoom,
   arenaRoundBanner,
   onOpenArenaLeaderboard,
+  onOpenMap,
   virtualInputRef,
   onInteract,
   onDismissDialogue,
@@ -128,6 +130,11 @@ export function WorldHUD({
           {inArenaRoom && onOpenArenaLeaderboard && (
             <button type="button" className="rpg-btn rpg-btn--gold" onClick={onOpenArenaLeaderboard}>
               🏆 Leaderboard
+            </button>
+          )}
+          {onOpenMap && !inArenaRoom && (
+            <button type="button" className="rpg-btn rpg-btn--gold" onClick={onOpenMap}>
+              <span>🗺 Map</span>
             </button>
           )}
           <button type="button" className="rpg-btn" onClick={() => void toggleGameFullscreen()} title="Toggle 16:9 Fullscreen">

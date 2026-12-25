@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import Phaser from 'phaser';
 import type {
+  AxeQuestStatus,
   BattleRequest,
   Direction,
   ForestHuntQuestStatus,
@@ -9,6 +10,8 @@ import type {
   MountainBrotherQuestStatus,
   PlayerSave,
   RitmonSpecies,
+  RopeQuestStatus,
+  TorchQuestStatus,
   VirtualInputState,
   WorldHudState,
 } from '../types/game';
@@ -51,6 +54,9 @@ interface PhaserCanvasProps {
   onUpdateForestHuntQuest: (status: ForestHuntQuestStatus, grantReward?: boolean) => void;
   onUpdateMountainBrotherQuest: (status: MountainBrotherQuestStatus, grantReward?: boolean) => void;
   onClaimCaveTreasure: () => boolean;
+  onUpdateAxeQuest: (status: AxeQuestStatus) => void;
+  onUpdateRopeQuest: (status: RopeQuestStatus) => void;
+  onUpdateTorchQuest: (status: TorchQuestStatus) => void;
   onGameReady: (api: {
     interact: () => void;
     dismissDialogue: () => void;
@@ -108,6 +114,9 @@ export function PhaserCanvas(props: PhaserCanvasProps) {
       onUpdateMountainBrotherQuest: (status, grantReward) =>
         propsRef.current.onUpdateMountainBrotherQuest(status, grantReward),
       onClaimCaveTreasure: () => propsRef.current.onClaimCaveTreasure(),
+      onUpdateAxeQuest: (status) => propsRef.current.onUpdateAxeQuest(status),
+      onUpdateRopeQuest: (status) => propsRef.current.onUpdateRopeQuest(status),
+      onUpdateTorchQuest: (status) => propsRef.current.onUpdateTorchQuest(status),
     };
 
     const game = new Phaser.Game({
