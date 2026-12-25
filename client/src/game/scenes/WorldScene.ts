@@ -154,13 +154,6 @@ const MAP1_RETURN_PORTAL_TILE = { x: 36, y: 34 };
 // Map 5 (pehla5) Optional Fisherman Quest (last of 4 ponds: NE Mystic Pool) + Entrance Little Boy Catch-a-Ritmon Quest
 const MAP5_LITTLE_BOY_TILE = { x: 5, y: 26 };
 const MAP5_FISHERMAN_TILE = { x: 71, y: 20 };
-const MAP5_FISHING_SPOTS = [
-  { id: 'fish_pond4_a', label: 'Mystic Pool (Pond 4)', wx: 72, wy: 19 },
-  { id: 'fish_pond4_b', label: 'Mystic Pool South (Pond 4)', wx: 73, wy: 22 },
-  { id: 'fish_pond3', label: 'SE Ruins Pond (Pond 3)', wx: 66, wy: 36 },
-  { id: 'fish_pond2', label: 'SW Lily Pond (Pond 2)', wx: 13, wy: 40 },
-  { id: 'fish_pond1', label: 'NW Grotto Pond (Pond 1)', wx: 10, wy: 12 },
-] as const;
 
 // Map 6 (pehla6) Two Lit Spots (Grave Lost Ghost Mission + Empty Lit Chest) & Map 7 (pehla7) Master Vance + 5 Stone Chests
 const MAP6_GRAVE_GHOST_TILE = { x: 12.5, y: 9.5 };
@@ -1335,45 +1328,7 @@ export class WorldScene extends Phaser.Scene {
         y: fy,
         radius: 68,
       });
-
-      // Sparkling Jungle Fishing Spots across Map 5's 4 Water Ponds!
-      for (const spot of MAP5_FISHING_SPOTS) {
-        const sx = spot.wx * 32 + 16;
-        const sy = spot.wy * 32 + 16;
-        const ripple = this.add.ellipse(sx, sy, 26, 14, 0x38bdf8, 0.22).setDepth(4.5);
-        ripple.setStrokeStyle(1.5, 0xbae6fd, 0.85);
-        this.tweens.add({
-          targets: ripple,
-          scaleX: 1.32,
-          scaleY: 1.32,
-          alpha: 0.08,
-          duration: 950 + Math.floor(Math.random() * 250),
-          yoyo: true,
-          repeat: -1,
-        });
-        if (this.textures.exists('icon_jungle_fish')) {
-          const fishSpr = this.add.image(sx, sy - 2, 'icon_jungle_fish').setScale(0.68).setAlpha(0.88).setDepth(5.2);
-          this.tweens.add({
-            targets: fishSpr,
-            y: sy - 7,
-            duration: 720 + Math.floor(Math.random() * 220),
-            yoyo: true,
-            repeat: -1,
-            ease: 'Sine.easeInOut',
-          });
-        }
-        this.interactables.push({
-          id: spot.id,
-          label: `🐟 Catch Jungle Fish (${spot.label})`,
-          kind: 'fishing_spot',
-          title: spot.label,
-          portrait: '/sprites/icons/jungle_fish.png',
-          body: '',
-          x: sx,
-          y: sy,
-          radius: 76,
-        });
-      }
+      // Fish stay hidden inside the water — stand anywhere along any river, pond, or lake with the Fishing Rod to cast!
     }
 
     // Map 6 (pehla6 — Giant Underground Cave): Grave Lit Spot (Lost Ghost Escort Mission) + Empty Lit Spot (Treasure Chest!)
@@ -3341,26 +3296,43 @@ export class WorldScene extends Phaser.Scene {
       right: [1, 0],
     };
     const [fdx, fdy] = dirVec[this.facing];
+    // Cast cleanly into ANY nearby open water tile (river, pond, or small lake) — prefer deeper water 2 tiles out if facing water!
     const checks: [number, number, Direction][] = [
-      [fdx, fdy, this.facing],
       [fdx * 2, fdy * 2, this.facing],
-      [0, 1, 'down'],
-      [0, -1, 'up'],
-      [1, 0, 'right'],
-      [-1, 0, 'left'],
+      [fdx, fdy, this.facing],
+      [fdx * 3, fdy * 3, this.facing],
       [0, 2, 'down'],
       [0, -2, 'up'],
       [2, 0, 'right'],
       [-2, 0, 'left'],
+      [0, 1, 'down'],
+      [0, -1, 'up'],
+      [1, 0, 'right'],
+      [-1, 0, 'left'],
       [1, 1, 'right'],
       [-1, 1, 'left'],
       [1, -1, 'right'],
       [-1, -1, 'left'],
+      [2, 1, 'right'],
+      [-2, 1, 'left'],
+      [1, 2, 'down'],
+      [-1, 2, 'down'],
     ];
     for (const [dx, dy, dir] of checks) {
       const nx = tx + dx;
       const ny = ty + dy;
       if (this.isOpenWaterTile(nx, ny)) {
+        // Avoid casting onto a distant pond separated by a wall if >1 tile away: ensure at least the tile before or this tile is adjacent to water
+        const dist = Math.max(Math.abs(dx), Math.abs(dy));
+        if (dist >= 2) {
+          const midX = tx + Math.sign(dx);
+          const midY = ty + Math.sign(dy);
+          const nearWater =
+            this.isOpenWaterTile(midX, midY) ||
+            this.isOpenWaterTile(tx + Math.sign(dx), ty) ||
+            this.isOpenWaterTile(tx, ty + Math.sign(dy));
+          if (!nearWater && dist >= 3) continue;
+        }
         return { x: nx * 32 + 16, y: ny * 32 + 16, dir };
       }
     }
@@ -3707,31 +3679,6 @@ export class WorldScene extends Phaser.Scene {
         });
       }
     });
-  }
-
-  private interactFishingSpot(spotId: string, spotTitle: string, x: number, y: number): void {
-    const save = this.getBridge().getSave();
-    if (!this.hasFishingRod(save)) {
-      soundFx.playUiConfirm();
-      this.openDialogue({
-        title: spotTitle,
-        body: 'Fish and Water Ritmons are swimming below the surface! Talk to Fisherman Corin beside Map 5 Pond #4 (NE Mystic Pool) to get your Fishing Rod first!',
-        tag: 'FISHING ROD REQUIRED',
-        portrait: '/sprites/icons/fishing_rod.png',
-        actions: [{ id: 'close', label: '✔ Find Fisherman Corin', variant: 'gold' }],
-      });
-      return;
-    }
-    const dir: Direction =
-      this.player && Math.abs(x - this.player.x) > Math.abs(y - this.player.y)
-        ? x < this.player.x
-          ? 'left'
-          : 'right'
-        : this.player && y < this.player.y
-          ? 'up'
-          : 'down';
-    void spotId;
-    this.startFishingCast(x, y, dir);
   }
 
   private openJungleBoyDialogue(): void {
@@ -4589,16 +4536,6 @@ export class WorldScene extends Phaser.Scene {
     }
     if (this.nearby.kind === 'quest_fisherman') {
       this.openFishermanDialogue();
-      return;
-    }
-    if (this.nearby.kind === 'fishing_spot') {
-      const inter = this.interactables.find((i) => i.id === this.nearby?.id);
-      this.interactFishingSpot(
-        this.nearby.id,
-        this.nearby.title,
-        inter?.x ?? this.player?.x ?? 0,
-        inter?.y ?? this.player?.y ?? 0
-      );
       return;
     }
     if (this.nearby.kind === 'fish_water' && this.nearbyWaterTarget) {
