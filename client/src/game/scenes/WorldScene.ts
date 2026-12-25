@@ -129,8 +129,8 @@ const MAP3_FORESTER_TILE = { x: 75, y: 23 };
 const MAP3_BLOCK_TREE_X = 78;
 const MAP1_WOODCUTTER_TILE = { x: 10, y: 17 };
 // - Map 4 Mountain Grave + Gravekeeper Silas <-> Map 4 Cave Ghost Boss (Escape Rope!)
-const MAP4_GRAVE_TILE = { x: 18, y: 15.6 };
-const MAP4_GRAVEKEEPER_TILE = { x: 18, y: 17.2 };
+const MAP4_GRAVE_TILE = { x: 20, y: 15.8 };
+const MAP4_GRAVEKEEPER_TILE = { x: 20, y: 17.1 };
 const MAP4_CAVE_GHOST_POS = { x: 240, y: 204 };
 // - Map 5 Cave Gate Scout + Stone Pillar Portal (58,40) <-> Map 1 Torchmaker Orin (beside big log at 15..16,39)
 const MAP5_GATE_SCOUT_TILE = { x: 40, y: 23 };

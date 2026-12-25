@@ -94,7 +94,7 @@ export function buildMissionBlips(save: PlayerSave): MissionBlip[] {
     }
   }
   if (save.ropeQuest !== 'completed') {
-    add({ id: 'silas', mapKey: 'pehla4', x: 18, y: 17, icon: '👻', color: '#c084fc', title: 'Gravekeeper Silas', objective: save.ropeQuest === 'accepted' ? 'Defeat the Ghost inside the cave.' : 'Talk to Gravekeeper Silas.' });
+    add({ id: 'silas', mapKey: 'pehla4', x: 20, y: 17, icon: '👻', color: '#c084fc', title: 'Gravekeeper Silas', objective: save.ropeQuest === 'accepted' ? 'Defeat the Ghost inside the cave.' : 'Talk to Gravekeeper Silas.' });
   }
   if (save.ropeQuest === 'accepted' || (!save.caveTreasureClaimed && save.axeQuest === 'completed')) {
     add({ id: 'cave4', mapKey: 'pehla4', x: 22, y: 14, icon: '🕳', color: '#94a3b8', title: 'Hidden Cave', objective: save.ropeQuest === 'accepted' ? 'Ghost boss inside.' : 'Treasure box inside.' });
