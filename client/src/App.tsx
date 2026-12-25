@@ -15,6 +15,7 @@ import { ItemShopOverlay } from './components/world/ItemShopOverlay';
 import { HealCenterOverlay } from './components/world/HealCenterOverlay';
 import { BattleOverlay } from './components/world/BattleOverlay';
 import { MoveLearnOverlay } from './components/world/MoveLearnOverlay';
+import { EvolutionOverlay } from './components/world/EvolutionOverlay';
 import { GlobalChatPanel } from './components/world/GlobalChatPanel';
 import { NotificationsOverlay } from './components/world/NotificationsOverlay';
 import { InvitePlayersModal } from './components/world/InvitePlayersModal';
@@ -109,6 +110,7 @@ export function App() {
     vfxSheet,
     items,
     pendingMoveLearns,
+    pendingEvolutions,
     outfits,
     currentOutfit,
     authSubmit,
@@ -129,6 +131,7 @@ export function App() {
     replaceRitmonMove,
     toggleRitmonMove,
     skipPendingMoveLearn,
+    dismissPendingEvolution,
     applyBattleResult,
     setLostGirlQuest,
     setHoneyQuest,
@@ -662,7 +665,17 @@ export function App() {
   );
 
   const overlayActive = Boolean(
-    starterOpen || shopMode || chatOpen || inviteOpen || mapOpen || profileOpen || adminOpen || healNurseTitle || activeBattle || activeMoveLearn
+    starterOpen ||
+      shopMode ||
+      chatOpen ||
+      inviteOpen ||
+      mapOpen ||
+      profileOpen ||
+      adminOpen ||
+      healNurseTitle ||
+      activeBattle ||
+      pendingEvolutions.length > 0 ||
+      activeMoveLearn
   );
 
   const isSpectator = Boolean(
@@ -1075,7 +1088,22 @@ export function App() {
         />
       )}
 
-      {!activeBattle && activeMoveLearn && activeMoveLearnInst && activeMoveLearnSp && (
+      {!activeBattle && pendingEvolutions[0] && (() => {
+        const evo = pendingEvolutions[0];
+        const fromSp = ritmons.find((r) => r.id === evo.fromSpeciesId) ?? ritmons[0];
+        const toSp = ritmons.find((r) => r.id === evo.toSpeciesId) ?? fromSp;
+        if (!fromSp || !toSp) return null;
+        return (
+          <EvolutionOverlay
+            evolution={evo}
+            fromSpecies={fromSp}
+            toSpecies={toSp}
+            onContinue={dismissPendingEvolution}
+          />
+        );
+      })()}
+
+      {!activeBattle && pendingEvolutions.length === 0 && activeMoveLearn && activeMoveLearnInst && activeMoveLearnSp && (
         <MoveLearnOverlay
           pending={activeMoveLearn}
           ritmonInst={activeMoveLearnInst}

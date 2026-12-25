@@ -73,9 +73,21 @@ export class BootScene extends Phaser.Scene {
       this.load.image(`tex_${tsPath}`, `/${tsPath}`);
     }
 
-    // Preload tiny 32x32 overworld Ritmon sprites upfront so wild tall-grass pop-out ambushes & quest bosses show instantly!
+    // Performance optimization: preload ONLY essential quest & starter overworld sprites upfront (~10 tiny PNGs instead of 70)!
+    // Any other wild Ritmon's overworld sprite loads lazily & caches on-demand in WorldScene!
+    const ESSENTIAL_OW_IDS = new Set([
+      'lilbloom',
+      'firebud',
+      'aquapup',
+      'beefy',
+      'rocky',
+      'icey',
+      'frosty',
+      'ghosty',
+    ]);
     const bridge = this.registry.get('bridge') as WorldSceneBridge | undefined;
     for (const sp of bridge?.ritmons ?? []) {
+      if (!ESSENTIAL_OW_IDS.has(sp.id)) continue;
       const url = `/${sp.overworldSprite.replace(/^public\//, '')}`;
       this.load.image(`ow_${sp.id}`, url);
     }

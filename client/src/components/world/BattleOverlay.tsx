@@ -44,6 +44,15 @@ interface BattleOverlayProps {
   onFinish: (result: BattleResult) => void;
 }
 
+type BattleStatusEffect = 'burn' | 'poison' | 'freeze' | 'paralyze';
+
+const STATUS_META: Record<BattleStatusEffect, { badge: string; color: string; bg: string; label: string }> = {
+  burn: { badge: '🔥 BRN', color: '#fed7aa', bg: '#9a3412', label: 'BURNED' },
+  poison: { badge: '☠️ PSN', color: '#d9f99d', bg: '#3f6212', label: 'POISONED' },
+  freeze: { badge: '❄️ FRZ', color: '#bae6fd', bg: '#075985', label: 'FROZEN' },
+  paralyze: { badge: '⚡ PAR', color: '#fef08a', bg: '#854d0e', label: 'PARALYZED' },
+};
+
 interface Combatant {
   uid: string;
   species: RitmonSpecies;
@@ -54,6 +63,8 @@ interface Combatant {
   defStage: number;
   moveIds: string[];
   isUpgraded: boolean;
+  status?: BattleStatusEffect | null;
+  freezeTurns?: number;
 }
 
 export function BattleOverlay({
@@ -510,20 +521,85 @@ export function BattleOverlay({
     });
   };
 
-  const executeEnemyAttack = async (curPTeam: Combatant[], curPIdx: number, curEnemy: Combatant): Promise<void> => {
-    const defender = curPTeam[curPIdx];
-    if (!defender || defender.hp <= 0 || curEnemy.hp <= 0) return;
+  const maybeInflictStatus = (move: MoveDef, defender: Combatant): { nextStatus: BattleStatusEffect | null; freezeTurns?: number; notice?: string } => {
+    // Fire moves instantly thaw out a Frozen defender!
+    if (defender.status === 'freeze' && move.type === 'Fire') {
+      return { nextStatus: null, freezeTurns: 0, notice: '🔥 THAWED!' };
+    }
+    if (defender.status || !move.status) {
+      return { nextStatus: defender.status ?? null, freezeTurns: defender.freezeTurns };
+    }
+    const eff = move.status.effect;
+    if (eff !== 'burn' && eff !== 'poison' && eff !== 'freeze' && eff !== 'paralyze') {
+      return { nextStatus: defender.status ?? null, freezeTurns: defender.freezeTurns };
+    }
+    // Type immunities: Fire can't be burned, Ice can't be frozen, Poison/Steel can't be poisoned, Electric can't be paralyzed
+    if (eff === 'burn' && defender.species.types.includes('Fire')) return { nextStatus: null };
+    if (eff === 'freeze' && defender.species.types.includes('Ice')) return { nextStatus: null };
+    if (eff === 'poison' && (defender.species.types.includes('Poison') || defender.species.types.includes('Steel'))) return { nextStatus: null };
+    if (eff === 'paralyze' && defender.species.types.includes('Electric')) return { nextStatus: null };
 
+    if (Math.random() < move.status.chance) {
+      return {
+        nextStatus: eff,
+        freezeTurns: eff === 'freeze' ? 2 : 0,
+        notice: `${STATUS_META[eff].badge.split(' ')[0]} ${STATUS_META[eff].label}!`,
+      };
+    }
+    return { nextStatus: null };
+  };
+
+  const executeEnemyAttack = async (
+    curPTeam: Combatant[],
+    curPIdx: number,
+    curETeam: Combatant[],
+    curEIdx: number
+  ): Promise<{ nextPTeam: Combatant[]; nextETeam: Combatant[]; nextPIdx: number; battleEnded: boolean }> => {
+    const defender = curPTeam[curPIdx];
+    const attacker = curETeam[curEIdx];
+    if (!defender || defender.hp <= 0 || !attacker || attacker.hp <= 0) {
+      return { nextPTeam: curPTeam, nextETeam: curETeam, nextPIdx: curPIdx, battleEnded: false };
+    }
+
+    let nextETeam = curETeam;
+    // Check Enemy Freeze / Paralyze before acting!
+    if (attacker.status === 'freeze') {
+      const rem = (attacker.freezeTurns ?? 1) - 1;
+      if (rem <= 0 || Math.random() < 0.35) {
+        nextETeam = nextETeam.map((c, i) => (i === curEIdx ? { ...c, status: null, freezeTurns: 0 } : c));
+        setEnemyTeam(nextETeam);
+        setDmgPopup({ id: Date.now(), target: 'enemy', text: '❄️ THAWED!' });
+        await wait(520);
+        setDmgPopup(null);
+      } else {
+        nextETeam = nextETeam.map((c, i) => (i === curEIdx ? { ...c, freezeTurns: rem } : c));
+        setEnemyTeam(nextETeam);
+        setDmgPopup({ id: Date.now(), target: 'enemy', text: '❄️ FROZEN SOLID!' });
+        await wait(680);
+        setDmgPopup(null);
+        return { nextPTeam: curPTeam, nextETeam, nextPIdx: curPIdx, battleEnded: false };
+      }
+    } else if (attacker.status === 'paralyze' && Math.random() < 0.25) {
+      soundFx.playHit(false);
+      setHitShake('enemy');
+      setDmgPopup({ id: Date.now(), target: 'enemy', text: '⚡ PARALYZED!' });
+      await wait(680);
+      setHitShake(null);
+      setDmgPopup(null);
+      return { nextPTeam: curPTeam, nextETeam, nextPIdx: curPIdx, battleEnded: false };
+    }
+
+    const curEnemy = nextETeam[curEIdx];
     const eMoves = curEnemy.moveIds.map((id) => moveMap.get(id)).filter((x): x is MoveDef => Boolean(x));
     const chosen = eMoves[Math.floor(Math.random() * eMoves.length)] ?? moves[0];
-    if (!chosen) return;
+    if (!chosen) return { nextPTeam: curPTeam, nextETeam, nextPIdx: curPIdx, battleEnded: false };
 
     pushLog(`Enemy ${curEnemy.species.name} used ${chosen.name}!`);
 
     if (chosen.category === 'status') {
       await playAttackAnimation('enemy', chosen, 'POWER UP!');
       pushLog(`${curEnemy.species.name} boosted its battle stance!`);
-      return;
+      return { nextPTeam: curPTeam, nextETeam, nextPIdx: curPIdx, battleEnded: false };
     }
 
     const hit = calculateDamage(
@@ -542,17 +618,31 @@ export function BattleOverlay({
     if (hit.missed) {
       await playAttackAnimation('enemy', chosen, 'MISS');
       pushLog(`${curEnemy.species.name}'s attack missed!`);
-      return;
+      return { nextPTeam: curPTeam, nextETeam, nextPIdx: curPIdx, battleEnded: false };
     }
 
-    await playAttackAnimation('enemy', chosen, `-${hit.damage}`, hit.effectiveness > 1);
+    const finalDmg =
+      curEnemy.status === 'burn' && chosen.category === 'physical'
+        ? Math.max(2, Math.round(hit.damage * 0.85))
+        : hit.damage;
 
-    const nextHp = Math.max(0, defender.hp - hit.damage);
-    const updated = curPTeam.map((c, i) => (i === curPIdx ? { ...c, hp: nextHp } : c));
+    await playAttackAnimation('enemy', chosen, `-${finalDmg}`, hit.effectiveness > 1);
+
+    const nextHp = Math.max(0, defender.hp - finalDmg);
+    const stRes = nextHp > 0 ? maybeInflictStatus(chosen, defender) : { nextStatus: null, freezeTurns: 0 };
+    const updated = curPTeam.map((c, i) =>
+      i === curPIdx ? { ...c, hp: nextHp, status: stRes.nextStatus, freezeTurns: stRes.freezeTurns } : c
+    );
     setPlayerTeam(updated);
 
+    if (stRes.notice && nextHp > 0) {
+      setDmgPopup({ id: Date.now(), target: 'player', text: stRes.notice });
+      await wait(520);
+      setDmgPopup(null);
+    }
+
     const effMsg = hit.effectiveness > 1 ? ' Super effective!' : hit.effectiveness < 1 ? ' Not very effective.' : '';
-    pushLog(`${defender.species.name} took ${hit.damage} dmg!${effMsg}`);
+    pushLog(`${defender.species.name} took ${finalDmg} dmg!${effMsg}`);
     await wait(220);
 
     if (nextHp <= 0) {
@@ -560,10 +650,88 @@ export function BattleOverlay({
       const nextAlive = updated.findIndex((c) => c.hp > 0);
       if (nextAlive === -1) {
         finalizeDefeat(updated);
+        return { nextPTeam: updated, nextETeam, nextPIdx: curPIdx, battleEnded: true };
       } else {
         setPIdx(nextAlive);
         participatedCurEnemyRef.current.add(updated[nextAlive].uid);
         await playSendOutAnimation(updated[nextAlive].species.name);
+        return { nextPTeam: updated, nextETeam, nextPIdx: nextAlive, battleEnded: false };
+      }
+    }
+    return { nextPTeam: updated, nextETeam, nextPIdx: curPIdx, battleEnded: false };
+  };
+
+  /** Applies end-of-turn Burn (1/12 HP) & Poison (1/10 HP) ticks cleanly to surviving active Ritmons! */
+  const applyEndOfTurnStatus = async (
+    curPTeam: Combatant[],
+    curPIdx: number,
+    curETeam: Combatant[],
+    curEIdx: number
+  ): Promise<void> => {
+    let pTeamLocal = curPTeam;
+    let eTeamLocal = curETeam;
+    const pCur = pTeamLocal[curPIdx];
+    const eCur = eTeamLocal[curEIdx];
+
+    if (pCur && pCur.hp > 0 && (pCur.status === 'burn' || pCur.status === 'poison')) {
+      const tick = Math.max(2, Math.round(pCur.maxHp / (pCur.status === 'poison' ? 10 : 12)));
+      const nextHp = Math.max(0, pCur.hp - tick);
+      pTeamLocal = pTeamLocal.map((c, i) => (i === curPIdx ? { ...c, hp: nextHp, status: nextHp > 0 ? c.status : null } : c));
+      setPlayerTeam(pTeamLocal);
+      setHitShake('player');
+      setDmgPopup({
+        id: Date.now(),
+        target: 'player',
+        text: `-${tick} ${pCur.status === 'burn' ? '🔥 BURN' : '☠️ PSN'}`,
+      });
+      soundFx.playHit(false);
+      await wait(580);
+      setHitShake(null);
+      setDmgPopup(null);
+
+      if (nextHp <= 0) {
+        const nextAlive = pTeamLocal.findIndex((c) => c.hp > 0);
+        if (nextAlive === -1) {
+          finalizeDefeat(pTeamLocal);
+          return;
+        }
+        setPIdx(nextAlive);
+        participatedCurEnemyRef.current.add(pTeamLocal[nextAlive].uid);
+        await playSendOutAnimation(pTeamLocal[nextAlive].species.name);
+      }
+    }
+
+    if (eCur && eCur.hp > 0 && (eCur.status === 'burn' || eCur.status === 'poison')) {
+      const tick = Math.max(2, Math.round(eCur.maxHp / (eCur.status === 'poison' ? 10 : 12)));
+      const nextHp = Math.max(0, eCur.hp - tick);
+      eTeamLocal = eTeamLocal.map((c, i) => (i === curEIdx ? { ...c, hp: nextHp, status: nextHp > 0 ? c.status : null } : c));
+      setEnemyTeam(eTeamLocal);
+      setHitShake('enemy');
+      setDmgPopup({
+        id: Date.now(),
+        target: 'enemy',
+        text: `-${tick} ${eCur.status === 'burn' ? '🔥 BURN' : '☠️ PSN'}`,
+      });
+      soundFx.playHit(false);
+      await wait(580);
+      setHitShake(null);
+      setDmgPopup(null);
+
+      if (nextHp <= 0) {
+        awardExpForDefeatedEnemy(eCur, pTeamLocal);
+        await wait(320);
+        const nextEnemy = eTeamLocal.findIndex((c) => c.hp > 0);
+        if (nextEnemy === -1) {
+          if (request.kind === 'wild') {
+            soundFx.playVictory();
+            setRecruitPrompt({ enemy: eCur, finalTeam: pTeamLocal });
+          } else {
+            finalizeVictory(pTeamLocal);
+          }
+          return;
+        }
+        setEIdx(nextEnemy);
+        participatedCurEnemyRef.current = new Set(pTeamLocal[curPIdx]?.uid ? [pTeamLocal[curPIdx].uid] : []);
       }
     }
   };
@@ -584,23 +752,53 @@ export function BattleOverlay({
 
     let curPTeam = [...playerTeam];
     let curETeam = [...enemyTeam];
+    let curPIdx = pIdx;
     let curEIdx = eIdx;
 
-    const pSpe = calcStatsForLevel(pMon.species, pMon.level, pMon.isUpgraded).spe + (move.priority ?? 0) * 100;
-    const eSpe = calcStatsForLevel(eMon.species, eMon.level, eMon.isUpgraded).spe;
+    const pSpeRaw = calcStatsForLevel(pMon.species, pMon.level, pMon.isUpgraded).spe;
+    const eSpeRaw = calcStatsForLevel(eMon.species, eMon.level, eMon.isUpgraded).spe;
+    const pSpe = Math.round(pSpeRaw * (pMon.status === 'paralyze' ? 0.5 : 1)) + (move.priority ?? 0) * 100;
+    const eSpe = Math.round(eSpeRaw * (eMon.status === 'paralyze' ? 0.5 : 1));
     const playerFirst = pSpe >= eSpe;
 
-    const runPlayerStrike = async (): Promise<boolean> => {
-      const att = curPTeam[pIdx];
+    const runPlayerStrike = async (): Promise<'ended' | 'switched_enemy' | 'continue'> => {
+      const att = curPTeam[curPIdx];
       const def = curETeam[curEIdx];
-      if (!att || att.hp <= 0 || !def || def.hp <= 0) return false;
+      if (!att || att.hp <= 0 || !def || def.hp <= 0) return 'continue';
+
+      // Check Player Freeze / Paralyze before acting!
+      if (att.status === 'freeze') {
+        const rem = (att.freezeTurns ?? 1) - 1;
+        if (rem <= 0 || Math.random() < 0.35) {
+          curPTeam = curPTeam.map((c, i) => (i === curPIdx ? { ...c, status: null, freezeTurns: 0 } : c));
+          setPlayerTeam(curPTeam);
+          setDmgPopup({ id: Date.now(), target: 'player', text: '❄️ THAWED!' });
+          await wait(520);
+          setDmgPopup(null);
+        } else {
+          curPTeam = curPTeam.map((c, i) => (i === curPIdx ? { ...c, freezeTurns: rem } : c));
+          setPlayerTeam(curPTeam);
+          setDmgPopup({ id: Date.now(), target: 'player', text: '❄️ FROZEN SOLID!' });
+          await wait(680);
+          setDmgPopup(null);
+          return 'continue';
+        }
+      } else if (att.status === 'paralyze' && Math.random() < 0.25) {
+        soundFx.playHit(false);
+        setHitShake('player');
+        setDmgPopup({ id: Date.now(), target: 'player', text: '⚡ PARALYZED!' });
+        await wait(680);
+        setHitShake(null);
+        setDmgPopup(null);
+        return 'continue';
+      }
 
       pushLog(`${att.species.name} used ${move.name}!`);
 
       if (move.category === 'status') {
         const effect = move.status?.effect;
         curPTeam = curPTeam.map((c, i) =>
-          i === pIdx
+          i === curPIdx
             ? {
                 ...c,
                 atkStage: effect === 'attack_up' ? Math.min(4, c.atkStage + 1) : c.atkStage,
@@ -611,7 +809,7 @@ export function BattleOverlay({
         setPlayerTeam(curPTeam);
         await playAttackAnimation('player', move, 'STAT UP!');
         pushLog(`${att.species.name}'s power surged!`);
-        return false;
+        return 'continue';
       }
 
       const hit = calculateDamage(
@@ -630,22 +828,35 @@ export function BattleOverlay({
       if (hit.missed) {
         await playAttackAnimation('player', move, 'MISS');
         pushLog(`${att.species.name}'s ${move.name} missed!`);
-        return false;
+        return 'continue';
       }
 
-      await playAttackAnimation('player', move, `-${hit.damage}`, hit.effectiveness > 1);
+      const finalDmg =
+        att.status === 'burn' && move.category === 'physical'
+          ? Math.max(2, Math.round(hit.damage * 0.85))
+          : hit.damage;
 
-      const newEnemyHp = Math.max(0, def.hp - hit.damage);
-      curETeam = curETeam.map((c, i) => (i === curEIdx ? { ...c, hp: newEnemyHp } : c));
+      await playAttackAnimation('player', move, `-${finalDmg}`, hit.effectiveness > 1);
+
+      const newEnemyHp = Math.max(0, def.hp - finalDmg);
+      const stRes = newEnemyHp > 0 ? maybeInflictStatus(move, def) : { nextStatus: null, freezeTurns: 0 };
+      curETeam = curETeam.map((c, i) =>
+        i === curEIdx ? { ...c, hp: newEnemyHp, status: stRes.nextStatus, freezeTurns: stRes.freezeTurns } : c
+      );
       setEnemyTeam(curETeam);
 
+      if (stRes.notice && newEnemyHp > 0) {
+        setDmgPopup({ id: Date.now(), target: 'enemy', text: stRes.notice });
+        await wait(520);
+        setDmgPopup(null);
+      }
+
       const effMsg = hit.effectiveness > 1 ? ' Super effective!' : hit.effectiveness < 1 ? ' Not very effective.' : '';
-      pushLog(`Enemy ${def.species.name} took ${hit.damage} dmg!${effMsg}`);
+      pushLog(`Enemy ${def.species.name} took ${finalDmg} dmg!${effMsg}`);
       await wait(220);
 
       if (newEnemyHp <= 0) {
         pushLog(`Enemy ${def.species.name} was defeated!`);
-        // Award EXP immediately for THIS defeated Ritmon ONLY to participating player Ritmons!
         awardExpForDefeatedEnemy(def, curPTeam);
         await wait(360);
 
@@ -655,36 +866,47 @@ export function BattleOverlay({
             soundFx.playVictory();
             pushLog(`${def.species.name} looks up at you! Make it your Pet Ritmon or leave it wild?`);
             setRecruitPrompt({ enemy: def, finalTeam: curPTeam });
-            return true;
+            return 'ended';
           }
           finalizeVictory(curPTeam);
-          return true;
+          return 'ended';
         }
         curEIdx = nextEnemy;
         setEIdx(nextEnemy);
-        // Reset participant tracker for the next incoming enemy Ritmon!
-        participatedCurEnemyRef.current = new Set(curPTeam[pIdx]?.uid ? [curPTeam[pIdx].uid] : []);
+        participatedCurEnemyRef.current = new Set(curPTeam[curPIdx]?.uid ? [curPTeam[curPIdx].uid] : []);
         pushLog(`${request.opponentName} sent out ${curETeam[nextEnemy].species.name}!`);
-        return true;
+        return 'switched_enemy';
       }
-      return false;
+      return 'continue';
     };
 
+    let endedThisTurn = false;
     if (playerFirst) {
-      const enemyFainted = await runPlayerStrike();
-      if (!enemyFainted && curETeam[curEIdx].hp > 0) {
-        await executeEnemyAttack(curPTeam, pIdx, curETeam[curEIdx]);
+      const pOutcome = await runPlayerStrike();
+      if (pOutcome === 'ended') {
+        endedThisTurn = true;
+      } else if (pOutcome === 'continue' && curETeam[curEIdx].hp > 0) {
+        const eRes = await executeEnemyAttack(curPTeam, curPIdx, curETeam, curEIdx);
+        curPTeam = eRes.nextPTeam;
+        curETeam = eRes.nextETeam;
+        curPIdx = eRes.nextPIdx;
+        endedThisTurn = eRes.battleEnded;
       }
     } else {
-      await executeEnemyAttack(curPTeam, pIdx, curETeam[curEIdx]);
-      setPlayerTeam((latest) => {
-        curPTeam = latest;
-        return latest;
-      });
+      const eRes = await executeEnemyAttack(curPTeam, curPIdx, curETeam, curEIdx);
+      curPTeam = eRes.nextPTeam;
+      curETeam = eRes.nextETeam;
+      curPIdx = eRes.nextPIdx;
+      endedThisTurn = eRes.battleEnded;
       await wait(120);
-      if (curPTeam[pIdx]?.hp > 0 && curETeam[curEIdx]?.hp > 0) {
-        await runPlayerStrike();
+      if (!endedThisTurn && curPTeam[curPIdx]?.hp > 0 && curETeam[curEIdx]?.hp > 0) {
+        const pOutcome = await runPlayerStrike();
+        if (pOutcome === 'ended') endedThisTurn = true;
       }
+    }
+
+    if (!endedThisTurn) {
+      await applyEndOfTurnStatus(curPTeam, curPIdx, curETeam, curEIdx);
     }
 
     setBusy(false);
@@ -732,7 +954,7 @@ export function BattleOverlay({
       pushLog(`Used ${item.name}! ${pMon.species.name} recovered +${healedHp - pMon.hp} HP!`);
       await wait(780);
       setDmgPopup(null);
-      await executeEnemyAttack(nextTeam, pIdx, eMon);
+      await executeEnemyAttack(nextTeam, pIdx, enemyTeam, eIdx);
       setBusy(false);
       return;
     }
@@ -762,7 +984,7 @@ export function BattleOverlay({
       } else {
         pushLog(`Oh no! ${eMon.species.name} broke free! Lower its HP or defeat it to recruit it!`);
         await wait(300);
-        await executeEnemyAttack(playerTeam, pIdx, eMon);
+        await executeEnemyAttack(playerTeam, pIdx, enemyTeam, eIdx);
       }
       setBusy(false);
     }
@@ -783,7 +1005,7 @@ export function BattleOverlay({
     setPanel('moves');
     await playSendOutAnimation(playerTeam[nextIndex].species.name);
     setBusy(true);
-    await executeEnemyAttack(playerTeam, nextIndex, eMon);
+    await executeEnemyAttack(playerTeam, nextIndex, enemyTeam, eIdx);
     setBusy(false);
   };
 
@@ -1092,6 +1314,14 @@ export function BattleOverlay({
                   {pMon.isUpgraded ? '★ ' : ''}
                   {pMon.species.name}
                 </strong>
+                {pMon.status && (
+                  <span
+                    className="battle-status-badge"
+                    style={{ color: STATUS_META[pMon.status].color, background: STATUS_META[pMon.status].bg }}
+                  >
+                    {STATUS_META[pMon.status].badge}
+                  </span>
+                )}
                 <span className="level-badge">LV.{pMon.level}</span>
               </div>
               <div className="battle-stat-rows">
@@ -1258,6 +1488,14 @@ export function BattleOverlay({
                   {eMon.isUpgraded ? '★ ' : ''}
                   {eMon.species.name}
                 </strong>
+                {eMon.status && (
+                  <span
+                    className="battle-status-badge"
+                    style={{ color: STATUS_META[eMon.status].color, background: STATUS_META[eMon.status].bg }}
+                  >
+                    {STATUS_META[eMon.status].badge}
+                  </span>
+                )}
                 <span className="level-badge">LV.{eMon.level}</span>
               </div>
               <div className="battle-stat-rows">

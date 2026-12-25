@@ -1,4 +1,11 @@
-import type { MoveDef, OwnedRitmon, PendingMoveLearn, RitmonSpecies, TypeChart } from '../../types/game';
+import type {
+  MoveDef,
+  OwnedRitmon,
+  PendingEvolution,
+  PendingMoveLearn,
+  RitmonSpecies,
+  TypeChart,
+} from '../../types/game';
 
 export interface ComputedBattleStats {
   maxHp: number;
@@ -150,6 +157,7 @@ export function applyRitmonXp(
   updated: OwnedRitmon;
   leveledUp: boolean;
   evolvedToName?: string;
+  evolutionEvent?: PendingEvolution;
   autoLearnedMoves: string[];
   pendingMoveLearns: PendingMoveLearn[];
 } {
@@ -165,6 +173,7 @@ export function applyRitmonXp(
   const currentMoves = [...resolveActiveMoveIds(inst, sp)];
   let leveledUp = false;
   let evolvedToName: string | undefined;
+  let evolutionEvent: PendingEvolution | undefined;
   const autoLearnedMoves: string[] = [];
   const pendingMoveLearns: PendingMoveLearn[] = [];
 
@@ -176,15 +185,32 @@ export function applyRitmonXp(
     // 1. Check Level 50 Upgrade Evolution (every single Ritmon upgrades at Lv.50!)
     if (level >= 50 && !isUpgraded) {
       isUpgraded = true;
+      const fromSp = sp;
       if (sp.evolvesTo) {
         const nextSp = speciesMap.get(sp.evolvesTo);
         if (nextSp) {
           speciesId = nextSp.id;
           sp = nextSp;
           evolvedToName = nextSp.name;
+          evolutionEvent = {
+            instanceId: inst.instanceId,
+            fromSpeciesId: fromSp.id,
+            toSpeciesId: nextSp.id,
+            fromName: fromSp.name,
+            toName: nextSp.name,
+            newLevel: level,
+          };
         }
       } else {
         evolvedToName = sp.upgradeName || `Apex ${sp.name}`;
+        evolutionEvent = {
+          instanceId: inst.instanceId,
+          fromSpeciesId: fromSp.id,
+          toSpeciesId: fromSp.id,
+          fromName: fromSp.name,
+          toName: evolvedToName,
+          newLevel: level,
+        };
       }
     }
 
@@ -223,6 +249,7 @@ export function applyRitmonXp(
     },
     leveledUp,
     evolvedToName,
+    evolutionEvent,
     autoLearnedMoves,
     pendingMoveLearns,
   };

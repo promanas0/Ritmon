@@ -29,15 +29,24 @@ function loadArenaTilesets(): Promise<TilesetImages | null> {
   return cachedTilesPromise;
 }
 
+const CAVE_BATTLE_MAPS = new Set(['pehla4_hiddencave', 'pehla6', 'pehla10', 'pehla11']);
+
+function isCaveBattleMap(mapKey?: string): boolean {
+  if (!mapKey) return false;
+  return CAVE_BATTLE_MAPS.has(mapKey) || mapKey.toLowerCase().includes('cave');
+}
+
 /**
- * Dedicated Pixel-Art Jungle Battle Ground Arena:
- * - Clean, flat, open sandy/stone clearing right in the middle for crisp Ritmon battles.
- * - Surrounded on all four sides by dense pixel-art jungle trees, bushes, ferns & wildflowers!
+ * Dedicated Pixel-Art Battle Ground Arena:
+ * - Underground Cave maps (pehla4_hiddencave, pehla6, pehla10, pehla11) use the glowing Crystal Cave Battle Ground!
+ * - Outdoor Jungle / Village / Mountain maps use the clean sandy Jungle Clearing Battle Ground!
  */
-export function BattleMapBackdrop({ mapKey: _mapKey }: BattleMapBackdropProps) {
+export function BattleMapBackdrop({ mapKey }: BattleMapBackdropProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const inCave = isCaveBattleMap(mapKey);
 
   useEffect(() => {
+    if (inCave) return;
     let alive = true;
     let tiles: TilesetImages | null = null;
 
@@ -225,7 +234,16 @@ export function BattleMapBackdrop({ mapKey: _mapKey }: BattleMapBackdropProps) {
       alive = false;
       window.removeEventListener('resize', draw);
     };
-  }, []);
+  }, [inCave]);
+
+  if (inCave) {
+    return (
+      <div className="battle-cave-bg" aria-hidden="true">
+        <img src="/sprites/battle/cave_battle_bg.jpg" alt="" className="battle-cave-bg-img pixel-art" />
+        <div className="battle-cave-bg-glow" />
+      </div>
+    );
+  }
 
   return <canvas ref={canvasRef} className="battle-map-canvas pixel-art" aria-hidden="true" />;
 }

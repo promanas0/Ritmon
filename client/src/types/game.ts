@@ -137,6 +137,15 @@ export interface PendingMoveLearn {
   levelLearned: number;
 }
 
+export interface PendingEvolution {
+  instanceId: string;
+  fromSpeciesId: string;
+  toSpeciesId: string;
+  fromName: string;
+  toName: string;
+  newLevel: number;
+}
+
 export interface HudSettings {
   showMinimap: boolean;
   showControlsHint: boolean;

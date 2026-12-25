@@ -2147,6 +2147,9 @@ export class WorldScene extends Phaser.Scene {
     cam.resetFX();
     cam.fadeIn(110, 11, 18, 32);
 
+    // Lightweight Ambient World Particles (Fireflies in Jungle/Forest/Ruins, Crystal Dust in Caves, Petals in Villages!)
+    this.spawnAmbientAtmosphere();
+
     if (this.input.keyboard) {
       // NEVER swallow Space, W, A, S, D, E or Arrows globally so Chat & Profile inputs work 100% smoothly!
       this.input.keyboard.disableGlobalCapture();
@@ -4486,6 +4489,42 @@ export class WorldScene extends Phaser.Scene {
         bridge.onStartBattle(encounter.request);
       }
     });
+  }
+
+  /** Ultra-lightweight ambient atmosphere (fireflies in jungles, glowing crystal dust in caves, petals in villages!). */
+  private spawnAmbientAtmosphere(): void {
+    if (this.descriptor.isInterior && this.descriptor.key !== 'pehla4_hiddencave') return;
+    const key = this.descriptor.key;
+    const isCave = CAVE_MAP_KEYS.has(key) || key === 'pehla4_hiddencave';
+    const isJungle = key === 'pehla2' || key === 'pehla5' || key === 'pehla7' || key === 'pehla9';
+    const colors = isCave
+      ? [0x38bdf8, 0xc084fc, 0x4ade80]
+      : isJungle
+        ? [0xfef08a, 0x86efac, 0xfde047]
+        : [0xfef9c3, 0xfbcfe8, 0xbae6fd];
+    const count = isCave ? 18 : isJungle ? 16 : 12;
+    const vw = Math.max(480, this.scale.width);
+    const vh = Math.max(320, this.scale.height);
+
+    for (let i = 0; i < count; i++) {
+      const col = colors[i % colors.length];
+      const sx = Math.random() * vw;
+      const sy = Math.random() * vh;
+      const radius = isCave ? 1.8 + Math.random() * 1.6 : 1.5 + Math.random() * 1.4;
+      const mote = this.add.circle(sx, sy, radius, col, isCave ? 0.6 : 0.55).setScrollFactor(0).setDepth(14.5);
+      this.tweens.add({
+        targets: mote,
+        x: sx + (Math.random() - 0.5) * 90,
+        y: sy + (Math.random() - 0.5) * 70,
+        alpha: { from: 0.12, to: isCave ? 0.85 : 0.78 },
+        scale: { from: 0.7, to: 1.35 },
+        duration: 2400 + Math.floor(Math.random() * 2600),
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+        delay: Math.floor(Math.random() * 1800),
+      });
+    }
   }
 
   private updateCameraZoom(): void {

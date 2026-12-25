@@ -14,6 +14,7 @@ import type {
   LostGirlQuestStatus,
   MountainBrotherQuestStatus,
   MoveDef,
+  PendingEvolution,
   PendingMoveLearn,
   PlayerSave,
   RitmonSpecies,
@@ -268,6 +269,7 @@ export function useGameStore() {
   const [vfxSheet, setVfxSheet] = useState<VfxSheetMeta | null>(null);
   const [items, setItems] = useState<ItemDef[]>([]);
   const [pendingMoveLearns, setPendingMoveLearns] = useState<PendingMoveLearn[]>([]);
+  const [pendingEvolutions, setPendingEvolutions] = useState<PendingEvolution[]>([]);
   const saveTimerRef = useRef<number | undefined>(undefined);
   const tokenRef = useRef(token);
   tokenRef.current = token;
@@ -551,6 +553,7 @@ export function useGameStore() {
       let leveledUp = false;
       let newLevel = 0;
       const newlyQueuedLearns: PendingMoveLearn[] = [];
+      const newlyQueuedEvos: PendingEvolution[] = [];
 
       updateSave((prev) => {
         if ((prev.inventory[itemId] ?? 0) <= 0) return prev;
@@ -568,6 +571,9 @@ export function useGameStore() {
         if (prog.pendingMoveLearns.length > 0) {
           newlyQueuedLearns.push(...prog.pendingMoveLearns);
         }
+        if (prog.evolutionEvent) {
+          newlyQueuedEvos.push(prog.evolutionEvent);
+        }
         return {
           ...prev,
           inventory: { ...prev.inventory, [itemId]: prev.inventory[itemId] - 1 },
@@ -577,6 +583,9 @@ export function useGameStore() {
 
       if (newlyQueuedLearns.length > 0) {
         setPendingMoveLearns((prev) => [...prev, ...newlyQueuedLearns]);
+      }
+      if (newlyQueuedEvos.length > 0) {
+        setPendingEvolutions((prev) => [...prev, ...newlyQueuedEvos]);
       }
       return { ok, leveledUp, newLevel, xpAdded: item.xpAmount };
     },
@@ -667,12 +676,17 @@ export function useGameStore() {
     setPendingMoveLearns((prev) => prev.slice(1));
   }, []);
 
+  const dismissPendingEvolution = useCallback(() => {
+    setPendingEvolutions((prev) => prev.slice(1));
+  }, []);
+
   const applyBattleResult = useCallback(
     (result: BattleResult): { playerLeveledUp: boolean; evolutions: string[] } => {
       const spMap = new Map(ritmons.map((r) => [r.id, r]));
       let playerLeveledUp = false;
       const evolutions: string[] = [];
       const newlyQueuedLearns: PendingMoveLearn[] = [];
+      const newlyQueuedEvos: PendingEvolution[] = [];
 
       updateSave((prev) => {
         // 1. Update exact remaining HP & award EXP ONLY to participating Ritmons (ZERO EXP on defeat!)
@@ -695,6 +709,7 @@ export function useGameStore() {
               currentHp: Math.min(prog.updated.maxHp, updated.currentHp + hpDelta),
             };
             if (prog.evolvedToName) evolutions.push(prog.evolvedToName);
+            if (prog.evolutionEvent) newlyQueuedEvos.push(prog.evolutionEvent);
             if (prog.pendingMoveLearns.length > 0) {
               newlyQueuedLearns.push(...prog.pendingMoveLearns);
             }
@@ -789,6 +804,9 @@ export function useGameStore() {
 
       if (newlyQueuedLearns.length > 0) {
         setPendingMoveLearns((prev) => [...prev, ...newlyQueuedLearns]);
+      }
+      if (newlyQueuedEvos.length > 0) {
+        setPendingEvolutions((prev) => [...prev, ...newlyQueuedEvos]);
       }
 
       return { playerLeveledUp, evolutions };
@@ -1123,6 +1141,7 @@ export function useGameStore() {
     vfxSheet,
     items,
     pendingMoveLearns,
+    pendingEvolutions,
     outfits: DEFAULT_OUTFITS,
     currentOutfit,
     authSubmit,
@@ -1143,6 +1162,7 @@ export function useGameStore() {
     replaceRitmonMove,
     toggleRitmonMove,
     skipPendingMoveLearn,
+    dismissPendingEvolution,
     applyBattleResult,
     setLostGirlQuest,
     setHoneyQuest,
