@@ -251,6 +251,7 @@ export interface InteractableTarget {
     | 'quest_map7_ghost_master'
     | 'quest_fisherman'
     | 'fishing_spot'
+    | 'fish_water'
     | 'quest_jungle_boy'
     | 'pvp_player';
   title: string;

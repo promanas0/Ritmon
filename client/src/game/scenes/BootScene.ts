@@ -56,6 +56,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('icon_escape_rope', '/sprites/icons/escape_rope.png');
     this.load.image('icon_cave_torch', '/sprites/icons/cave_torch.png');
     this.load.image('icon_jungle_fish', '/sprites/icons/jungle_fish.png');
+    this.load.image('icon_fishing_rod', '/sprites/icons/fishing_rod.png');
 
     for (const tsPath of ALL_TILESETS) {
       this.load.image(`tex_${tsPath}`, `/${tsPath}`);

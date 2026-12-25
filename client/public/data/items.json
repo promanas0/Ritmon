@@ -110,7 +110,18 @@
       "shopHidden": true,
       "icon": "/sprites/icons/jungle_fish.png",
       "color": "#38bdf8",
-      "description": "Shimmering freshwater fish caught in the Dense Jungle ponds (Map 5) for Fisherman Corin's optional quest!"
+      "description": "Shimmering freshwater fish caught in rivers, ponds, or lakes with your Fishing Rod!"
+    },
+    {
+      "id": "fishing_rod",
+      "name": "Fishing Rod",
+      "category": "special",
+      "rarity": "rare",
+      "price": 0,
+      "shopHidden": true,
+      "icon": "/sprites/icons/fishing_rod.png",
+      "color": "#fb923c",
+      "description": "Given by Fisherman Corin in Map 5. Stand near any river, pond, or lake and press A / E to cast! Catch Fish or hook wild Water Ritmons!"
     }
   ]
 }

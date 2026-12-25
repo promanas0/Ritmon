@@ -974,22 +974,26 @@ export function useGameStore() {
   const setFishQuest = useCallback(
     (status: FishQuestStatus, grantReward = false) => {
       updateSave((prev) => {
-        if (!grantReward) return { ...prev, fishQuest: status };
+        const baseInv = { ...prev.inventory };
+        // Accepting Fisherman Corin's quest automatically hands you the Fishing Rod permanently!
+        if (status === 'accepted' || status === 'completed') {
+          baseInv.fishing_rod = Math.max(1, baseInv.fishing_rod ?? 0);
+        }
+        if (!grantReward) return { ...prev, fishQuest: status, inventory: baseInv };
         let pLevel = prev.level;
         let pXp = prev.xp + 160;
         while (pXp >= playerXpNeededForLevel(pLevel)) {
           pXp -= playerXpNeededForLevel(pLevel);
           pLevel++;
         }
-        const nextInv = { ...prev.inventory };
-        nextInv.jungle_fish = Math.max(0, (nextInv.jungle_fish ?? 0) - 3);
+        baseInv.jungle_fish = Math.max(0, (baseInv.jungle_fish ?? 0) - 3);
         return {
           ...prev,
           fishQuest: status,
           coins: prev.coins + 500,
           level: pLevel,
           xp: pXp,
-          inventory: nextInv,
+          inventory: baseInv,
         };
       });
     },
@@ -999,11 +1003,8 @@ export function useGameStore() {
   const catchJungleFish = useCallback((): number => {
     let nextCount = 0;
     updateSave((prev) => {
-      if (prev.fishQuest !== 'accepted' || prev.fishCaughtCount >= 3) {
-        nextCount = prev.fishCaughtCount;
-        return prev;
-      }
-      nextCount = Math.min(3, prev.fishCaughtCount + 1);
+      const questActive = prev.fishQuest === 'accepted';
+      nextCount = questActive ? Math.min(3, prev.fishCaughtCount + 1) : prev.fishCaughtCount;
       return {
         ...prev,
         fishCaughtCount: nextCount,

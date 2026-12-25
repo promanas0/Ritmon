@@ -287,6 +287,7 @@ export class WorldScene extends Phaser.Scene {
   private playerLabel?: Phaser.GameObjects.Text;
   private groundLayer?: Phaser.Tilemaps.TilemapLayer;
   private detailLayers: Phaser.Tilemaps.TilemapLayer[] = [];
+  private waterLayers: Phaser.Tilemaps.TilemapLayer[] = [];
   private lastGrassTileKey = '';
   private swayingGrassTiles = new Set<string>();
   private honeyBossObjects: Phaser.GameObjects.GameObject[] = [];
@@ -319,9 +320,21 @@ export class WorldScene extends Phaser.Scene {
   private ghostFollowerLabel?: Phaser.GameObjects.Text;
   private ghostFollowTrail: { x: number; y: number }[] = [];
   private masterVancePip?: Phaser.GameObjects.Text;
-  // Map 5 Optional Fisherman + 3 Fish & Entrance Little Boy Catch-a-Ritmon visuals
+  // Map 5 Optional Fisherman + 3 Fish & Interactive Fishing Rod System (any River / Pond / Lake!)
   private fishermanPip?: Phaser.GameObjects.Text;
-  private fishingSpotCooldowns = new Map<string, number>();
+  private nearbyWaterTarget: { x: number; y: number; dir: Direction } | null = null;
+  private fishingState: {
+    phase: 'waiting' | 'bite';
+    waterX: number;
+    waterY: number;
+    biteTimer?: Phaser.Time.TimerEvent;
+    escapeTimer?: Phaser.Time.TimerEvent;
+    splashTimer?: Phaser.Time.TimerEvent;
+    shakeTween?: Phaser.Tweens.Tween;
+    objects: Phaser.GameObjects.GameObject[];
+    bobber?: Phaser.GameObjects.Container;
+    statusText?: Phaser.GameObjects.Text;
+  } | null = null;
   private boySprite?: Phaser.GameObjects.Image;
   private boyShadow?: Phaser.GameObjects.Ellipse;
   private boyLabel?: Phaser.GameObjects.Text;
@@ -436,6 +449,7 @@ export class WorldScene extends Phaser.Scene {
     this.portals = [];
     this.groundLayer = undefined;
     this.detailLayers = [];
+    this.waterLayers = [];
     this.lastGrassTileKey = '';
     this.swayingGrassTiles.clear();
     this.honeyBossObjects = [];
@@ -461,7 +475,8 @@ export class WorldScene extends Phaser.Scene {
     this.ghostFollowTrail = [];
     this.masterVancePip = undefined;
     this.fishermanPip = undefined;
-    this.fishingSpotCooldowns.clear();
+    this.nearbyWaterTarget = null;
+    this.fishingState = null;
     this.boySprite = undefined;
     this.boyShadow = undefined;
     this.boyLabel = undefined;
@@ -512,6 +527,7 @@ export class WorldScene extends Phaser.Scene {
     this.sceneShutdown = false;
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.sceneShutdown = true;
+      this.cancelFishing(false);
       for (const b of this.speechBubbles.values()) b.container.destroy();
       this.speechBubbles.clear();
       this.darkOverlayImg?.destroy();
@@ -614,6 +630,9 @@ export class WorldScene extends Phaser.Scene {
       if (!layer) continue;
       const lname = l.name.toLowerCase();
       if (lname === 'ground') this.groundLayer = layer;
+      if (lname === 'water' || lname === 'river' || lname === 'ponds' || lname === 'lake') {
+        this.waterLayers.push(layer);
+      }
       if (
         lname === 'grounddetails' ||
         lname === 'templeandgrounddetails' ||
@@ -3265,93 +3284,192 @@ export class WorldScene extends Phaser.Scene {
     if (save.fishQuest === 'accepted') {
       this.openDialogue({
         title: 'Fisherman Corin · Fishing Active',
-        body: `Caught ${save.fishCaughtCount} / 3 Jungle Fish! Walk up to any sparkling fish ripple in the water ponds here in Map 5 and press Interact to reel in ${3 - save.fishCaughtCount} more!`,
+        body: `Caught ${save.fishCaughtCount} / 3 Fish! Stand beside ANY river, pond, or small lake and press A / E to cast your Fishing Rod. Wait until the bobber shakes with "!" — then press A / E again to reel in a Fish or battle a wild Water Ritmon!`,
         tag: `FISH CAUGHT: ${save.fishCaughtCount} / 3`,
-        portrait: '/sprites/icons/jungle_fish.png',
-        actions: [{ id: 'close', label: '✔ Keep Fishing!', variant: 'gold' }],
+        portrait: '/sprites/icons/fishing_rod.png',
+        actions: [{ id: 'close', label: '🎣 Keep Fishing!', variant: 'gold' }],
       });
       return;
     }
 
     this.openDialogue({
       title: 'Fisherman Corin · Optional Fishing Quest',
-      body: 'Ahoy, traveler! My legs are tired from trekking out to this far pond. If you want a relaxing side quest, could you catch 3 Jungle Fish from the sparkling ripples in Map 5’s ponds? Totally optional — I’ll pay +500 Coins & +160 XP!',
-      tag: 'OPTIONAL QUEST',
+      body: 'Ahoy, traveler! Want a fun optional quest? Accept my challenge and I will give you my Fishing Rod! Cast your rod into ANY river, pond, or small lake using A / E — wait for the hook to shake, then press A / E again to pull up Fish or wild Water Ritmons! Bring me 3 Fish for +500 Coins & +160 XP!',
+      tag: 'OPTIONAL QUEST · FREE FISHING ROD',
       portrait: '/sprites/npcs/npc_fisherman.png',
       actions: [
-        { id: 'accept_fish_quest', label: '🐟 Accept Fishing Quest (3 Fish)', variant: 'accept' },
+        { id: 'accept_fish_quest', label: '🎣 Accept Quest & Take Fishing Rod!', variant: 'accept' },
         { id: 'close', label: '✖ Skip for Now', variant: 'neutral' },
       ],
     });
   }
 
-  private interactFishingSpot(spotId: string, spotTitle: string, x: number, y: number): void {
-    const bridge = this.getBridge();
-    const save = bridge.getSave();
+  private hasFishingRod(save: PlayerSave): boolean {
+    return (save.inventory.fishing_rod ?? 0) > 0 || save.fishQuest === 'accepted' || save.fishQuest === 'completed';
+  }
 
-    if (save.fishQuest === 'completed') {
-      soundFx.playUiConfirm();
-      this.openDialogue({
-        title: spotTitle,
-        body: 'The crystal-clear jungle pond sparkles peacefully. You already finished Fisherman Corin’s optional quest!',
-        tag: 'PEACEFUL WATER',
-        portrait: '/sprites/icons/jungle_fish.png',
-        actions: [{ id: 'close', label: '✔ Close', variant: 'neutral' }],
-      });
-      return;
+  private isOpenWaterTile(tx: number, ty: number): boolean {
+    if (this.waterLayers.length === 0) return false;
+    let hasWater = false;
+    for (const wl of this.waterLayers) {
+      const t = wl.getTileAt(tx, ty);
+      if (t && t.index > 0) {
+        hasWater = true;
+        break;
+      }
     }
-
-    if (save.fishQuest === 'not_started') {
-      soundFx.playUiConfirm();
-      this.openDialogue({
-        title: spotTitle,
-        body: 'Shimmering Jungle Fish are swimming near the edge! Talk to Fisherman Corin beside the 4th pond (NE Mystic Pool) if you want to take his optional 3-Fish quest.',
-        tag: 'JUNGLE FISH SPOTTED',
-        portrait: '/sprites/icons/jungle_fish.png',
-        actions: [{ id: 'close', label: '✔ Got It', variant: 'gold' }],
-      });
-      return;
+    if (!hasWater) return false;
+    // Do not treat wooden bridge planks overlaid on top of rivers/lakes as open water!
+    for (const dl of this.detailLayers) {
+      const dt = dl.getTileAt(tx, ty);
+      if (!dt || !dt.tileset || dt.index <= 0) continue;
+      const ts = dt.tileset.name.toLowerCase();
+      const lid = dt.index - dt.tileset.firstgid;
+      if (ts.includes('basechip') && lid >= 224 && lid <= 287) return false;
     }
+    return true;
+  }
 
-    if (save.fishCaughtCount >= 3) {
-      soundFx.playUiConfirm();
-      this.openDialogue({
-        title: 'All 3 Fish Caught!',
-        body: 'You already have all 3 Jungle Fish in your Bag! Bring them back to Fisherman Corin at the 4th pond (NE Mystic Pool) for your reward!',
-        tag: '3 / 3 FISH READY',
-        portrait: '/sprites/icons/jungle_fish.png',
-        actions: [{ id: 'close', label: '✔ Return to Fisherman Corin', variant: 'accept' }],
-      });
-      return;
+  private findAdjacentWaterTarget(): { x: number; y: number; dir: Direction } | null {
+    if (!this.player || this.waterLayers.length === 0) return null;
+    const tx = Math.floor(this.player.x / 32);
+    const ty = Math.floor((this.player.y + 8) / 32);
+    const dirVec: Record<Direction, [number, number]> = {
+      up: [0, -1],
+      down: [0, 1],
+      left: [-1, 0],
+      right: [1, 0],
+    };
+    const [fdx, fdy] = dirVec[this.facing];
+    const checks: [number, number, Direction][] = [
+      [fdx, fdy, this.facing],
+      [fdx * 2, fdy * 2, this.facing],
+      [0, 1, 'down'],
+      [0, -1, 'up'],
+      [1, 0, 'right'],
+      [-1, 0, 'left'],
+      [0, 2, 'down'],
+      [0, -2, 'up'],
+      [2, 0, 'right'],
+      [-2, 0, 'left'],
+      [1, 1, 'right'],
+      [-1, 1, 'left'],
+      [1, -1, 'right'],
+      [-1, -1, 'left'],
+    ];
+    for (const [dx, dy, dir] of checks) {
+      const nx = tx + dx;
+      const ny = ty + dy;
+      if (this.isOpenWaterTile(nx, ny)) {
+        return { x: nx * 32 + 16, y: ny * 32 + 16, dir };
+      }
     }
+    return null;
+  }
 
-    const now = this.time.now;
-    const readyAt = this.fishingSpotCooldowns.get(spotId) ?? 0;
-    if (now < readyAt) {
-      soundFx.playUiConfirm();
-      return;
+  private cancelFishing(showToast = false, toastMsg = '🎣 Reeled the line back in.'): void {
+    const fs = this.fishingState;
+    if (!fs) return;
+    fs.biteTimer?.remove(false);
+    fs.escapeTimer?.remove(false);
+    fs.splashTimer?.remove(false);
+    fs.shakeTween?.stop();
+    for (const obj of fs.objects) {
+      if (obj && obj.scene) obj.destroy();
     }
-    this.fishingSpotCooldowns.set(spotId, now + 2200);
+    this.fishingState = null;
 
-    const newCount = bridge.onCatchJungleFish?.() ?? save.fishCaughtCount + 1;
-    soundFx.playQuestComplete();
-
-    // Crisp leaping fish splash animation!
-    if (this.textures.exists('icon_jungle_fish')) {
-      const leap = this.add.image(x, y, 'icon_jungle_fish').setScale(1.15).setDepth(24);
+    if (showToast && this.player && !this.sceneShutdown) {
+      const t = this.add
+        .text(this.player.x, this.player.y - 34, toastMsg, {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: '#e2e8f0',
+          backgroundColor: '#0f172a',
+          padding: { x: 6, y: 2 },
+          stroke: '#000000',
+          strokeThickness: 2,
+        })
+        .setOrigin(0.5)
+        .setDepth(25);
       this.tweens.add({
-        targets: leap,
-        y: y - 44,
+        targets: t,
+        y: this.player.y - 62,
         alpha: 0,
-        duration: 820,
-        ease: 'Cubic.easeOut',
-        onComplete: () => leap.destroy(),
+        duration: 950,
+        onComplete: () => t.destroy(),
       });
     }
-    const toast = this.add
-      .text(x, y - 24, `🐟 Caught Jungle Fish! (${newCount}/3)`, {
+    this.pushHudState(false);
+  }
+
+  private startFishingCast(waterX: number, waterY: number, dir: Direction): void {
+    if (!this.player || this.fishingState || this.encounterLock || this.isTransitioning) return;
+    this.facing = dir;
+    this.player.setVelocity(0, 0);
+    this.player.play(`${this.outfitId}_idle_${this.facing}`, true);
+    soundFx.playGrassRustle();
+
+    const px = this.player.x;
+    const py = this.player.y;
+    const objects: Phaser.GameObjects.GameObject[] = [];
+
+    // Draw wooden fishing rod in player's hand + curved fishing line right to the bobber!
+    const gfx = this.add.graphics().setDepth(9);
+    const handX = px + (dir === 'left' ? -8 : dir === 'right' ? 8 : 6);
+    const handY = py - 2;
+    const tipX = handX + (waterX - handX) * 0.42;
+    const tipY = Math.min(handY, waterY) - 22;
+
+    // Rod shaft
+    gfx.lineStyle(3, 0xb45309, 1);
+    gfx.beginPath();
+    gfx.moveTo(handX, handY);
+    gfx.lineTo(tipX, tipY);
+    gfx.strokePath();
+    gfx.lineStyle(1.5, 0xf59e0b, 0.9);
+    gfx.beginPath();
+    gfx.moveTo(handX, handY);
+    gfx.lineTo(tipX, tipY);
+    gfx.strokePath();
+
+    // Curved fishing line to water bobber
+    gfx.lineStyle(1.5, 0xe0f2fe, 0.9);
+    const curve = new Phaser.Curves.QuadraticBezier(
+      new Phaser.Math.Vector2(tipX, tipY),
+      new Phaser.Math.Vector2((tipX + waterX) / 2, Math.min(tipY, waterY) + 12),
+      new Phaser.Math.Vector2(waterX, waterY - 3)
+    );
+    curve.draw(gfx, 16);
+    objects.push(gfx);
+
+    // Expanding water ripple around bobber
+    const ripple = this.add.ellipse(waterX, waterY + 2, 24, 12, 0x38bdf8, 0.2).setDepth(7.5);
+    ripple.setStrokeStyle(1.5, 0xbae6fd, 0.85);
+    this.tweens.add({ targets: ripple, scaleX: 1.5, scaleY: 1.5, alpha: 0.05, duration: 900, repeat: -1 });
+    objects.push(ripple);
+
+    // Red & white pixel fishing bobber!
+    const bobber = this.add.container(waterX, waterY).setDepth(10);
+    const bobWhite = this.add.circle(0, 2, 5, 0xffffff, 1);
+    const bobRed = this.add.arc(0, 0, 5, 180, 360, false, 0xef4444, 1);
+    const bobOutline = this.add.circle(0, 1, 5.5).setStrokeStyle(1.5, 0x0f172a, 1);
+    bobber.add([bobWhite, bobRed, bobOutline]);
+    const idleBob = this.tweens.add({
+      targets: bobber,
+      y: waterY + 2.5,
+      duration: 520,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+    objects.push(bobber);
+
+    const statusText = this.add
+      .text(waterX, waterY - 24, '🎣 Waiting for a bite...', {
         fontFamily: 'Segoe UI, sans-serif',
-        fontSize: '11px',
+        fontSize: '10px',
         fontStyle: 'bold',
         color: '#bae6fd',
         backgroundColor: '#0c4a6e',
@@ -3360,25 +3478,260 @@ export class WorldScene extends Phaser.Scene {
         strokeThickness: 2,
       })
       .setOrigin(0.5)
-      .setDepth(25);
-    this.tweens.add({
-      targets: toast,
-      y: y - 62,
-      alpha: 0,
-      duration: 1200,
-      ease: 'Cubic.easeOut',
-      onComplete: () => toast.destroy(),
+      .setDepth(24);
+    objects.push(statusText);
+
+    const stateObj: NonNullable<WorldScene['fishingState']> = {
+      phase: 'waiting',
+      waterX,
+      waterY,
+      shakeTween: idleBob,
+      objects,
+      bobber,
+      statusText,
+    };
+    this.fishingState = stateObj;
+
+    // Random suspenseful bite delay (1.35s – 2.75s) -> then BOBBER SHAKES VIOLENTLY!
+    const delayMs = 1350 + Math.floor(Math.random() * 1400);
+    stateObj.biteTimer = this.time.delayedCall(delayMs, () => {
+      if (this.sceneShutdown || this.fishingState !== stateObj) return;
+      stateObj.phase = 'bite';
+      soundFx.playAmbush(false);
+
+      // Stop gentle bob and SHAKE the hook/bobber violently!
+      stateObj.shakeTween?.stop();
+      if (stateObj.bobber) {
+        stateObj.shakeTween = this.tweens.add({
+          targets: stateObj.bobber,
+          x: { from: waterX - 6, to: waterX + 6 },
+          y: { from: waterY - 4, to: waterY + 6 },
+          duration: 52,
+          yoyo: true,
+          repeat: -1,
+        });
+      }
+
+      // Splash burst particles around shaking bobber!
+      stateObj.splashTimer = this.time.addEvent({
+        delay: 190,
+        loop: true,
+        callback: () => {
+          if (this.sceneShutdown || this.fishingState !== stateObj) return;
+          const ring = this.add.ellipse(waterX, waterY + 2, 18, 10, 0x7dd3fc, 0.45).setDepth(9);
+          this.tweens.add({
+            targets: ring,
+            scaleX: 2.2,
+            scaleY: 2.0,
+            alpha: 0,
+            duration: 340,
+            onComplete: () => ring.destroy(),
+          });
+        },
+      });
+
+      stateObj.statusText
+        ?.setText('❗ BITE! PRESS A / E !')
+        .setColor('#fef08a')
+        .setBackgroundColor('#9f1239')
+        .setFontSize('12px');
+
+      this.pushHudState(false);
+
+      // 2.4 second reel window before the catch escapes!
+      stateObj.escapeTimer = this.time.delayedCall(2400, () => {
+        if (this.sceneShutdown || this.fishingState !== stateObj) return;
+        this.cancelFishing(true, '💨 Too slow! The catch escaped — cast again!');
+      });
     });
 
-    if (newCount >= 3) {
-      this.openDialogue({
-        title: '🐟 All 3 Jungle Fish Caught!',
-        body: 'Awesome catch! You now have all 3 Jungle Fish! Return to Fisherman Corin at the 4th pond (NE Mystic Pool) to claim +500 Coins and +160 Trainer XP!',
-        tag: '3 / 3 COMPLETE',
-        portrait: '/sprites/icons/jungle_fish.png',
-        actions: [{ id: 'close', label: '🎉 Head Back to Corin!', variant: 'accept' }],
+    this.pushHudState(false);
+  }
+
+  private reelInFishingCatch(): void {
+    const fs = this.fishingState;
+    if (!fs || fs.phase !== 'bite' || !this.player) return;
+    const { waterX, waterY } = fs;
+    this.cancelFishing(false);
+
+    const bridge = this.getBridge();
+    const save = bridge.getSave();
+
+    // Splash burst on reel-in!
+    for (let i = 0; i < 6; i++) {
+      const drop = this.add.circle(waterX, waterY, 3.5, 0xbae6fd, 0.95).setDepth(23);
+      const ang = (Math.PI * 2 * i) / 6;
+      this.tweens.add({
+        targets: drop,
+        x: waterX + Math.cos(ang) * 26,
+        y: waterY + Math.sin(ang) * 20 - 12,
+        alpha: 0,
+        duration: 420,
+        onComplete: () => drop.destroy(),
       });
     }
+
+    // Roll: Fish (~55%, or ~60% during Fisherman Corin's quest) vs Wild Water Ritmon (~45% -> AUTO ATTACK!)
+    const fishChance = save.fishQuest === 'accepted' && save.fishCaughtCount < 3 ? 0.6 : 0.55;
+    const caughtFish = Math.random() < fishChance;
+
+    if (caughtFish) {
+      const newCount = bridge.onCatchJungleFish?.() ?? save.fishCaughtCount + 1;
+      soundFx.playQuestComplete();
+
+      if (this.textures.exists('icon_jungle_fish')) {
+        const leap = this.add.image(waterX, waterY, 'icon_jungle_fish').setScale(1.25).setDepth(24);
+        this.tweens.add({
+          targets: leap,
+          x: this.player.x,
+          y: this.player.y - 34,
+          alpha: 0,
+          duration: 850,
+          ease: 'Cubic.easeOut',
+          onComplete: () => leap.destroy(),
+        });
+      }
+
+      const labelText =
+        save.fishQuest === 'accepted'
+          ? `🐟 Caught a Fish! (${newCount}/3)`
+          : `🐟 Caught a River Fish!`;
+      const toast = this.add
+        .text(waterX, waterY - 26, labelText, {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: '#bae6fd',
+          backgroundColor: '#0c4a6e',
+          padding: { x: 7, y: 3 },
+          stroke: '#000000',
+          strokeThickness: 2,
+        })
+        .setOrigin(0.5)
+        .setDepth(25);
+      this.tweens.add({
+        targets: toast,
+        y: waterY - 68,
+        alpha: 0,
+        duration: 1350,
+        ease: 'Cubic.easeOut',
+        onComplete: () => toast.destroy(),
+      });
+
+      if (save.fishQuest === 'accepted' && newCount >= 3) {
+        this.openDialogue({
+          title: '🐟 All 3 Fish Caught!',
+          body: 'Awesome catch! You hooked all 3 Fish with your Fishing Rod! Bring them back to Fisherman Corin at Map 5 Pond #4 (NE Mystic Pool) to claim +500 Coins and +160 Trainer XP!',
+          tag: '3 / 3 COMPLETE',
+          portrait: '/sprites/icons/jungle_fish.png',
+          actions: [{ id: 'close', label: '🎉 Return to Fisherman Corin!', variant: 'accept' }],
+        });
+      }
+      return;
+    }
+
+    // WILD WATER RITMON HOOKED -> LEAPS OUT OF THE WATER AND AUTO-ATTACKS!
+    if (!this.hasAliveTeamMember(save)) {
+      this.openDialogue({
+        title: '🌊 Wild Water Ritmon Appeared!',
+        body: 'A fierce Water Ritmon splashed out of the river, but your active team has 0 HP! Heal your Ritmons first before fishing for battles!',
+        tag: 'TEAM NEEDS HEALING',
+        portrait: '/sprites/icons/heal_heart.png',
+        actions: [{ id: 'close', label: '✔ Okay', variant: 'gold' }],
+      });
+      return;
+    }
+
+    const mapDepth = MAP_ORDER[this.descriptor.key] ?? 5;
+    const minLv = Math.max(4, mapDepth * 2 + 1);
+    const maxLv = Math.max(minLv + 3, mapDepth * 2 + 5);
+    const level = minLv + Math.floor(Math.random() * (maxLv - minLv + 1));
+    const waterPool =
+      mapDepth >= 6
+        ? ['aquapup', 'jelly', 'pengu', 'crabby', 'tentak', 'goofy', 'oceanlurker', 'nagaqueen']
+        : ['aquapup', 'jelly', 'pengu', 'crabby', 'tentak', 'goofy'];
+    const pickedId = waterPool[Math.floor(Math.random() * waterPool.length)];
+    const sp = bridge.ritmons.find((r) => r.id === pickedId) ?? bridge.ritmons.find((r) => r.types.includes('Water')) ?? bridge.ritmons[2];
+    if (!sp) return;
+
+    this.encounterLock = true;
+    this.player.setVelocity(0, 0);
+    soundFx.playAmbush(true);
+    this.cameras.main.flash(240, 56, 189, 248, false);
+    this.cameras.main.shake(240, 0.006);
+
+    const alertText = this.add
+      .text(waterX, waterY - 40, `🌊 WILD ${sp.name.toUpperCase()} ATTACKS!`, {
+        fontFamily: 'Segoe UI, sans-serif',
+        fontSize: '12px',
+        fontStyle: 'bold',
+        color: '#bae6fd',
+        backgroundColor: '#0c4a6e',
+        padding: { x: 7, y: 3 },
+        stroke: '#000000',
+        strokeThickness: 2,
+      })
+      .setOrigin(0.5)
+      .setDepth(25);
+
+    const owKey = `ow_${sp.id}`;
+    let popSpr: Phaser.GameObjects.Image | undefined;
+    if (this.textures.exists(owKey)) {
+      popSpr = this.add.image(waterX, waterY, owKey).setScale(0.35).setDepth(24);
+      this.tweens.add({
+        targets: popSpr,
+        y: waterY - 26,
+        scale: 1.4,
+        duration: 380,
+        ease: 'Back.easeOut',
+      });
+    }
+
+    this.time.delayedCall(760, () => {
+      alertText.destroy();
+      popSpr?.destroy();
+      this.encounterLock = false;
+      this.battleCooldownUntil = this.time.now + 2000;
+      if (!this.sceneShutdown) {
+        bridge.onStartBattle({
+          kind: 'wild',
+          mapKey: this.descriptor.key,
+          opponentName: sp.name,
+          opponentTitle: `Wild Water Ritmon`,
+          introLine: `A wild Lv.${level} ${sp.name} leaped out of the water and attacked!`,
+          enemies: [{ speciesId: sp.id, level }],
+          rewardCoins: level * 14,
+          rewardPlayerXp: level * 7,
+          canRun: true,
+          canCapture: true,
+        });
+      }
+    });
+  }
+
+  private interactFishingSpot(spotId: string, spotTitle: string, x: number, y: number): void {
+    const save = this.getBridge().getSave();
+    if (!this.hasFishingRod(save)) {
+      soundFx.playUiConfirm();
+      this.openDialogue({
+        title: spotTitle,
+        body: 'Fish and Water Ritmons are swimming below the surface! Talk to Fisherman Corin beside Map 5 Pond #4 (NE Mystic Pool) to get your Fishing Rod first!',
+        tag: 'FISHING ROD REQUIRED',
+        portrait: '/sprites/icons/fishing_rod.png',
+        actions: [{ id: 'close', label: '✔ Find Fisherman Corin', variant: 'gold' }],
+      });
+      return;
+    }
+    const dir: Direction =
+      this.player && Math.abs(x - this.player.x) > Math.abs(y - this.player.y)
+        ? x < this.player.x
+          ? 'left'
+          : 'right'
+        : this.player && y < this.player.y
+          ? 'up'
+          : 'down';
+    void spotId;
+    this.startFishingCast(x, y, dir);
   }
 
   private openJungleBoyDialogue(): void {
@@ -3585,7 +3938,13 @@ export class WorldScene extends Phaser.Scene {
     if (actionId === 'accept_fish_quest') {
       soundFx.playQuestComplete();
       bridge.onUpdateFishQuest?.('accepted', false);
-      this.dismissDialogue();
+      this.openDialogue({
+        title: '🎣 Received Fishing Rod!',
+        body: 'Fisherman Corin handed you his Fishing Rod! Walk up to ANY river, pond, or small lake and press A / E to cast. When the bobber shakes with "!", press A / E again to pull up a Fish or battle a wild Water Ritmon!',
+        tag: 'FISHING ROD OBTAINED',
+        portrait: '/sprites/icons/fishing_rod.png',
+        actions: [{ id: 'close', label: '🎣 Awesome! Let’s Fish!', variant: 'accept' }],
+      });
       return;
     }
 
@@ -4096,6 +4455,18 @@ export class WorldScene extends Phaser.Scene {
   public handleInteract(): void {
     const bridge = this.getBridge();
     if (!this.mapReady || this.isTransitioning || this.encounterLock || bridge.isOverlayActive()) return;
+
+    // Active Fishing Rod mini-game takes instant priority when player presses A / E!
+    if (this.fishingState) {
+      if (this.fishingState.phase === 'bite') {
+        this.reelInFishingCatch();
+      } else {
+        soundFx.playUiConfirm();
+        this.cancelFishing(true, '🎣 Reeled in too early — wait for the hook to shake!');
+      }
+      return;
+    }
+
     if (this.activeDialogue) {
       // If dialogue has only one simple close button, E dismisses it; if it has mission/battle buttons, keep clickable!
       const hasSpecialAction = this.activeDialogue.actions?.some((a) => a.id !== 'close');
@@ -4230,6 +4601,10 @@ export class WorldScene extends Phaser.Scene {
       );
       return;
     }
+    if (this.nearby.kind === 'fish_water' && this.nearbyWaterTarget) {
+      this.startFishingCast(this.nearbyWaterTarget.x, this.nearbyWaterTarget.y, this.nearbyWaterTarget.dir);
+      return;
+    }
     if (this.nearby.kind === 'quest_jungle_boy') {
       this.openJungleBoyDialogue();
       return;
@@ -4343,6 +4718,28 @@ export class WorldScene extends Phaser.Scene {
 
     const isRunning = Boolean(this.wasd?.SHIFT.isDown || bridge.virtualInput.running);
     const speed = isRunning ? 200 : 126;
+
+    // While Fishing Rod is cast: keep player still (or cancel smoothly if player walks away while waiting!)
+    if (this.fishingState) {
+      this.player.setVelocity(0, 0);
+      this.player.play(`${this.outfitId}_idle_${this.facing}`, true);
+      if (this.fishingState.phase === 'waiting' && (vx !== 0 || vy !== 0)) {
+        this.cancelFishing(false);
+      } else {
+        this.nearby = {
+          id: this.fishingState.phase === 'bite' ? 'fishing_bite' : 'fishing_wait',
+          label:
+            this.fishingState.phase === 'bite'
+              ? '❗ BITE! PRESS A / E TO REEL IN!'
+              : '🎣 Waiting for bite... (Press A to cancel)',
+          kind: 'fish_water',
+          title: 'Fishing Rod',
+          body: '',
+        };
+        this.pushHudState(false);
+        return;
+      }
+    }
 
     if (vx !== 0 || vy !== 0) {
       const len = Math.hypot(vx, vy);
@@ -4841,11 +5238,30 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
+    // Any River, Pond, or Small Lake Fishing Rod Prompt (when player owns the Fishing Rod!)
+    this.nearbyWaterTarget = null;
+    if (!closest && !this.descriptor.isInterior && !this.descriptor.key.startsWith('arena_') && this.hasFishingRod(save)) {
+      const waterPt = this.findAdjacentWaterTarget();
+      if (waterPt) {
+        this.nearbyWaterTarget = waterPt;
+        closest = {
+          id: 'cast_fishing_rod',
+          label: '🎣 Cast Fishing Rod (A / E)',
+          kind: 'fish_water',
+          title: 'Cast Fishing Rod',
+          body: '',
+        };
+      }
+    }
+
     const prevId = this.nearby?.id ?? null;
     this.nearby = closest;
     if (this.highlightRing) {
       if (closest && this.nearbyPvpPlayer) {
         this.highlightRing.setPosition(this.nearbyPvpPlayer.x, this.nearbyPvpPlayer.y);
+        this.highlightRing.setVisible(true);
+      } else if (closest && closest.kind === 'fish_water' && this.nearbyWaterTarget) {
+        this.highlightRing.setPosition(this.nearbyWaterTarget.x, this.nearbyWaterTarget.y);
         this.highlightRing.setVisible(true);
       } else if (closest && 'x' in closest && 'y' in closest) {
         this.highlightRing.setPosition((closest as WorldInteractable).x, (closest as WorldInteractable).y);
