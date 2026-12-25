@@ -313,19 +313,23 @@ export class WorldScene extends Phaser.Scene {
   private ghostFollowerLabel?: Phaser.GameObjects.Text;
   private ghostFollowTrail: { x: number; y: number }[] = [];
   private masterVancePip?: Phaser.GameObjects.Text;
-  // Map 5 Optional Fisherman + 3 Fish & Interactive Fishing Rod System (any River / Pond / Lake!)
+  // Map 5 Optional Fisherman + 3 Fish & Interactive Nano Banana Fishing Rod System (any River / Pond / Lake!)
   private fishermanPip?: Phaser.GameObjects.Text;
   private nearbyWaterTarget: { x: number; y: number; dir: Direction } | null = null;
   private fishingState: {
-    phase: 'waiting' | 'bite';
+    phase: 'casting' | 'waiting' | 'bite';
+    dir: Direction;
     waterX: number;
     waterY: number;
+    castTimers: Phaser.Time.TimerEvent[];
     biteTimer?: Phaser.Time.TimerEvent;
     escapeTimer?: Phaser.Time.TimerEvent;
     splashTimer?: Phaser.Time.TimerEvent;
     shakeTween?: Phaser.Tweens.Tween;
     objects: Phaser.GameObjects.GameObject[];
-    bobber?: Phaser.GameObjects.Container;
+    heroFishSprite?: Phaser.GameObjects.Sprite;
+    lineGfx?: Phaser.GameObjects.Graphics;
+    bobberImg?: Phaser.GameObjects.Image;
     statusText?: Phaser.GameObjects.Text;
   } | null = null;
   private boySprite?: Phaser.GameObjects.Image;
@@ -3339,9 +3343,39 @@ export class WorldScene extends Phaser.Scene {
     return null;
   }
 
+  private getFishingRodTipOffset(dir: Direction, phase: 'hold' | 'bend'): { x: number; y: number } {
+    // Exact Nano Banana rod tip pixel offsets (at 1.2x hero scale) for all 4 directions!
+    if (dir === 'right') return phase === 'bend' ? { x: 30, y: -6 } : { x: 28, y: -18 };
+    if (dir === 'left') return phase === 'bend' ? { x: -30, y: -6 } : { x: -28, y: -18 };
+    if (dir === 'down') return phase === 'bend' ? { x: 24, y: 20 } : { x: 22, y: 18 };
+    return phase === 'bend' ? { x: 14, y: -26 } : { x: 6, y: -32 };
+  }
+
+  private drawFishingLine(
+    gfx: Phaser.GameObjects.Graphics | undefined,
+    tipX: number,
+    tipY: number,
+    endX: number,
+    endY: number,
+    taut: boolean
+  ): void {
+    if (!gfx || !gfx.scene) return;
+    gfx.clear();
+    gfx.lineStyle(taut ? 2 : 1.5, taut ? 0xfef08a : 0xe0f2fe, taut ? 0.95 : 0.88);
+    const ctrlX = (tipX + endX) / 2;
+    const ctrlY = taut ? (tipY + endY) / 2 + 2 : Math.max(tipY, endY) - Math.abs(endY - tipY) * 0.15 + 8;
+    const curve = new Phaser.Curves.QuadraticBezier(
+      new Phaser.Math.Vector2(tipX, tipY),
+      new Phaser.Math.Vector2(ctrlX, ctrlY),
+      new Phaser.Math.Vector2(endX, endY)
+    );
+    curve.draw(gfx, 16);
+  }
+
   private cancelFishing(showToast = false, toastMsg = '🎣 Reeled the line back in.'): void {
     const fs = this.fishingState;
     if (!fs) return;
+    for (const tm of fs.castTimers) tm.remove(false);
     fs.biteTimer?.remove(false);
     fs.escapeTimer?.remove(false);
     fs.splashTimer?.remove(false);
@@ -3350,6 +3384,7 @@ export class WorldScene extends Phaser.Scene {
       if (obj && obj.scene) obj.destroy();
     }
     this.fishingState = null;
+    this.player?.setVisible(true);
 
     if (showToast && this.player && !this.sceneShutdown) {
       const t = this.add
@@ -3385,61 +3420,26 @@ export class WorldScene extends Phaser.Scene {
 
     const px = this.player.x;
     const py = this.player.y;
+    const dirRow = dir === 'down' ? 0 : dir === 'left' ? 1 : dir === 'right' ? 2 : 3;
+    const sheetKey = `${this.outfitId}_fishing`;
     const objects: Phaser.GameObjects.GameObject[] = [];
 
-    // Draw wooden fishing rod in player's hand + curved fishing line right to the bobber!
-    const gfx = this.add.graphics().setDepth(9);
-    const handX = px + (dir === 'left' ? -8 : dir === 'right' ? 8 : 6);
-    const handY = py - 2;
-    const tipX = handX + (waterX - handX) * 0.42;
-    const tipY = Math.min(handY, waterY) - 22;
+    // Hide base walking sprite & show dedicated 64x64 Nano Banana Fishing Hero Sprite (Windup -> Cast Swoosh -> Hold -> Bent Pull!)
+    let heroFishSprite: Phaser.GameObjects.Sprite | undefined;
+    if (this.textures.exists(sheetKey)) {
+      this.player.setVisible(false);
+      heroFishSprite = this.add
+        .sprite(px, py, sheetKey, dirRow * 4 + 0) // Frame 0 = Windup backswing!
+        .setScale(1.2)
+        .setDepth(6.4);
+      objects.push(heroFishSprite);
+    }
 
-    // Rod shaft
-    gfx.lineStyle(3, 0xb45309, 1);
-    gfx.beginPath();
-    gfx.moveTo(handX, handY);
-    gfx.lineTo(tipX, tipY);
-    gfx.strokePath();
-    gfx.lineStyle(1.5, 0xf59e0b, 0.9);
-    gfx.beginPath();
-    gfx.moveTo(handX, handY);
-    gfx.lineTo(tipX, tipY);
-    gfx.strokePath();
-
-    // Curved fishing line to water bobber
-    gfx.lineStyle(1.5, 0xe0f2fe, 0.9);
-    const curve = new Phaser.Curves.QuadraticBezier(
-      new Phaser.Math.Vector2(tipX, tipY),
-      new Phaser.Math.Vector2((tipX + waterX) / 2, Math.min(tipY, waterY) + 12),
-      new Phaser.Math.Vector2(waterX, waterY - 3)
-    );
-    curve.draw(gfx, 16);
-    objects.push(gfx);
-
-    // Expanding water ripple around bobber
-    const ripple = this.add.ellipse(waterX, waterY + 2, 24, 12, 0x38bdf8, 0.2).setDepth(7.5);
-    ripple.setStrokeStyle(1.5, 0xbae6fd, 0.85);
-    this.tweens.add({ targets: ripple, scaleX: 1.5, scaleY: 1.5, alpha: 0.05, duration: 900, repeat: -1 });
-    objects.push(ripple);
-
-    // Red & white pixel fishing bobber!
-    const bobber = this.add.container(waterX, waterY).setDepth(10);
-    const bobWhite = this.add.circle(0, 2, 5, 0xffffff, 1);
-    const bobRed = this.add.arc(0, 0, 5, 180, 360, false, 0xef4444, 1);
-    const bobOutline = this.add.circle(0, 1, 5.5).setStrokeStyle(1.5, 0x0f172a, 1);
-    bobber.add([bobWhite, bobRed, bobOutline]);
-    const idleBob = this.tweens.add({
-      targets: bobber,
-      y: waterY + 2.5,
-      duration: 520,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-    objects.push(bobber);
+    const lineGfx = this.add.graphics().setDepth(9.5);
+    objects.push(lineGfx);
 
     const statusText = this.add
-      .text(waterX, waterY - 24, '🎣 Waiting for a bite...', {
+      .text(waterX, waterY - 26, '🎣 Casting rod...', {
         fontFamily: 'Segoe UI, sans-serif',
         fontSize: '10px',
         fontStyle: 'bold',
@@ -3454,68 +3454,156 @@ export class WorldScene extends Phaser.Scene {
     objects.push(statusText);
 
     const stateObj: NonNullable<WorldScene['fishingState']> = {
-      phase: 'waiting',
+      phase: 'casting',
+      dir,
       waterX,
       waterY,
-      shakeTween: idleBob,
+      castTimers: [],
       objects,
-      bobber,
+      heroFishSprite,
+      lineGfx,
       statusText,
     };
     this.fishingState = stateObj;
 
-    // Random suspenseful bite delay (1.35s – 2.75s) -> then BOBBER SHAKES VIOLENTLY!
-    const delayMs = 1350 + Math.floor(Math.random() * 1400);
-    stateObj.biteTimer = this.time.delayedCall(delayMs, () => {
+    // PHASE 1 (0..160ms): Windup backswing -> PHASE 2 (160ms): Forward Cast Swoosh + Flying Bobber Arc into water!
+    const tCast = this.time.delayedCall(160, () => {
       if (this.sceneShutdown || this.fishingState !== stateObj) return;
-      stateObj.phase = 'bite';
-      soundFx.playAmbush(false);
+      stateObj.heroFishSprite?.setFrame(dirRow * 4 + 1); // Frame 1 = Forward cast swoosh!
+      soundFx.playUiConfirm();
 
-      // Stop gentle bob and SHAKE the hook/bobber violently!
-      stateObj.shakeTween?.stop();
-      if (stateObj.bobber) {
-        stateObj.shakeTween = this.tweens.add({
-          targets: stateObj.bobber,
-          x: { from: waterX - 6, to: waterX + 6 },
-          y: { from: waterY - 4, to: waterY + 6 },
-          duration: 52,
-          yoyo: true,
-          repeat: -1,
-        });
-      }
+      const tipOff = this.getFishingRodTipOffset(dir, 'hold');
+      const tipX = px + tipOff.x;
+      const tipY = py + tipOff.y;
 
-      // Splash burst particles around shaking bobber!
-      stateObj.splashTimer = this.time.addEvent({
-        delay: 190,
-        loop: true,
-        callback: () => {
+      // Nano Banana Bobber arcs smoothly from rod tip right into the river/pond water!
+      const bobberKey = this.textures.exists('fish_bobber_idle') ? 'fish_bobber_idle' : 'icon_fishing_rod';
+      const bobberImg = this.add.image(tipX, tipY, bobberKey).setScale(0.75).setDepth(10);
+      stateObj.bobberImg = bobberImg;
+      stateObj.objects.push(bobberImg);
+
+      const arcObj = { t: 0 };
+      this.tweens.add({
+        targets: arcObj,
+        t: 1,
+        duration: 240,
+        ease: 'Quad.easeOut',
+        onUpdate: () => {
           if (this.sceneShutdown || this.fishingState !== stateObj) return;
-          const ring = this.add.ellipse(waterX, waterY + 2, 18, 10, 0x7dd3fc, 0.45).setDepth(9);
-          this.tweens.add({
-            targets: ring,
-            scaleX: 2.2,
-            scaleY: 2.0,
-            alpha: 0,
-            duration: 340,
-            onComplete: () => ring.destroy(),
+          const u = arcObj.t;
+          const bx = Phaser.Math.Linear(tipX, waterX, u);
+          const by = Phaser.Math.Linear(tipY, waterY, u) - Math.sin(u * Math.PI) * 26;
+          bobberImg.setPosition(bx, by).setScale(0.75 + u * 0.25);
+          this.drawFishingLine(stateObj.lineGfx, tipX, tipY, bx, by - 4, false);
+        },
+        onComplete: () => {
+          if (this.sceneShutdown || this.fishingState !== stateObj) return;
+          // PHASE 3: Bobber splashes down -> Hero settles into Frame 2 (Steady Holding Rod)!
+          stateObj.phase = 'waiting';
+          stateObj.heroFishSprite?.setFrame(dirRow * 4 + 2);
+          stateObj.statusText?.setText('🎣 Waiting for a bite...');
+
+          // Landing water splash puff!
+          if (this.textures.exists('fish_bobber_splash')) {
+            const landSplash = this.add.image(waterX, waterY - 2, 'fish_bobber_splash').setScale(0.75).setDepth(11);
+            this.tweens.add({
+              targets: landSplash,
+              scale: 1.05,
+              alpha: 0,
+              duration: 260,
+              onComplete: () => landSplash.destroy(),
+            });
+          }
+          const ripple = this.add.ellipse(waterX, waterY + 3, 28, 13, 0x38bdf8, 0.2).setDepth(7.5);
+          ripple.setStrokeStyle(1.5, 0xbae6fd, 0.85);
+          this.tweens.add({ targets: ripple, scaleX: 1.5, scaleY: 1.5, alpha: 0.05, duration: 920, repeat: -1 });
+          stateObj.objects.push(ripple);
+
+          // Gentle floating bobber idle motion
+          stateObj.shakeTween = this.tweens.add({
+            targets: bobberImg,
+            y: waterY + 2.5,
+            duration: 540,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+            onUpdate: () => {
+              if (this.fishingState === stateObj) {
+                this.drawFishingLine(stateObj.lineGfx, tipX, tipY, bobberImg.x, bobberImg.y - 4, false);
+              }
+            },
+          });
+
+          this.pushHudState(false);
+
+          // Random suspenseful bite delay (1.3s – 2.65s) -> PHASE 4: BOBBER SPLASHES & SHAKES + ROD BENDS!
+          const delayMs = 1300 + Math.floor(Math.random() * 1350);
+          stateObj.biteTimer = this.time.delayedCall(delayMs, () => {
+            if (this.sceneShutdown || this.fishingState !== stateObj) return;
+            stateObj.phase = 'bite';
+            soundFx.playAmbush(false);
+
+            // Switch hero to Frame 3 = DRAMATICALLY BENT ROD WITH GOLDEN SPARKS!
+            stateObj.heroFishSprite?.setFrame(dirRow * 4 + 3);
+            const bendOff = this.getFishingRodTipOffset(dir, 'bend');
+            const bendTipX = px + bendOff.x;
+            const bendTipY = py + bendOff.y;
+
+            // Swap bobber to Nano Banana Splash Crown & SHAKE violently!
+            stateObj.shakeTween?.stop();
+            if (this.textures.exists('fish_bobber_splash')) {
+              bobberImg.setTexture('fish_bobber_splash').setScale(0.95);
+            }
+            stateObj.shakeTween = this.tweens.add({
+              targets: bobberImg,
+              x: { from: waterX - 6, to: waterX + 6 },
+              y: { from: waterY - 5, to: waterY + 5 },
+              duration: 55,
+              yoyo: true,
+              repeat: -1,
+              onUpdate: () => {
+                if (this.fishingState === stateObj) {
+                  this.drawFishingLine(stateObj.lineGfx, bendTipX, bendTipY, bobberImg.x, bobberImg.y - 4, true);
+                }
+              },
+            });
+
+            // Extra water splash rings around shaking bobber!
+            stateObj.splashTimer = this.time.addEvent({
+              delay: 190,
+              loop: true,
+              callback: () => {
+                if (this.sceneShutdown || this.fishingState !== stateObj) return;
+                const ring = this.add.ellipse(waterX, waterY + 2, 22, 11, 0x7dd3fc, 0.45).setDepth(9);
+                this.tweens.add({
+                  targets: ring,
+                  scaleX: 2.2,
+                  scaleY: 2.0,
+                  alpha: 0,
+                  duration: 340,
+                  onComplete: () => ring.destroy(),
+                });
+              },
+            });
+
+            stateObj.statusText
+              ?.setText('❗ BITE! PRESS A / E !')
+              .setColor('#fef08a')
+              .setBackgroundColor('#9f1239')
+              .setFontSize('12px');
+
+            this.pushHudState(false);
+
+            // 2.4 second reel window before the catch escapes!
+            stateObj.escapeTimer = this.time.delayedCall(2400, () => {
+              if (this.sceneShutdown || this.fishingState !== stateObj) return;
+              this.cancelFishing(true, '💨 Too slow! The catch escaped — cast again!');
+            });
           });
         },
       });
-
-      stateObj.statusText
-        ?.setText('❗ BITE! PRESS A / E !')
-        .setColor('#fef08a')
-        .setBackgroundColor('#9f1239')
-        .setFontSize('12px');
-
-      this.pushHudState(false);
-
-      // 2.4 second reel window before the catch escapes!
-      stateObj.escapeTimer = this.time.delayedCall(2400, () => {
-        if (this.sceneShutdown || this.fishingState !== stateObj) return;
-        this.cancelFishing(true, '💨 Too slow! The catch escaped — cast again!');
-      });
     });
+    stateObj.castTimers.push(tCast);
 
     this.pushHudState(false);
   }
@@ -4407,7 +4495,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.fishingState) {
       if (this.fishingState.phase === 'bite') {
         this.reelInFishingCatch();
-      } else {
+      } else if (this.fishingState.phase === 'waiting') {
         soundFx.playUiConfirm();
         this.cancelFishing(true, '🎣 Reeled in too early — wait for the hook to shake!');
       }
