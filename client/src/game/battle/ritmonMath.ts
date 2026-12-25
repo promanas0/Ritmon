@@ -35,14 +35,14 @@ export function calcStatsForLevel(
   };
 }
 
-/** Returns ordered learnset [{ level: 1, 5, 10, 15, 20 }] for any species. */
+/** Returns ordered learnset (7 level-gated moves: Lv.1, 5, 10, 15, 22, 32, 45) for any species. */
 export function getSpeciesLearnset(species: RitmonSpecies): { level: number; moveId: string }[] {
   if (species.learnset && species.learnset.length > 0) {
     return species.learnset;
   }
-  const levels = [1, 5, 10, 15, 20];
-  return species.moves.slice(0, 5).map((moveId, idx) => ({
-    level: levels[idx] ?? 20,
+  const levels = [1, 5, 10, 15, 22, 32, 45];
+  return species.moves.slice(0, 7).map((moveId, idx) => ({
+    level: levels[idx] ?? 45,
     moveId,
   }));
 }

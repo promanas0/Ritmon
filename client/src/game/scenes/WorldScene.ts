@@ -2804,6 +2804,102 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
+  /** Plays a dramatic 3-swing Nano Banana Woodcutter's Axe chop animation on the Map 3 Blocking Tree! */
+  private playAxeChopBlockingTree(): void {
+    if (!this.player || this.encounterLock || this.isTransitioning) return;
+    const bridge = this.getBridge();
+    this.encounterLock = true;
+    this.facing = 'right';
+    this.player.setVelocity(0, 0);
+
+    const px = this.player.x;
+    const py = this.player.y;
+    const treeX = MAP3_BLOCK_TREE_X * 32 + 16;
+    const treeY = 23.2 * 32 + 16;
+    const axeKey = `${this.outfitId}_axe`;
+    const dirRow = 2; // Facing right toward the blocking tree!
+
+    let heroAxe: Phaser.GameObjects.Sprite | undefined;
+    if (this.textures.exists(axeKey)) {
+      this.player.setVisible(false);
+      heroAxe = this.add.sprite(px, py, axeKey, dirRow * 3 + 0).setScale(1.2).setDepth(7.8);
+    }
+
+    const doSwing = (swingIdx: number) => {
+      if (this.sceneShutdown) return;
+      // Frame 0: Raised overhead windup
+      heroAxe?.setFrame(dirRow * 3 + 0);
+      this.time.delayedCall(150, () => {
+        if (this.sceneShutdown) return;
+        // Frame 1: Downward golden swoosh chop!
+        heroAxe?.setFrame(dirRow * 3 + 1);
+        soundFx.playHit(swingIdx === 2);
+        this.cameras.main.shake(140, swingIdx === 2 ? 0.008 : 0.004);
+
+        // Shake blocking tree & burst Nano Banana wood splinters!
+        for (const obj of this.blockingTreeObjects) {
+          this.tweens.add({ targets: obj, x: '+=5', duration: 48, yoyo: true, repeat: 2 });
+        }
+        if (this.textures.exists('axe_wood_burst')) {
+          const burst = this.add
+            .image(px + 34, py - 2, 'axe_wood_burst')
+            .setScale(swingIdx === 2 ? 1.35 : 0.95)
+            .setDepth(17);
+          this.tweens.add({
+            targets: burst,
+            scale: swingIdx === 2 ? 1.8 : 1.3,
+            alpha: 0,
+            duration: 320,
+            onComplete: () => burst.destroy(),
+          });
+        }
+
+        // Frame 2: Follow-through impact!
+        this.time.delayedCall(130, () => {
+          if (this.sceneShutdown) return;
+          heroAxe?.setFrame(dirRow * 3 + 2);
+          if (swingIdx < 2) {
+            this.time.delayedCall(140, () => doSwing(swingIdx + 1));
+          } else {
+            // Final 3rd chop shatters & clears the Blocking Tree!
+            this.time.delayedCall(170, () => {
+              if (this.sceneShutdown) return;
+              soundFx.playVictory();
+              heroAxe?.destroy();
+              this.player?.setVisible(true);
+              if (this.textures.exists('axe_wood_burst')) {
+                for (const dy of [-28, 0, 28]) {
+                  const bigBurst = this.add.image(treeX, treeY + dy, 'axe_wood_burst').setScale(1.4).setDepth(17);
+                  this.tweens.add({
+                    targets: bigBurst,
+                    scale: 2.0,
+                    alpha: 0,
+                    duration: 480,
+                    onComplete: () => bigBurst.destroy(),
+                  });
+                }
+              }
+              for (const obj of this.blockingTreeObjects) obj.destroy();
+              this.blockingTreeObjects = [];
+              this.interactables = this.interactables.filter((i) => i.id !== 'quest_map3_blocking_tree');
+              bridge.onUpdateAxeQuest?.('completed');
+              this.encounterLock = false;
+              this.openDialogue({
+                title: '🪓 Blocking Tree Chopped!',
+                body: 'With 3 mighty swings of your Woodcutter’s Axe, the giant fallen tree splits apart! The road east to Mountain Pass (Map 4) is now open! (+250 Coins)',
+                tag: 'ROAD CLEARED ✔',
+                portrait: '/sprites/icons/wood_axe.png',
+                actions: [{ id: 'close', label: '🎉 Head to Map 4!', variant: 'accept' }],
+              });
+            });
+          }
+        });
+      });
+    };
+
+    doSwing(0);
+  }
+
   private openWoodcutterDialogue(): void {
     const save = this.getBridge().getSave();
     soundFx.playUiConfirm();
@@ -3883,13 +3979,8 @@ export class WorldScene extends Phaser.Scene {
     }
 
     if (actionId === 'cut_blocking_tree') {
-      soundFx.playVictory();
-      this.cameras.main.shake(220, 0.006);
-      bridge.onUpdateAxeQuest?.('completed');
-      for (const obj of this.blockingTreeObjects) obj.destroy();
-      this.blockingTreeObjects = [];
-      this.interactables = this.interactables.filter((i) => i.id !== 'quest_map3_blocking_tree');
       this.dismissDialogue();
+      this.playAxeChopBlockingTree();
       return;
     }
 

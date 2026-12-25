@@ -171,6 +171,8 @@ export function BattleOverlay({
     from: 'player' | 'enemy';
     color: string;
     label: string;
+    vfxCol: number;
+    vfxRow: number;
     style:
       | 'fire_volley'
       | 'water_wave'
@@ -189,8 +191,12 @@ export function BattleOverlay({
     target: 'player' | 'enemy';
     color: string;
     style: 'slash' | 'burst' | 'bolt' | 'vortex' | 'smash';
+    hitCol: number;
+    hitRow: number;
+    hitClass: string;
     isApex?: boolean;
   } | null>(null);
+  const [shieldDome, setShieldDome] = useState<{ actor: 'player' | 'enemy'; id: number } | null>(null);
   const [arenaFlash, setArenaFlash] = useState<string | null>(null);
   const [arenaShake, setArenaShake] = useState<false | 'normal' | 'heavy'>(false);
   const [activeVfx, setActiveVfx] = useState<{
@@ -302,13 +308,22 @@ export function BattleOverlay({
     return 'energy_beam' as const;
   };
 
+  const resolveHitReaction = (move: MoveDef, isSlash: boolean) => {
+    // Maps every move to the matching cell on our 4x2 Nano Banana Opponent Hit FX Sheet (battle_hit_fx.png)!
+    if (move.category === 'status') return { hitCol: 0, hitRow: 1, hitClass: 'hit-react--shield' };
+    if (move.type === 'Electric') return { hitCol: 1, hitRow: 0, hitClass: 'hit-react--shock' };
+    if (move.type === 'Ice') return { hitCol: 2, hitRow: 0, hitClass: 'hit-react--freeze' };
+    if (move.type === 'Fire' || move.type === 'Dragon') return { hitCol: 0, hitRow: 0, hitClass: 'hit-react--burn' };
+    if (move.type === 'Water' || move.type === 'Wind') return { hitCol: 3, hitRow: 0, hitClass: 'hit-react--splash' };
+    if (move.type === 'Shadow' || move.type === 'Void' || move.type === 'Undead' || move.type === 'Poison') {
+      return { hitCol: 2, hitRow: 1, hitClass: 'hit-react--curse' };
+    }
+    if (isSlash || move.type === 'Steel') return { hitCol: 1, hitRow: 1, hitClass: 'hit-react--slash' };
+    return { hitCol: 3, hitRow: 1, hitClass: 'hit-react--smash' };
+  };
+
   /**
-   * High-impact, distinct elemental & physical battle choreography across all 70 Ritmon forms!
-   * - Callout banner shows Attacker + Elemental Move (+ Golden APEX badge for Lv.50 Upgraded forms!)
-   * - Physical: Combo X-Slash Dash, High-Arc Leap Slam, or Speed Tackle Rush!
-   * - Elemental Ranged/AoE: 10 distinct animated VFX (3-Fireball Volley, Sky Lightning Bolt, Tidal Wave,
-   *   4-Icicle Barrage, Swirling Leaf/Poison Storm, Shadow Vortex, Crashing Meteor, Wind Cyclone, Fairy Starlight!)
-   * - Every hit pops 8-way radial elemental sparks, shockwave rings, sprite sheet burst, and scaled screen quake!
+   * High-impact, distinct Nano Banana pixel-art battle choreography across all 70 Ritmon forms!
    */
   const playAttackAnimation = async (
     actor: 'player' | 'enemy',
@@ -320,10 +335,11 @@ export function BattleOverlay({
     const actorMon = actor === 'player' ? pMon : eMon;
     const isApex = Boolean(actorMon?.isUpgraded);
     const color = TYPE_COLORS[move.type] ?? '#38bdf8';
-    const isSlash = move.animation === 'slash_combo' || /slash|claw|blade|cut|fang|bite/i.test(move.name);
-    const isHeavySlam = /slam|smash|crush|stomp|quake|meteor|hammer|tusk|horn/i.test(move.name);
+    const isSlash = move.animation === 'slash_combo' || /slash|claw|blade|sword|cut|fang|bite/i.test(move.name);
+    const isHeavySlam = /slam|smash|crush|stomp|quake|meteor|hammer|tusk|horn|tackle/i.test(move.name);
     const isPhysicalRush =
       move.category === 'physical' || move.animation === 'lunge_tackle' || move.animation === 'slash_combo';
+    const cell = vfxSheet?.cells?.[move.vfx] ?? { col: 0, row: 0 };
 
     soundFx.playAttack(move.type, move.category);
     setMoveCallout({
@@ -337,11 +353,16 @@ export function BattleOverlay({
     });
 
     if (move.category === 'status') {
+      // Defensive / Shield / Buff moves (Black Shield, Steel Fortress, Aqua Shield!) wrap caster in the Nano Banana Hex Dome!
       setCastActor({ actor, color, isApex });
+      setShieldDome({ actor, id: Date.now() });
+      setActiveVfx({ target: actor, col: cell.col, row: cell.row, color, isPower: true });
       if (dmgText) setDmgPopup({ id: Date.now(), target: actor, text: dmgText });
-      await wait(520);
+      await wait(620);
       setCastActor(null);
-      await wait(300);
+      setShieldDome(null);
+      setActiveVfx(null);
+      await wait(260);
       setDmgPopup(null);
       setMoveCallout(null);
       return;
@@ -356,8 +377,16 @@ export function BattleOverlay({
       await wait(style === 'leap' ? 290 : 250);
     } else {
       setCastActor({ actor, color, isApex });
-      await wait(190);
-      setProjectile({ from: actor, color, label: move.type.toUpperCase(), style: projStyle, isApex });
+      await wait(170);
+      setProjectile({
+        from: actor,
+        color,
+        label: move.type.toUpperCase(),
+        vfxCol: cell.col,
+        vfxRow: cell.row,
+        style: projStyle,
+        isApex,
+      });
       await wait(360);
       setProjectile(null);
       setCastActor(null);
@@ -377,15 +406,24 @@ export function BattleOverlay({
             ? 'smash'
             : 'burst';
 
-    const cell = vfxSheet?.cells?.[move.vfx] ?? { col: 0, row: 0 };
+    const hitReact = resolveHitReaction(move, isSlash);
     setActiveVfx({ target, col: cell.col, row: cell.row, color, isPower: !isPhysicalRush || isApex });
-    setImpactFx({ id: Date.now(), target, color, style: impactStyle, isApex });
+    setImpactFx({
+      id: Date.now(),
+      target,
+      color,
+      style: impactStyle,
+      hitCol: hitReact.hitCol,
+      hitRow: hitReact.hitRow,
+      hitClass: hitReact.hitClass,
+      isApex,
+    });
     setHitShake(target);
     setArenaShake(superEff || isApex || impactStyle === 'smash' ? 'heavy' : 'normal');
     setArenaFlash(color);
     if (dmgText) setDmgPopup({ id: Date.now(), target, text: dmgText, superEff });
 
-    await wait(440);
+    await wait(480);
     setLungeActor(null);
     setCastActor(null);
     setActiveVfx(null);
@@ -393,7 +431,7 @@ export function BattleOverlay({
     setHitShake(null);
     setArenaShake(false);
     setArenaFlash(null);
-    await wait(340);
+    await wait(320);
     setDmgPopup(null);
     setMoveCallout(null);
   };
@@ -708,7 +746,7 @@ export function BattleOverlay({
       onConsumeItem(item.id);
       soundFx.playSummon();
       pushLog(`You threw a ${item.name} at wild ${eMon.species.name}...`);
-      setProjectile({ from: 'player', color: '#c084fc', label: 'RIT ORB', style: 'energy_beam' });
+      setProjectile({ from: 'player', color: '#c084fc', label: 'RIT ORB', vfxCol: 2, vfxRow: 2, style: 'energy_beam' });
       await wait(280);
       setProjectile(null);
       const cell = vfxSheet?.cells?.['void_beam'] ?? { col: 3, row: 3 };
@@ -949,7 +987,21 @@ export function BattleOverlay({
           />
         )}
 
-        {/* 10 DISTINCT ELEMENTAL ATTACK ANIMATIONS ACROSS ALL 70 RITMON FORMS! */}
+        {/* NANO BANANA FLYING POWER SPRITE + ELEMENTAL ATTACK EFFECTS ACROSS ALL 70 RITMON FORMS! */}
+        {projectile && (
+          <div
+            className={`battle-vfx-flyer pixel-art ${
+              projectile.from === 'player' ? 'battle-vfx-flyer--to-enemy' : 'battle-vfx-flyer--to-player'
+            } ${projectile.isApex ? 'battle-vfx-flyer--apex' : ''}`}
+            style={{
+              backgroundImage: `url('/sprites/effects/battle_vfx.png')`,
+              backgroundPosition: `${-projectile.vfxCol * 144}px ${-projectile.vfxRow * 144}px`,
+              backgroundSize: '576px 576px',
+              filter: `drop-shadow(0 0 16px ${projectile.color})`,
+            }}
+          />
+        )}
+
         {projectile && projectile.style === 'lightning_bolt' && (
           <div
             className={`battle-fx-lightning ${
@@ -1086,7 +1138,7 @@ export function BattleOverlay({
             </div>
 
             <div
-              className={`battle-platform battle-platform--player ${hitShake === 'player' ? 'shake-hit' : ''} ${
+              className={`battle-platform battle-platform--player ${hitShake === 'player' ? `shake-hit ${impactFx?.target === 'player' ? impactFx.hitClass : ''}` : ''} ${
                 lungeActor?.actor === 'player'
                   ? lungeActor.style === 'leap'
                     ? 'leap-player'
@@ -1096,6 +1148,17 @@ export function BattleOverlay({
                   : ''
               } ${castActor?.actor === 'player' ? 'cast-recoil-player' : ''}`}
             >
+              {shieldDome?.actor === 'player' && (
+                <div
+                  key={shieldDome.id}
+                  className="battle-shield-dome pixel-art"
+                  style={{
+                    backgroundImage: `url('/sprites/effects/battle_hit_fx.png')`,
+                    backgroundPosition: '0px -176px',
+                    backgroundSize: '704px 352px',
+                  }}
+                />
+              )}
               {castActor?.actor === 'player' && (
                 <div
                   className={`cast-charge-aura ${castActor.isApex ? 'cast-charge-aura--apex' : ''}`}
@@ -1146,6 +1209,15 @@ export function BattleOverlay({
               )}
               {impactFx?.target === 'player' && (
                 <div key={impactFx.id} className="battle-impact-layer" aria-hidden="true">
+                  <div
+                    className={`battle-hit-sprite pixel-art ${impactFx.isApex ? 'battle-hit-sprite--apex' : ''}`}
+                    style={{
+                      backgroundImage: `url('/sprites/effects/battle_hit_fx.png')`,
+                      backgroundPosition: `${-impactFx.hitCol * 168}px ${-impactFx.hitRow * 168}px`,
+                      backgroundSize: '672px 336px',
+                      filter: `drop-shadow(0 0 18px ${impactFx.color})`,
+                    }}
+                  />
                   {impactFx.style === 'slash' && (
                     <div className="battle-fx-xslash" style={{ color: impactFx.color }} />
                   )}
@@ -1223,7 +1295,7 @@ export function BattleOverlay({
             </div>
 
             <div
-              className={`battle-platform battle-platform--enemy ${hitShake === 'enemy' ? 'shake-hit' : ''} ${
+              className={`battle-platform battle-platform--enemy ${hitShake === 'enemy' ? `shake-hit ${impactFx?.target === 'enemy' ? impactFx.hitClass : ''}` : ''} ${
                 lungeActor?.actor === 'enemy'
                   ? lungeActor.style === 'leap'
                     ? 'leap-enemy'
@@ -1233,6 +1305,17 @@ export function BattleOverlay({
                   : ''
               } ${castActor?.actor === 'enemy' ? 'cast-recoil-enemy' : ''}`}
             >
+              {shieldDome?.actor === 'enemy' && (
+                <div
+                  key={shieldDome.id}
+                  className="battle-shield-dome pixel-art"
+                  style={{
+                    backgroundImage: `url('/sprites/effects/battle_hit_fx.png')`,
+                    backgroundPosition: '0px -176px',
+                    backgroundSize: '704px 352px',
+                  }}
+                />
+              )}
               {castActor?.actor === 'enemy' && (
                 <div
                   className={`cast-charge-aura ${castActor.isApex ? 'cast-charge-aura--apex' : ''}`}
@@ -1262,6 +1345,15 @@ export function BattleOverlay({
               )}
               {impactFx?.target === 'enemy' && (
                 <div key={impactFx.id} className="battle-impact-layer" aria-hidden="true">
+                  <div
+                    className={`battle-hit-sprite pixel-art ${impactFx.isApex ? 'battle-hit-sprite--apex' : ''}`}
+                    style={{
+                      backgroundImage: `url('/sprites/effects/battle_hit_fx.png')`,
+                      backgroundPosition: `${-impactFx.hitCol * 168}px ${-impactFx.hitRow * 168}px`,
+                      backgroundSize: '672px 336px',
+                      filter: `drop-shadow(0 0 18px ${impactFx.color})`,
+                    }}
+                  />
                   {impactFx.style === 'slash' && (
                     <div className="battle-fx-xslash" style={{ color: impactFx.color }} />
                   )}

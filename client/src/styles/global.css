@@ -3275,7 +3275,161 @@ input:focus-visible {
   }
 }
 
-/* Impact X-Slash & 8-Direction Elemental Sparks */
+/* Impact X-Slash, Nano Banana Opponent Hit Reactions, Flying Power Sprites & Black Shield Dome */
+.battle-vfx-flyer {
+  position: absolute;
+  inline-size: 144px;
+  block-size: 144px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  z-index: 22;
+}
+
+.battle-vfx-flyer--to-enemy {
+  inset-inline-start: 22%;
+  inset-block-start: 44%;
+  animation: vfxFlyToEnemy 350ms cubic-bezier(0.22, 0.85, 0.35, 1) forwards;
+}
+
+.battle-vfx-flyer--to-player {
+  inset-inline-start: 68%;
+  inset-block-start: 38%;
+  animation: vfxFlyToPlayer 350ms cubic-bezier(0.22, 0.85, 0.35, 1) forwards;
+}
+
+.battle-vfx-flyer--apex {
+  filter: drop-shadow(0 0 26px #facc15) !important;
+}
+
+@keyframes vfxFlyToEnemy {
+  0% {
+    transform: translate(-50%, -50%) scale(0.55);
+    opacity: 0.9;
+  }
+  55% {
+    transform: translate(22vw, -4vh) scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(46vw, -6vh) scale(1.32);
+    opacity: 0.95;
+  }
+}
+
+@keyframes vfxFlyToPlayer {
+  0% {
+    transform: translate(-50%, -50%) scaleX(-1) scale(0.55);
+    opacity: 0.9;
+  }
+  55% {
+    transform: translate(-22vw, 4vh) scaleX(-1) scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-46vw, 6vh) scaleX(-1) scale(1.32);
+    opacity: 0.95;
+  }
+}
+
+.battle-hit-sprite {
+  position: absolute;
+  inline-size: 168px;
+  block-size: 168px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  z-index: 23;
+  animation: hitSpritePop 460ms cubic-bezier(0.18, 0.9, 0.3, 1) forwards;
+}
+
+.battle-hit-sprite--apex {
+  animation: hitSpritePopApex 480ms cubic-bezier(0.18, 0.9, 0.3, 1) forwards;
+}
+
+@keyframes hitSpritePop {
+  0% {
+    transform: scale(0.42);
+    opacity: 0;
+  }
+  32% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(1.06);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.26);
+    opacity: 0;
+  }
+}
+
+@keyframes hitSpritePopApex {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  32% {
+    transform: scale(1.42);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(1.25);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.52);
+    opacity: 0;
+  }
+}
+
+.battle-shield-dome {
+  position: absolute;
+  inline-size: 176px;
+  block-size: 176px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  z-index: 20;
+  filter: drop-shadow(0 0 22px #a855f7) drop-shadow(0 0 12px #facc15);
+  animation: shieldDomeRise 600ms ease-out forwards;
+}
+
+@keyframes shieldDomeRise {
+  0% {
+    transform: scale(0.55);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(1.12);
+    opacity: 0.96;
+  }
+  75% {
+    transform: scale(1.04);
+    opacity: 0.92;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+/* Elemental Opponent Hit-Tint Recoils */
+.hit-react--burn img {
+  filter: brightness(1.45) sepia(1) hue-rotate(-30deg) saturate(4) !important;
+}
+.hit-react--shock img {
+  filter: brightness(1.7) sepia(1) hue-rotate(15deg) saturate(4) !important;
+}
+.hit-react--freeze img {
+  filter: brightness(1.35) sepia(1) hue-rotate(155deg) saturate(3.5) !important;
+}
+.hit-react--curse img {
+  filter: brightness(0.75) sepia(1) hue-rotate(245deg) saturate(4.5) !important;
+}
+.hit-react--splash img {
+  filter: brightness(1.3) sepia(1) hue-rotate(175deg) saturate(2.8) !important;
+}
+
 .battle-impact-layer {
   position: absolute;
   inset: 0;

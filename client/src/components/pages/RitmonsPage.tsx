@@ -7,10 +7,11 @@ interface RitmonsPageProps {
   ritmons: RitmonSpecies[];
   moves: MoveDef[];
   onToggleTeam: (instanceId: string) => void;
+  onToggleMove?: (instanceId: string, moveId: string) => void;
   onBack: () => void;
 }
 
-export function RitmonsPage({ save, ritmons, moves, onToggleTeam, onBack }: RitmonsPageProps) {
+export function RitmonsPage({ save, ritmons, moves, onToggleTeam, onToggleMove, onBack }: RitmonsPageProps) {
   const [tab, setTab] = useState<'owned' | 'dex'>('owned');
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('ALL');
@@ -274,8 +275,13 @@ export function RitmonsPage({ save, ritmons, moves, onToggleTeam, onBack }: Ritm
                 </div>
               )}
 
-              <h3 className="inspector-subhead">
-                Skill Unlocks (Lv.1 / Lv.5 / Lv.10 / Lv.15 / Lv.20)
+              <h3 className="inspector-subhead" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
+                <span>7 Power Moves (Choose 4 for Battle)</span>
+                {selectedOwned && (
+                  <span className="panel-badge" style={{ fontSize: '0.66rem' }}>
+                    ACTIVE: {activeMoveIds.length}/4
+                  </span>
+                )}
               </h3>
               <div className="moves-list">
                 {learnset.map((entry) => {
@@ -283,6 +289,7 @@ export function RitmonsPage({ save, ritmons, moves, onToggleTeam, onBack }: Ritm
                   if (!mv) return null;
                   const isActive = activeMoveIds.includes(entry.moveId);
                   const isUnlocked = selectedOwned ? selectedOwned.level >= entry.level : entry.level <= inspectLevel;
+                  const canToggle = Boolean(selectedOwned && isUnlocked && onToggleMove);
                   return (
                     <div
                       key={`${entry.level}_${entry.moveId}`}
@@ -297,13 +304,30 @@ export function RitmonsPage({ save, ritmons, moves, onToggleTeam, onBack }: Ritm
                           {isUnlocked ? '' : '🔒 '}
                           {mv.name}
                         </strong>
-                        <span className="type-chip">
-                          {isActive ? 'EQUIPPED' : `LV.${entry.level}`} · {mv.type}
-                        </span>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                          <span className="type-chip">
+                            LV.{entry.level} · {mv.type}
+                          </span>
+                          {canToggle && (
+                            <button
+                              type="button"
+                              className={`rpg-btn ${isActive ? '' : 'rpg-btn--gold'}`}
+                              style={{
+                                padding: '0.16rem 0.48rem',
+                                fontSize: '0.64rem',
+                                borderColor: isActive ? '#4ade80' : undefined,
+                                color: isActive ? '#86efac' : undefined,
+                              }}
+                              onClick={() => onToggleMove?.(selectedOwned!.instanceId, entry.moveId)}
+                            >
+                              {isActive ? '✔ IN BATTLE' : activeMoveIds.length >= 4 ? '⇄ SWAP IN' : '+ EQUIP'}
+                            </button>
+                          )}
+                        </div>
                       </div>
                       <div className="move-row-meta">
                         <span>{mv.category.toUpperCase()}</span>
-                        <span>PWR {mv.power || 'BUFF'}</span>
+                        <span>PWR {mv.power || 'SHIELD/BUFF'}</span>
                         <span>ACC {mv.accuracy}%</span>
                       </div>
                     </div>

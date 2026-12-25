@@ -1,10 +1,10 @@
 {
   "vfxSheet": {
     "path": "public/sprites/effects/battle_vfx.png",
-    "width": 256,
-    "height": 256,
-    "frameWidth": 64,
-    "frameHeight": 64,
+    "width": 512,
+    "height": 512,
+    "frameWidth": 128,
+    "frameHeight": 128,
     "columns": 4,
     "rows": 4,
     "cells": {
@@ -12,63 +12,111 @@
         "col": 0,
         "row": 0
       },
-      "claw_slash": {
+      "fire_blast": {
         "col": 1,
         "row": 0
       },
       "ember_spark": {
+        "col": 1,
+        "row": 0
+      },
+      "fire_storm": {
         "col": 2,
         "row": 0
       },
-      "fire_blast": {
+      "black_shield": {
         "col": 3,
         "row": 0
       },
-      "water_splash": {
+      "sky_thunder": {
         "col": 0,
         "row": 1
       },
-      "hydro_surge": {
+      "thunder_bolt": {
+        "col": 0,
+        "row": 1
+      },
+      "ice_sword": {
         "col": 1,
         "row": 1
       },
       "ice_shard": {
-        "col": 2,
+        "col": 1,
         "row": 1
       },
       "blizzard_burst": {
-        "col": 3,
+        "col": 1,
+        "row": 1
+      },
+      "water_splash": {
+        "col": 2,
+        "row": 1
+      },
+      "hydro_surge": {
+        "col": 2,
         "row": 1
       },
       "razor_leaf": {
+        "col": 3,
+        "row": 1
+      },
+      "vine_whip": {
+        "col": 3,
+        "row": 1
+      },
+      "leaf_storm": {
+        "col": 3,
+        "row": 1
+      },
+      "venom_splash": {
         "col": 0,
         "row": 2
       },
-      "vine_whip": {
+      "venom_nova": {
+        "col": 0,
+        "row": 2
+      },
+      "shadow_claw": {
         "col": 1,
         "row": 2
       },
-      "thunder_bolt": {
+      "void_beam": {
         "col": 2,
         "row": 2
       },
-      "venom_splash": {
-        "col": 3,
+      "void_rift": {
+        "col": 2,
         "row": 2
       },
       "rock_smash": {
+        "col": 3,
+        "row": 2
+      },
+      "meteor_crash": {
+        "col": 3,
+        "row": 2
+      },
+      "claw_slash": {
         "col": 0,
         "row": 3
       },
-      "wind_gust": {
+      "iron_blade": {
+        "col": 0,
+        "row": 3
+      },
+      "dragon_breath": {
         "col": 1,
         "row": 3
       },
-      "shadow_claw": {
+      "wind_gust": {
         "col": 2,
         "row": 3
       },
-      "void_beam": {
+      "wind_cyclone": {
+        "col": 2,
+        "row": 3
+      },
+      "starlight_burst": {
         "col": 3,
         "row": 3
       }
@@ -804,6 +852,222 @@
       "vfx": "void_beam",
       "animation": "aoe_burst",
       "desc": "Unleashes a devastating dark-matter black-hole beam."
+    },
+    {
+      "id": "black_shield",
+      "name": "Black Shield",
+      "type": "Shadow",
+      "category": "status",
+      "power": 0,
+      "accuracy": 100,
+      "pp": 15,
+      "vfx": "black_shield",
+      "animation": "status_buff",
+      "status": {
+        "effect": "defense_up",
+        "chance": 1
+      },
+      "desc": "Summons an impenetrable dark-gold Black Shield dome to sharply raise defense."
+    },
+    {
+      "id": "fire_storm",
+      "name": "Fire Storm",
+      "type": "Fire",
+      "category": "special",
+      "power": 115,
+      "accuracy": 88,
+      "pp": 6,
+      "vfx": "fire_storm",
+      "animation": "aoe_burst",
+      "status": {
+        "effect": "burn",
+        "chance": 0.3
+      },
+      "desc": "Engulfs the arena in a towering swirling pillar of blazing inferno."
+    },
+    {
+      "id": "sky_thunder",
+      "name": "Sky Thunder",
+      "type": "Electric",
+      "category": "special",
+      "power": 115,
+      "accuracy": 88,
+      "pp": 6,
+      "vfx": "sky_thunder",
+      "animation": "lightning_strike",
+      "status": {
+        "effect": "paralyze",
+        "chance": 0.3
+      },
+      "desc": "Calls down a cataclysmic bolt of Sky Thunder directly onto the opponent."
+    },
+    {
+      "id": "ice_sword",
+      "name": "Ice Sword",
+      "type": "Ice",
+      "category": "physical",
+      "power": 92,
+      "accuracy": 95,
+      "pp": 12,
+      "vfx": "ice_sword",
+      "animation": "slash_combo",
+      "status": {
+        "effect": "freeze",
+        "chance": 0.2
+      },
+      "desc": "Forges a giant crystalline Ice Sword to cleave straight through the enemy."
+    },
+    {
+      "id": "aqua_shield",
+      "name": "Aqua Shield",
+      "type": "Water",
+      "category": "status",
+      "power": 0,
+      "accuracy": 100,
+      "pp": 15,
+      "vfx": "black_shield",
+      "animation": "status_buff",
+      "status": {
+        "effect": "defense_up",
+        "chance": 1
+      },
+      "desc": "Wraps the user in a shimmering high-pressure water barrier."
+    },
+    {
+      "id": "iron_blade",
+      "name": "Iron Blade",
+      "type": "Steel",
+      "category": "physical",
+      "power": 95,
+      "accuracy": 95,
+      "pp": 12,
+      "vfx": "iron_blade",
+      "animation": "slash_combo",
+      "desc": "Unleashes a gleaming cross-slash of forged steel energy."
+    },
+    {
+      "id": "meteor_crash",
+      "name": "Meteor Crash",
+      "type": "Rock",
+      "category": "physical",
+      "power": 110,
+      "accuracy": 88,
+      "pp": 8,
+      "vfx": "meteor_crash",
+      "animation": "aoe_burst",
+      "desc": "Drops a blazing meteor boulder from above to shatter the battlefield."
+    },
+    {
+      "id": "dragon_meteor",
+      "name": "Dragon Meteor",
+      "type": "Dragon",
+      "category": "special",
+      "power": 120,
+      "accuracy": 85,
+      "pp": 5,
+      "vfx": "dragon_breath",
+      "animation": "aoe_burst",
+      "desc": "Rains down crimson draconic comets with devastating force."
+    },
+    {
+      "id": "venom_nova",
+      "name": "Venom Nova",
+      "type": "Poison",
+      "category": "special",
+      "power": 108,
+      "accuracy": 90,
+      "pp": 8,
+      "vfx": "venom_nova",
+      "animation": "aoe_burst",
+      "status": {
+        "effect": "poison",
+        "chance": 0.35
+      },
+      "desc": "Detonates a volatile wave of toxic acid across the target."
+    },
+    {
+      "id": "leaf_storm",
+      "name": "Leaf Storm",
+      "type": "Grass",
+      "category": "special",
+      "power": 112,
+      "accuracy": 90,
+      "pp": 8,
+      "vfx": "leaf_storm",
+      "animation": "aoe_burst",
+      "desc": "Whips up a furious cyclone of razor-sharp emerald leaves."
+    },
+    {
+      "id": "void_rift",
+      "name": "Void Rift",
+      "type": "Void",
+      "category": "special",
+      "power": 125,
+      "accuracy": 85,
+      "pp": 5,
+      "vfx": "void_rift",
+      "animation": "aoe_burst",
+      "desc": "Tears open a cosmic black-hole rift that crushes everything in sight."
+    },
+    {
+      "id": "starlight_burst",
+      "name": "Starlight Burst",
+      "type": "Fairy",
+      "category": "special",
+      "power": 100,
+      "accuracy": 95,
+      "pp": 10,
+      "vfx": "starlight_burst",
+      "animation": "aoe_burst",
+      "desc": "Fires a radiant prism burst of twinkling fairy starlight."
+    },
+    {
+      "id": "hurricane_fang",
+      "name": "Hurricane Fang",
+      "type": "Wind",
+      "category": "physical",
+      "power": 96,
+      "accuracy": 95,
+      "pp": 10,
+      "vfx": "wind_cyclone",
+      "animation": "slash_combo",
+      "desc": "Tears into the opponent wrapped in a slicing gale cyclone."
+    },
+    {
+      "id": "phantom_slash",
+      "name": "Phantom Slash",
+      "type": "Shadow",
+      "category": "physical",
+      "power": 102,
+      "accuracy": 95,
+      "pp": 10,
+      "vfx": "shadow_claw",
+      "animation": "slash_combo",
+      "desc": "Slices through defenses with triple spectral shadow blades."
+    },
+    {
+      "id": "cursed_grasp",
+      "name": "Cursed Grasp",
+      "type": "Undead",
+      "category": "special",
+      "power": 104,
+      "accuracy": 90,
+      "pp": 8,
+      "vfx": "void_rift",
+      "animation": "aoe_burst",
+      "desc": "Summons ancient spectral flames to grip and drain the foe."
+    },
+    {
+      "id": "titan_tackle",
+      "name": "Titan Tackle",
+      "type": "Normal",
+      "category": "physical",
+      "power": 100,
+      "accuracy": 95,
+      "pp": 10,
+      "vfx": "tackle_impact",
+      "animation": "lunge_tackle",
+      "desc": "An unstoppable full-force charge that shakes the entire arena."
     }
   ]
 }

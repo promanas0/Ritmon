@@ -631,6 +631,38 @@ export function useGameStore() {
     [updateSave]
   );
 
+  /** Equip / unequip any unlocked move from a Ritmon's 7-move learnset into its 4 active battle slots! */
+  const toggleRitmonMove = useCallback(
+    (instanceId: string, moveId: string) => {
+      const spMap = new Map(ritmons.map((r) => [r.id, r]));
+      updateSave((prev) => ({
+        ...prev,
+        collection: prev.collection.map((c) => {
+          if (c.instanceId !== instanceId) return c;
+          const sp = spMap.get(c.speciesId);
+          const current = c.learnedMoves && c.learnedMoves.length > 0
+            ? [...c.learnedMoves]
+            : sp
+              ? sp.learnset?.filter((e) => e.level <= c.level).map((e) => e.moveId).slice(-4) ?? sp.moves.slice(0, 4)
+              : [];
+          const idx = current.indexOf(moveId);
+          if (idx >= 0) {
+            // Keep at least 1 active battle move equipped
+            if (current.length <= 1) return c;
+            current.splice(idx, 1);
+            return { ...c, learnedMoves: current };
+          }
+          if (current.length < 4) {
+            return { ...c, learnedMoves: [...current, moveId] };
+          }
+          // Already 4 equipped -> rotate oldest slot out and equip the newly selected move!
+          return { ...c, learnedMoves: [...current.slice(1), moveId] };
+        }),
+      }));
+    },
+    [ritmons, updateSave]
+  );
+
   const skipPendingMoveLearn = useCallback(() => {
     setPendingMoveLearns((prev) => prev.slice(1));
   }, []);
@@ -1109,6 +1141,7 @@ export function useGameStore() {
     claimCaveTreasure,
     healAllRitmons,
     replaceRitmonMove,
+    toggleRitmonMove,
     skipPendingMoveLearn,
     applyBattleResult,
     setLostGirlQuest,

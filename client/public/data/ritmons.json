@@ -36,8 +36,11 @@
       "moves": [
         "tackle",
         "vine_whip",
+        "black_shield",
         "razor_leaf",
-        "thorn_crush"
+        "thorn_crush",
+        "solar_bloom",
+        "leaf_storm"
       ],
       "evolvesTo": "plantbeast",
       "evolveLevel": 50,
@@ -58,15 +61,23 @@
         },
         {
           "level": 10,
-          "moveId": "razor_leaf"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
+          "moveId": "razor_leaf"
+        },
+        {
+          "level": 22,
           "moveId": "thorn_crush"
         },
         {
-          "level": 20,
+          "level": 32,
           "moveId": "solar_bloom"
+        },
+        {
+          "level": 45,
+          "moveId": "leaf_storm"
         }
       ],
       "upgradeName": "Plantbeast",
@@ -99,8 +110,11 @@
       "moves": [
         "tackle",
         "ember_spark",
+        "black_shield",
         "flame_charge",
-        "lava_eruption"
+        "fire_blast",
+        "lava_eruption",
+        "fire_storm"
       ],
       "evolvesTo": "flamekong",
       "evolveLevel": 50,
@@ -121,15 +135,23 @@
         },
         {
           "level": 10,
-          "moveId": "flame_charge"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
+          "moveId": "flame_charge"
+        },
+        {
+          "level": 22,
+          "moveId": "fire_blast"
+        },
+        {
+          "level": 32,
           "moveId": "lava_eruption"
         },
         {
-          "level": 20,
-          "moveId": "fire_blast"
+          "level": 45,
+          "moveId": "fire_storm"
         }
       ],
       "upgradeName": "Flamekong",
@@ -162,8 +184,11 @@
       "moves": [
         "tackle",
         "water_splash",
+        "aqua_shield",
         "aqua_tackle",
-        "hydro_surge"
+        "hydro_surge",
+        "tidal_crush",
+        "ice_sword"
       ],
       "evolvesTo": "oceanlurker",
       "evolveLevel": 50,
@@ -184,15 +209,23 @@
         },
         {
           "level": 10,
-          "moveId": "aqua_tackle"
+          "moveId": "aqua_shield"
         },
         {
           "level": 15,
+          "moveId": "aqua_tackle"
+        },
+        {
+          "level": 22,
           "moveId": "hydro_surge"
         },
         {
-          "level": 20,
+          "level": 32,
           "moveId": "tidal_crush"
+        },
+        {
+          "level": 45,
+          "moveId": "ice_sword"
         }
       ],
       "upgradeName": "Oceanlurker",
@@ -225,8 +258,11 @@
       "moves": [
         "tackle",
         "rock_throw",
+        "steel_fortress",
+        "rock_smash",
+        "sand_tomb",
         "body_slam",
-        "sand_tomb"
+        "meteor_crash"
       ],
       "evolvesTo": "sandwarrior",
       "evolveLevel": 50,
@@ -247,15 +283,23 @@
         },
         {
           "level": 10,
-          "moveId": "body_slam"
+          "moveId": "steel_fortress"
         },
         {
           "level": 15,
+          "moveId": "rock_smash"
+        },
+        {
+          "level": 22,
           "moveId": "sand_tomb"
         },
         {
-          "level": 20,
-          "moveId": "rock_smash"
+          "level": 32,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 45,
+          "moveId": "meteor_crash"
         }
       ],
       "upgradeName": "Sandwarrior",
@@ -286,10 +330,13 @@
         "spe": 68
       },
       "moves": [
-        "tackle",
+        "quick_claw",
         "shadow_sneak",
+        "black_shield",
         "shadow_claw",
-        "void_pulse"
+        "nightmare_pulse",
+        "phantom_slash",
+        "void_rift"
       ],
       "evolvesTo": "nightbeast",
       "evolveLevel": 50,
@@ -302,7 +349,7 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "tackle"
+          "moveId": "quick_claw"
         },
         {
           "level": 5,
@@ -310,15 +357,23 @@
         },
         {
           "level": 10,
-          "moveId": "shadow_claw"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "void_pulse"
+          "moveId": "shadow_claw"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "nightmare_pulse"
+        },
+        {
+          "level": 32,
+          "moveId": "phantom_slash"
+        },
+        {
+          "level": 45,
+          "moveId": "void_rift"
         }
       ],
       "upgradeName": "Nightbeast",
@@ -349,10 +404,13 @@
         "spe": 74
       },
       "moves": [
-        "tackle",
         "quick_claw",
         "spark_dash",
-        "body_slam"
+        "black_shield",
+        "thunder_bolt",
+        "iron_blade",
+        "body_slam",
+        "sky_thunder"
       ],
       "evolvesTo": "stormfang",
       "evolveLevel": 50,
@@ -365,23 +423,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "tackle"
-        },
-        {
-          "level": 5,
           "moveId": "quick_claw"
         },
         {
-          "level": 10,
+          "level": 5,
           "moveId": "spark_dash"
         },
         {
+          "level": 10,
+          "moveId": "black_shield"
+        },
+        {
           "level": 15,
+          "moveId": "thunder_bolt"
+        },
+        {
+          "level": 22,
+          "moveId": "iron_blade"
+        },
+        {
+          "level": 32,
           "moveId": "body_slam"
         },
         {
-          "level": 20,
-          "moveId": "thunder_bolt"
+          "level": 45,
+          "moveId": "sky_thunder"
         }
       ],
       "upgradeName": "Stormfang",
@@ -414,8 +480,11 @@
       "moves": [
         "tackle",
         "vine_whip",
+        "black_shield",
         "razor_leaf",
-        "thorn_crush"
+        "thorn_crush",
+        "solar_bloom",
+        "leaf_storm"
       ],
       "evolvesTo": "toxicrog",
       "evolveLevel": 50,
@@ -436,15 +505,23 @@
         },
         {
           "level": 10,
-          "moveId": "razor_leaf"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
+          "moveId": "razor_leaf"
+        },
+        {
+          "level": 22,
           "moveId": "thorn_crush"
         },
         {
-          "level": 20,
+          "level": 32,
           "moveId": "solar_bloom"
+        },
+        {
+          "level": 45,
+          "moveId": "leaf_storm"
         }
       ],
       "upgradeName": "Toxicrog",
@@ -477,8 +554,11 @@
       "moves": [
         "tackle",
         "ice_shard",
+        "aqua_shield",
         "frost_bite",
-        "body_slam"
+        "ice_sword",
+        "blizzard_burst",
+        "sky_thunder"
       ],
       "evolvesTo": "frosttusk",
       "evolveLevel": 50,
@@ -499,15 +579,23 @@
         },
         {
           "level": 10,
-          "moveId": "frost_bite"
+          "moveId": "aqua_shield"
         },
         {
           "level": 15,
-          "moveId": "body_slam"
+          "moveId": "frost_bite"
         },
         {
-          "level": 20,
+          "level": 22,
+          "moveId": "ice_sword"
+        },
+        {
+          "level": 32,
           "moveId": "blizzard_burst"
+        },
+        {
+          "level": 45,
+          "moveId": "sky_thunder"
         }
       ],
       "upgradeName": "Frosttusk",
@@ -541,8 +629,11 @@
       "moves": [
         "tackle",
         "ember_spark",
-        "rock_throw",
-        "sand_tomb"
+        "black_shield",
+        "rock_smash",
+        "fire_blast",
+        "body_slam",
+        "fire_storm"
       ],
       "evolvesTo": "lavaguard",
       "evolveLevel": 50,
@@ -563,15 +654,23 @@
         },
         {
           "level": 10,
-          "moveId": "rock_throw"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "sand_tomb"
+          "moveId": "rock_smash"
         },
         {
-          "level": 20,
-          "moveId": "lava_eruption"
+          "level": 22,
+          "moveId": "fire_blast"
+        },
+        {
+          "level": 32,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 45,
+          "moveId": "fire_storm"
         }
       ],
       "upgradeName": "Lavaguard",
@@ -603,9 +702,12 @@
       },
       "moves": [
         "tackle",
-        "shadow_sneak",
         "bone_rush",
-        "soul_arrow"
+        "black_shield",
+        "shadow_claw",
+        "soul_arrow",
+        "phantom_slash",
+        "cursed_grasp"
       ],
       "evolvesTo": "bonearcher",
       "evolveLevel": 50,
@@ -622,19 +724,27 @@
         },
         {
           "level": 5,
-          "moveId": "shadow_sneak"
-        },
-        {
-          "level": 10,
           "moveId": "bone_rush"
         },
         {
+          "level": 10,
+          "moveId": "black_shield"
+        },
+        {
           "level": 15,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 22,
           "moveId": "soul_arrow"
         },
         {
-          "level": 20,
-          "moveId": "nightmare_pulse"
+          "level": 32,
+          "moveId": "phantom_slash"
+        },
+        {
+          "level": 45,
+          "moveId": "cursed_grasp"
         }
       ],
       "upgradeName": "Bonearcher",
@@ -666,10 +776,13 @@
         "spe": 38
       },
       "moves": [
-        "tackle",
-        "vine_whip",
+        "quick_claw",
         "venom_splash",
-        "razor_leaf"
+        "black_shield",
+        "razor_leaf",
+        "sludge_bomb",
+        "solar_bloom",
+        "venom_nova"
       ],
       "evolvesTo": "mushroomer",
       "evolveLevel": 50,
@@ -683,23 +796,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "tackle"
+          "moveId": "quick_claw"
         },
         {
           "level": 5,
-          "moveId": "vine_whip"
+          "moveId": "venom_splash"
         },
         {
           "level": 10,
-          "moveId": "venom_splash"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
           "moveId": "razor_leaf"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "sludge_bomb"
+        },
+        {
+          "level": 32,
+          "moveId": "solar_bloom"
+        },
+        {
+          "level": 45,
+          "moveId": "venom_nova"
         }
       ],
       "upgradeName": "Mushroomer",
@@ -731,10 +852,13 @@
         "spe": 58
       },
       "moves": [
-        "quick_claw",
+        "tackle",
         "ember_spark",
+        "black_shield",
         "dragon_claw",
-        "dragon_breath"
+        "fire_blast",
+        "fire_storm",
+        "quick_claw"
       ],
       "evolvesTo": "dracor",
       "evolveLevel": 50,
@@ -747,7 +871,7 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "quick_claw"
+          "moveId": "tackle"
         },
         {
           "level": 5,
@@ -755,15 +879,23 @@
         },
         {
           "level": 10,
-          "moveId": "dragon_claw"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "dragon_breath"
+          "moveId": "dragon_claw"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "fire_blast"
+        },
+        {
+          "level": 32,
+          "moveId": "fire_storm"
+        },
+        {
+          "level": 45,
+          "moveId": "quick_claw"
         }
       ],
       "upgradeName": "Dracor",
@@ -796,8 +928,11 @@
       "moves": [
         "tackle",
         "water_splash",
+        "aqua_shield",
         "aqua_tackle",
-        "hydro_surge"
+        "hydro_surge",
+        "tidal_crush",
+        "ice_sword"
       ],
       "evolvesTo": "nagaqueen",
       "evolveLevel": 50,
@@ -819,15 +954,23 @@
         },
         {
           "level": 10,
-          "moveId": "aqua_tackle"
+          "moveId": "aqua_shield"
         },
         {
           "level": 15,
+          "moveId": "aqua_tackle"
+        },
+        {
+          "level": 22,
           "moveId": "hydro_surge"
         },
         {
-          "level": 20,
+          "level": 32,
           "moveId": "tidal_crush"
+        },
+        {
+          "level": 45,
+          "moveId": "ice_sword"
         }
       ],
       "upgradeName": "Nagaqueen",
@@ -860,9 +1003,12 @@
       },
       "moves": [
         "tackle",
-        "rock_throw",
         "bone_rush",
-        "sand_tomb"
+        "black_shield",
+        "rock_smash",
+        "soul_arrow",
+        "body_slam",
+        "cursed_grasp"
       ],
       "evolvesTo": "necroknight",
       "evolveLevel": 50,
@@ -879,19 +1025,27 @@
         },
         {
           "level": 5,
-          "moveId": "rock_throw"
-        },
-        {
-          "level": 10,
           "moveId": "bone_rush"
         },
         {
-          "level": 15,
-          "moveId": "sand_tomb"
+          "level": 10,
+          "moveId": "black_shield"
         },
         {
-          "level": 20,
+          "level": 15,
           "moveId": "rock_smash"
+        },
+        {
+          "level": 22,
+          "moveId": "soul_arrow"
+        },
+        {
+          "level": 32,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 45,
+          "moveId": "cursed_grasp"
         }
       ],
       "upgradeName": "Necroknight",
@@ -922,10 +1076,13 @@
         "spe": 56
       },
       "moves": [
-        "tackle",
-        "venom_splash",
         "quick_claw",
-        "thorn_crush"
+        "venom_splash",
+        "black_shield",
+        "razor_leaf",
+        "sludge_bomb",
+        "shadow_claw",
+        "venom_nova"
       ],
       "evolvesTo": "deathserpent",
       "evolveLevel": 50,
@@ -938,7 +1095,7 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "tackle"
+          "moveId": "quick_claw"
         },
         {
           "level": 5,
@@ -946,15 +1103,23 @@
         },
         {
           "level": 10,
-          "moveId": "quick_claw"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "thorn_crush"
+          "moveId": "razor_leaf"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "sludge_bomb"
+        },
+        {
+          "level": 32,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 45,
+          "moveId": "venom_nova"
         }
       ],
       "upgradeName": "Deathserpent",
@@ -986,9 +1151,12 @@
       },
       "moves": [
         "tackle",
-        "wind_gust",
+        "sweet_spark",
         "royal_command",
-        "sweet_spark"
+        "wind_gust",
+        "starlight_burst",
+        "sky_cyclone",
+        "void_pulse"
       ],
       "evolvesTo": "spritewing",
       "evolveLevel": 50,
@@ -1005,7 +1173,7 @@
         },
         {
           "level": 5,
-          "moveId": "wind_gust"
+          "moveId": "sweet_spark"
         },
         {
           "level": 10,
@@ -1013,11 +1181,19 @@
         },
         {
           "level": 15,
-          "moveId": "sweet_spark"
+          "moveId": "wind_gust"
         },
         {
-          "level": 20,
+          "level": 22,
+          "moveId": "starlight_burst"
+        },
+        {
+          "level": 32,
           "moveId": "sky_cyclone"
+        },
+        {
+          "level": 45,
+          "moveId": "void_pulse"
         }
       ],
       "upgradeName": "Spritewing",
@@ -1049,9 +1225,12 @@
       },
       "moves": [
         "tackle",
-        "steel_fortress",
         "iron_bash",
-        "body_slam"
+        "steel_fortress",
+        "iron_blade",
+        "chrono_gear",
+        "meteor_crash",
+        "titan_tackle"
       ],
       "evolvesTo": "clockwork",
       "evolveLevel": 50,
@@ -1068,19 +1247,27 @@
         },
         {
           "level": 5,
-          "moveId": "steel_fortress"
-        },
-        {
-          "level": 10,
           "moveId": "iron_bash"
         },
         {
-          "level": 15,
-          "moveId": "body_slam"
+          "level": 10,
+          "moveId": "steel_fortress"
         },
         {
-          "level": 20,
+          "level": 15,
+          "moveId": "iron_blade"
+        },
+        {
+          "level": 22,
           "moveId": "chrono_gear"
+        },
+        {
+          "level": 32,
+          "moveId": "meteor_crash"
+        },
+        {
+          "level": 45,
+          "moveId": "titan_tackle"
         }
       ],
       "upgradeName": "Clockwork",
@@ -1114,8 +1301,11 @@
       "moves": [
         "tackle",
         "ice_shard",
-        "water_splash",
-        "aqua_tackle"
+        "aqua_shield",
+        "aqua_tackle",
+        "ice_sword",
+        "tidal_crush",
+        "sky_thunder"
       ],
       "evolvesTo": "ghostblade",
       "evolveLevel": 50,
@@ -1136,15 +1326,23 @@
         },
         {
           "level": 10,
-          "moveId": "water_splash"
+          "moveId": "aqua_shield"
         },
         {
           "level": 15,
           "moveId": "aqua_tackle"
         },
         {
-          "level": 20,
-          "moveId": "blizzard_burst"
+          "level": 22,
+          "moveId": "ice_sword"
+        },
+        {
+          "level": 32,
+          "moveId": "tidal_crush"
+        },
+        {
+          "level": 45,
+          "moveId": "sky_thunder"
         }
       ],
       "upgradeName": "Ghostblade",
@@ -1176,10 +1374,13 @@
         "spe": 34
       },
       "moves": [
-        "rock_throw",
+        "tackle",
         "ember_spark",
-        "sand_tomb",
-        "lava_eruption"
+        "black_shield",
+        "rock_smash",
+        "fire_blast",
+        "body_slam",
+        "fire_storm"
       ],
       "evolvesTo": "ironclaw",
       "evolveLevel": 50,
@@ -1192,7 +1393,7 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "rock_throw"
+          "moveId": "tackle"
         },
         {
           "level": 5,
@@ -1200,15 +1401,23 @@
         },
         {
           "level": 10,
-          "moveId": "sand_tomb"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "lava_eruption"
+          "moveId": "rock_smash"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "fire_blast"
+        },
+        {
+          "level": 32,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 45,
+          "moveId": "fire_storm"
         }
       ],
       "upgradeName": "Ironclaw",
@@ -1239,10 +1448,13 @@
         "spe": 72
       },
       "moves": [
-        "tackle",
-        "wind_gust",
         "quick_claw",
-        "body_slam"
+        "wind_gust",
+        "royal_command",
+        "hurricane_fang",
+        "sky_cyclone",
+        "sky_thunder",
+        "starlight_burst"
       ],
       "evolvesTo": "phoenixblaze",
       "evolveLevel": 50,
@@ -1255,7 +1467,7 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "tackle"
+          "moveId": "quick_claw"
         },
         {
           "level": 5,
@@ -1263,15 +1475,23 @@
         },
         {
           "level": 10,
-          "moveId": "quick_claw"
+          "moveId": "royal_command"
         },
         {
           "level": 15,
-          "moveId": "body_slam"
+          "moveId": "hurricane_fang"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "sky_cyclone"
+        },
+        {
+          "level": 32,
+          "moveId": "sky_thunder"
+        },
+        {
+          "level": 45,
+          "moveId": "starlight_burst"
         }
       ],
       "upgradeName": "Phoenixblaze",
@@ -1303,10 +1523,13 @@
         "spe": 36
       },
       "moves": [
-        "tackle",
-        "water_splash",
+        "quick_claw",
         "venom_splash",
-        "aqua_tackle"
+        "black_shield",
+        "aqua_tackle",
+        "sludge_bomb",
+        "tidal_crush",
+        "venom_nova"
       ],
       "evolvesTo": "slimewiz",
       "evolveLevel": 50,
@@ -1320,23 +1543,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "tackle"
+          "moveId": "quick_claw"
         },
         {
           "level": 5,
-          "moveId": "water_splash"
+          "moveId": "venom_splash"
         },
         {
           "level": 10,
-          "moveId": "venom_splash"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
           "moveId": "aqua_tackle"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "sludge_bomb"
+        },
+        {
+          "level": 32,
+          "moveId": "tidal_crush"
+        },
+        {
+          "level": 45,
+          "moveId": "venom_nova"
         }
       ],
       "upgradeName": "Slimewiz",
@@ -1368,10 +1599,13 @@
         "spe": 50
       },
       "moves": [
+        "tackle",
         "water_splash",
-        "shadow_sneak",
+        "aqua_shield",
         "shadow_claw",
-        "hydro_surge"
+        "hydro_surge",
+        "phantom_slash",
+        "ice_sword"
       ],
       "evolvesTo": "tentakra",
       "evolveLevel": 50,
@@ -1384,23 +1618,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "water_splash"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "shadow_sneak"
+          "moveId": "water_splash"
         },
         {
           "level": 10,
-          "moveId": "shadow_claw"
+          "moveId": "aqua_shield"
         },
         {
           "level": 15,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 22,
           "moveId": "hydro_surge"
         },
         {
-          "level": 20,
-          "moveId": "nightmare_pulse"
+          "level": 32,
+          "moveId": "phantom_slash"
+        },
+        {
+          "level": 45,
+          "moveId": "ice_sword"
         }
       ],
       "upgradeName": "Tentakra",
@@ -1435,7 +1677,10 @@
         "tackle",
         "quick_claw",
         "royal_command",
-        "sweet_spark"
+        "wind_gust",
+        "iron_blade",
+        "sky_cyclone",
+        "titan_tackle"
       ],
       "evolvesTo": "shieldguard",
       "evolveLevel": 50,
@@ -1460,11 +1705,19 @@
         },
         {
           "level": 15,
-          "moveId": "sweet_spark"
+          "moveId": "wind_gust"
         },
         {
-          "level": 20,
-          "moveId": "body_slam"
+          "level": 22,
+          "moveId": "iron_blade"
+        },
+        {
+          "level": 32,
+          "moveId": "sky_cyclone"
+        },
+        {
+          "level": 45,
+          "moveId": "titan_tackle"
         }
       ],
       "upgradeName": "Shieldguard",
@@ -1497,9 +1750,12 @@
       },
       "moves": [
         "quick_claw",
+        "shadow_sneak",
+        "black_shield",
         "frost_bite",
-        "shadow_claw",
-        "body_slam"
+        "nightmare_pulse",
+        "blizzard_burst",
+        "void_rift"
       ],
       "evolvesTo": "vampress",
       "evolveLevel": 50,
@@ -1516,19 +1772,27 @@
         },
         {
           "level": 5,
-          "moveId": "frost_bite"
+          "moveId": "shadow_sneak"
         },
         {
           "level": 10,
-          "moveId": "shadow_claw"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "body_slam"
+          "moveId": "frost_bite"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "nightmare_pulse"
+        },
+        {
+          "level": 32,
+          "moveId": "blizzard_burst"
+        },
+        {
+          "level": 45,
+          "moveId": "void_rift"
         }
       ],
       "upgradeName": "Vampress",
@@ -1562,8 +1826,11 @@
       "moves": [
         "tackle",
         "vine_whip",
-        "quick_claw",
-        "body_slam"
+        "black_shield",
+        "body_slam",
+        "thorn_crush",
+        "leaf_storm",
+        "quick_claw"
       ],
       "evolvesTo": "ogrebrute",
       "evolveLevel": 50,
@@ -1584,15 +1851,23 @@
         },
         {
           "level": 10,
-          "moveId": "quick_claw"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
           "moveId": "body_slam"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "thorn_crush"
+        },
+        {
+          "level": 32,
+          "moveId": "leaf_storm"
+        },
+        {
+          "level": 45,
+          "moveId": "quick_claw"
         }
       ],
       "upgradeName": "Ogrebrute",
@@ -1625,9 +1900,12 @@
       },
       "moves": [
         "tackle",
-        "venom_splash",
         "bone_rush",
-        "body_slam"
+        "black_shield",
+        "razor_leaf",
+        "soul_arrow",
+        "shadow_claw",
+        "cursed_grasp"
       ],
       "evolvesTo": "zombiehulk",
       "evolveLevel": 50,
@@ -1644,19 +1922,27 @@
         },
         {
           "level": 5,
-          "moveId": "venom_splash"
-        },
-        {
-          "level": 10,
           "moveId": "bone_rush"
         },
         {
-          "level": 15,
-          "moveId": "body_slam"
+          "level": 10,
+          "moveId": "black_shield"
         },
         {
-          "level": 20,
+          "level": 15,
+          "moveId": "razor_leaf"
+        },
+        {
+          "level": 22,
           "moveId": "soul_arrow"
+        },
+        {
+          "level": 32,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 45,
+          "moveId": "cursed_grasp"
         }
       ],
       "upgradeName": "Zombiehulk",
@@ -1689,9 +1975,12 @@
       },
       "moves": [
         "tackle",
-        "shadow_sneak",
-        "sand_tomb",
-        "soul_arrow"
+        "bone_rush",
+        "black_shield",
+        "rock_smash",
+        "soul_arrow",
+        "body_slam",
+        "cursed_grasp"
       ],
       "evolvesTo": "mummyboss",
       "evolveLevel": 50,
@@ -1708,19 +1997,27 @@
         },
         {
           "level": 5,
-          "moveId": "shadow_sneak"
+          "moveId": "bone_rush"
         },
         {
           "level": 10,
-          "moveId": "sand_tomb"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
+          "moveId": "rock_smash"
+        },
+        {
+          "level": 22,
           "moveId": "soul_arrow"
         },
         {
-          "level": 20,
-          "moveId": "nightmare_pulse"
+          "level": 32,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 45,
+          "moveId": "cursed_grasp"
         }
       ],
       "upgradeName": "Mummyboss",
@@ -1751,10 +2048,13 @@
         "spe": 62
       },
       "moves": [
+        "quick_claw",
         "shadow_sneak",
+        "black_shield",
         "shadow_claw",
-        "void_pulse",
-        "body_slam"
+        "nightmare_pulse",
+        "phantom_slash",
+        "void_rift"
       ],
       "evolvesTo": "ghosty_evo",
       "evolveLevel": 50,
@@ -1768,23 +2068,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "shadow_sneak"
+          "moveId": "quick_claw"
         },
         {
           "level": 5,
-          "moveId": "shadow_claw"
+          "moveId": "shadow_sneak"
         },
         {
           "level": 10,
-          "moveId": "void_pulse"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "body_slam"
+          "moveId": "shadow_claw"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "nightmare_pulse"
+        },
+        {
+          "level": 32,
+          "moveId": "phantom_slash"
+        },
+        {
+          "level": 45,
+          "moveId": "void_rift"
         }
       ],
       "upgradeName": "Phantom Ghosty",
@@ -1818,8 +2126,11 @@
       "moves": [
         "tackle",
         "water_splash",
-        "ice_shard",
-        "frost_bite"
+        "aqua_shield",
+        "frost_bite",
+        "hydro_surge",
+        "blizzard_burst",
+        "ice_sword"
       ],
       "evolvesTo": "pengu_evo",
       "evolveLevel": 50,
@@ -1840,15 +2151,23 @@
         },
         {
           "level": 10,
-          "moveId": "ice_shard"
+          "moveId": "aqua_shield"
         },
         {
           "level": 15,
           "moveId": "frost_bite"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "hydro_surge"
+        },
+        {
+          "level": 32,
+          "moveId": "blizzard_burst"
+        },
+        {
+          "level": 45,
+          "moveId": "ice_sword"
         }
       ],
       "upgradeName": "King Pengu",
@@ -1880,10 +2199,13 @@
         "spe": 70
       },
       "moves": [
-        "tackle",
-        "wind_gust",
+        "quick_claw",
         "spark_dash",
-        "body_slam"
+        "black_shield",
+        "hurricane_fang",
+        "iron_blade",
+        "sky_thunder",
+        "tackle"
       ],
       "evolvesTo": "beefy_evo",
       "evolveLevel": 50,
@@ -1896,23 +2218,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "tackle"
+          "moveId": "quick_claw"
         },
         {
           "level": 5,
-          "moveId": "wind_gust"
-        },
-        {
-          "level": 10,
           "moveId": "spark_dash"
         },
         {
-          "level": 15,
-          "moveId": "body_slam"
+          "level": 10,
+          "moveId": "black_shield"
         },
         {
-          "level": 20,
-          "moveId": "thunder_bolt"
+          "level": 15,
+          "moveId": "hurricane_fang"
+        },
+        {
+          "level": 22,
+          "moveId": "iron_blade"
+        },
+        {
+          "level": 32,
+          "moveId": "sky_thunder"
+        },
+        {
+          "level": 45,
+          "moveId": "tackle"
         }
       ],
       "upgradeName": "Hornet Beefy",
@@ -1945,9 +2275,12 @@
       },
       "moves": [
         "tackle",
-        "quick_claw",
-        "aqua_tackle",
-        "sand_tomb"
+        "water_splash",
+        "aqua_shield",
+        "rock_smash",
+        "hydro_surge",
+        "body_slam",
+        "ice_sword"
       ],
       "evolvesTo": "crabby_evo",
       "evolveLevel": 50,
@@ -1965,19 +2298,27 @@
         },
         {
           "level": 5,
-          "moveId": "quick_claw"
+          "moveId": "water_splash"
         },
         {
           "level": 10,
-          "moveId": "aqua_tackle"
+          "moveId": "aqua_shield"
         },
         {
           "level": 15,
-          "moveId": "sand_tomb"
+          "moveId": "rock_smash"
         },
         {
-          "level": 20,
-          "moveId": "tidal_crush"
+          "level": 22,
+          "moveId": "hydro_surge"
+        },
+        {
+          "level": 32,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 45,
+          "moveId": "ice_sword"
         }
       ],
       "upgradeName": "Titan Crabby",
@@ -2011,8 +2352,11 @@
       "moves": [
         "tackle",
         "vine_whip",
-        "ember_spark",
-        "flame_charge"
+        "black_shield",
+        "flame_charge",
+        "thorn_crush",
+        "lava_eruption",
+        "leaf_storm"
       ],
       "evolvesTo": "spicy_evo",
       "evolveLevel": 50,
@@ -2033,15 +2377,23 @@
         },
         {
           "level": 10,
-          "moveId": "ember_spark"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
           "moveId": "flame_charge"
         },
         {
-          "level": 20,
-          "moveId": "solar_bloom"
+          "level": 22,
+          "moveId": "thorn_crush"
+        },
+        {
+          "level": 32,
+          "moveId": "lava_eruption"
+        },
+        {
+          "level": 45,
+          "moveId": "leaf_storm"
         }
       ],
       "upgradeName": "Blaze Spicy",
@@ -2073,9 +2425,12 @@
       },
       "moves": [
         "tackle",
-        "steel_fortress",
         "iron_bash",
-        "rock_smash"
+        "steel_fortress",
+        "iron_blade",
+        "chrono_gear",
+        "meteor_crash",
+        "titan_tackle"
       ],
       "evolvesTo": "metal_evo",
       "evolveLevel": 50,
@@ -2093,19 +2448,27 @@
         },
         {
           "level": 5,
-          "moveId": "steel_fortress"
-        },
-        {
-          "level": 10,
           "moveId": "iron_bash"
         },
         {
-          "level": 15,
-          "moveId": "rock_smash"
+          "level": 10,
+          "moveId": "steel_fortress"
         },
         {
-          "level": 20,
+          "level": 15,
+          "moveId": "iron_blade"
+        },
+        {
+          "level": 22,
           "moveId": "chrono_gear"
+        },
+        {
+          "level": 32,
+          "moveId": "meteor_crash"
+        },
+        {
+          "level": 45,
+          "moveId": "titan_tackle"
         }
       ],
       "upgradeName": "Titan Metal",
@@ -2139,8 +2502,11 @@
       "moves": [
         "shadow_sneak",
         "void_pulse",
+        "black_shield",
         "shadow_claw",
-        "nightmare_pulse"
+        "nightmare_pulse",
+        "phantom_slash",
+        "void_rift"
       ],
       "evolvesTo": "void_evo",
       "evolveLevel": 50,
@@ -2161,15 +2527,23 @@
         },
         {
           "level": 10,
-          "moveId": "shadow_claw"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 22,
           "moveId": "nightmare_pulse"
         },
         {
-          "level": 20,
-          "moveId": "void_beam"
+          "level": 32,
+          "moveId": "phantom_slash"
+        },
+        {
+          "level": 45,
+          "moveId": "void_rift"
         }
       ],
       "upgradeName": "Abyssal Void",
@@ -2202,9 +2576,12 @@
       },
       "moves": [
         "tackle",
-        "flame_charge",
+        "ember_spark",
+        "black_shield",
         "dragon_claw",
-        "lava_eruption"
+        "fire_blast",
+        "fire_storm",
+        "flame_charge"
       ],
       "evolvesTo": "rexx_evo",
       "evolveLevel": 50,
@@ -2221,19 +2598,27 @@
         },
         {
           "level": 5,
-          "moveId": "flame_charge"
+          "moveId": "ember_spark"
         },
         {
           "level": 10,
-          "moveId": "dragon_claw"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "lava_eruption"
+          "moveId": "dragon_claw"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "fire_blast"
+        },
+        {
+          "level": 32,
+          "moveId": "fire_storm"
+        },
+        {
+          "level": 45,
+          "moveId": "flame_charge"
         }
       ],
       "upgradeName": "Apex Rexx",
@@ -2265,10 +2650,13 @@
         "spe": 102
       },
       "moves": [
+        "tackle",
         "sweet_spark",
-        "wind_gust",
         "royal_command",
-        "razor_leaf"
+        "hurricane_fang",
+        "starlight_burst",
+        "sky_thunder",
+        "void_pulse"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -2281,11 +2669,11 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "sweet_spark"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "wind_gust"
+          "moveId": "sweet_spark"
         },
         {
           "level": 10,
@@ -2293,11 +2681,19 @@
         },
         {
           "level": 15,
-          "moveId": "razor_leaf"
+          "moveId": "hurricane_fang"
         },
         {
-          "level": 20,
-          "moveId": "sky_cyclone"
+          "level": 22,
+          "moveId": "starlight_burst"
+        },
+        {
+          "level": 32,
+          "moveId": "sky_thunder"
+        },
+        {
+          "level": 45,
+          "moveId": "void_pulse"
         }
       ],
       "upgradeName": "Apex Spritewing",
@@ -2329,10 +2725,13 @@
         "spe": 68
       },
       "moves": [
+        "quick_claw",
         "venom_splash",
-        "water_splash",
-        "royal_command",
-        "sweet_spark"
+        "black_shield",
+        "wind_gust",
+        "sludge_bomb",
+        "sky_cyclone",
+        "venom_nova"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -2345,23 +2744,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "venom_splash"
+          "moveId": "quick_claw"
         },
         {
           "level": 5,
-          "moveId": "water_splash"
+          "moveId": "venom_splash"
         },
         {
           "level": 10,
-          "moveId": "royal_command"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "sweet_spark"
+          "moveId": "wind_gust"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "sludge_bomb"
+        },
+        {
+          "level": 32,
+          "moveId": "sky_cyclone"
+        },
+        {
+          "level": 45,
+          "moveId": "venom_nova"
         }
       ],
       "upgradeName": "Apex Slimewiz",
@@ -2393,10 +2800,13 @@
         "spe": 58
       },
       "moves": [
+        "tackle",
         "iron_bash",
-        "quick_claw",
         "steel_fortress",
-        "royal_command"
+        "body_slam",
+        "chrono_gear",
+        "black_shield",
+        "titan_tackle"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -2409,11 +2819,11 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "iron_bash"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "quick_claw"
+          "moveId": "iron_bash"
         },
         {
           "level": 10,
@@ -2421,11 +2831,19 @@
         },
         {
           "level": 15,
-          "moveId": "royal_command"
+          "moveId": "body_slam"
         },
         {
-          "level": 20,
-          "moveId": "body_slam"
+          "level": 22,
+          "moveId": "chrono_gear"
+        },
+        {
+          "level": 32,
+          "moveId": "black_shield"
+        },
+        {
+          "level": 45,
+          "moveId": "titan_tackle"
         }
       ],
       "upgradeName": "Apex Shieldguard",
@@ -2456,10 +2874,13 @@
         "spe": 98
       },
       "moves": [
-        "shadow_sneak",
         "quick_claw",
+        "shadow_sneak",
+        "black_shield",
         "shadow_claw",
-        "void_pulse"
+        "nightmare_pulse",
+        "phantom_slash",
+        "void_rift"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -2473,23 +2894,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "shadow_sneak"
-        },
-        {
-          "level": 5,
           "moveId": "quick_claw"
         },
         {
+          "level": 5,
+          "moveId": "shadow_sneak"
+        },
+        {
           "level": 10,
-          "moveId": "shadow_claw"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "void_pulse"
+          "moveId": "shadow_claw"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "nightmare_pulse"
+        },
+        {
+          "level": 32,
+          "moveId": "phantom_slash"
+        },
+        {
+          "level": 45,
+          "moveId": "void_rift"
         }
       ],
       "upgradeName": "Apex Nightbeast",
@@ -2520,10 +2949,13 @@
         "spe": 86
       },
       "moves": [
-        "flame_charge",
+        "tackle",
         "ember_spark",
-        "body_slam",
-        "lava_eruption"
+        "black_shield",
+        "flame_charge",
+        "fire_blast",
+        "lava_eruption",
+        "fire_storm"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -2536,7 +2968,7 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "flame_charge"
+          "moveId": "tackle"
         },
         {
           "level": 5,
@@ -2544,15 +2976,23 @@
         },
         {
           "level": 10,
-          "moveId": "body_slam"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
+          "moveId": "flame_charge"
+        },
+        {
+          "level": 22,
+          "moveId": "fire_blast"
+        },
+        {
+          "level": 32,
           "moveId": "lava_eruption"
         },
         {
-          "level": 20,
-          "moveId": "fire_blast"
+          "level": 45,
+          "moveId": "fire_storm"
         }
       ],
       "upgradeName": "Apex Flamekong",
@@ -2584,10 +3024,13 @@
         "spe": 94
       },
       "moves": [
-        "dragon_claw",
+        "quick_claw",
         "flame_charge",
+        "black_shield",
         "dragon_breath",
-        "sky_cyclone"
+        "lava_eruption",
+        "dragon_meteor",
+        "dragon_claw"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -2599,7 +3042,7 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "dragon_claw"
+          "moveId": "quick_claw"
         },
         {
           "level": 5,
@@ -2607,15 +3050,23 @@
         },
         {
           "level": 10,
-          "moveId": "dragon_breath"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "sky_cyclone"
+          "moveId": "dragon_breath"
         },
         {
-          "level": 20,
-          "moveId": "fire_blast"
+          "level": 22,
+          "moveId": "lava_eruption"
+        },
+        {
+          "level": 32,
+          "moveId": "dragon_meteor"
+        },
+        {
+          "level": 45,
+          "moveId": "dragon_claw"
         }
       ],
       "upgradeName": "Apex Dracor",
@@ -2647,10 +3098,13 @@
         "spe": 66
       },
       "moves": [
-        "iron_bash",
-        "steel_fortress",
-        "shadow_claw",
-        "soul_arrow"
+        "tackle",
+        "bone_rush",
+        "black_shield",
+        "iron_blade",
+        "soul_arrow",
+        "meteor_crash",
+        "cursed_grasp"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -2663,23 +3117,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "iron_bash"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "steel_fortress"
+          "moveId": "bone_rush"
         },
         {
           "level": 10,
-          "moveId": "shadow_claw"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
+          "moveId": "iron_blade"
+        },
+        {
+          "level": 22,
           "moveId": "soul_arrow"
         },
         {
-          "level": 20,
-          "moveId": "nightmare_pulse"
+          "level": 32,
+          "moveId": "meteor_crash"
+        },
+        {
+          "level": 45,
+          "moveId": "cursed_grasp"
         }
       ],
       "upgradeName": "Apex Necroknight",
@@ -2711,10 +3173,13 @@
         "spe": 92
       },
       "moves": [
+        "tackle",
         "bone_rush",
-        "ice_shard",
-        "shadow_sneak",
-        "frost_bite"
+        "black_shield",
+        "frost_bite",
+        "soul_arrow",
+        "blizzard_burst",
+        "cursed_grasp"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -2727,23 +3192,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "bone_rush"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "ice_shard"
+          "moveId": "bone_rush"
         },
         {
           "level": 10,
-          "moveId": "shadow_sneak"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
           "moveId": "frost_bite"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "soul_arrow"
+        },
+        {
+          "level": 32,
+          "moveId": "blizzard_burst"
+        },
+        {
+          "level": 45,
+          "moveId": "cursed_grasp"
         }
       ],
       "upgradeName": "Apex Bonearcher",
@@ -2775,10 +3248,13 @@
         "spe": 88
       },
       "moves": [
-        "sludge_bomb",
-        "venom_splash",
+        "tackle",
         "bone_rush",
-        "shadow_claw"
+        "black_shield",
+        "razor_leaf",
+        "soul_arrow",
+        "shadow_claw",
+        "cursed_grasp"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -2791,23 +3267,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "sludge_bomb"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "venom_splash"
-        },
-        {
-          "level": 10,
           "moveId": "bone_rush"
         },
         {
+          "level": 10,
+          "moveId": "black_shield"
+        },
+        {
           "level": 15,
+          "moveId": "razor_leaf"
+        },
+        {
+          "level": 22,
+          "moveId": "soul_arrow"
+        },
+        {
+          "level": 32,
           "moveId": "shadow_claw"
         },
         {
-          "level": 20,
-          "moveId": "nightmare_pulse"
+          "level": 45,
+          "moveId": "cursed_grasp"
         }
       ],
       "upgradeName": "Apex Deathserpent",
@@ -2839,10 +3323,13 @@
         "spe": 62
       },
       "moves": [
-        "rock_smash",
-        "bone_rush",
+        "tackle",
+        "rock_throw",
+        "steel_fortress",
+        "shadow_claw",
         "sand_tomb",
-        "body_slam"
+        "phantom_slash",
+        "meteor_crash"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -2855,23 +3342,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "rock_smash"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "bone_rush"
+          "moveId": "rock_throw"
         },
         {
           "level": 10,
-          "moveId": "sand_tomb"
+          "moveId": "steel_fortress"
         },
         {
           "level": 15,
-          "moveId": "body_slam"
+          "moveId": "shadow_claw"
         },
         {
-          "level": 20,
-          "moveId": "soul_arrow"
+          "level": 22,
+          "moveId": "sand_tomb"
+        },
+        {
+          "level": 32,
+          "moveId": "phantom_slash"
+        },
+        {
+          "level": 45,
+          "moveId": "meteor_crash"
         }
       ],
       "upgradeName": "Apex Sandwarrior",
@@ -2903,10 +3398,13 @@
         "spe": 78
       },
       "moves": [
+        "quick_claw",
         "venom_splash",
-        "vine_whip",
+        "black_shield",
         "razor_leaf",
-        "thorn_crush"
+        "sludge_bomb",
+        "solar_bloom",
+        "venom_nova"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -2919,23 +3417,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "venom_splash"
+          "moveId": "quick_claw"
         },
         {
           "level": 5,
-          "moveId": "vine_whip"
+          "moveId": "venom_splash"
         },
         {
           "level": 10,
-          "moveId": "razor_leaf"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "thorn_crush"
+          "moveId": "razor_leaf"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "sludge_bomb"
+        },
+        {
+          "level": 32,
+          "moveId": "solar_bloom"
+        },
+        {
+          "level": 45,
+          "moveId": "venom_nova"
         }
       ],
       "upgradeName": "Apex Toxicrog",
@@ -2967,10 +3473,13 @@
         "spe": 68
       },
       "moves": [
+        "tackle",
         "iron_bash",
-        "quick_claw",
         "steel_fortress",
-        "sand_tomb"
+        "rock_smash",
+        "chrono_gear",
+        "body_slam",
+        "titan_tackle"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -2983,11 +3492,11 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "iron_bash"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "quick_claw"
+          "moveId": "iron_bash"
         },
         {
           "level": 10,
@@ -2995,11 +3504,19 @@
         },
         {
           "level": 15,
-          "moveId": "sand_tomb"
+          "moveId": "rock_smash"
         },
         {
-          "level": 20,
-          "moveId": "rock_smash"
+          "level": 22,
+          "moveId": "chrono_gear"
+        },
+        {
+          "level": 32,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 45,
+          "moveId": "titan_tackle"
         }
       ],
       "upgradeName": "Apex Ironclaw",
@@ -3031,10 +3548,13 @@
         "spe": 106
       },
       "moves": [
+        "tackle",
         "ember_spark",
-        "wind_gust",
-        "sky_cyclone",
-        "lava_eruption"
+        "black_shield",
+        "hurricane_fang",
+        "fire_blast",
+        "sky_thunder",
+        "fire_storm"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -3046,23 +3566,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "ember_spark"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "wind_gust"
+          "moveId": "ember_spark"
         },
         {
           "level": 10,
-          "moveId": "sky_cyclone"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "lava_eruption"
+          "moveId": "hurricane_fang"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "fire_blast"
+        },
+        {
+          "level": 32,
+          "moveId": "sky_thunder"
+        },
+        {
+          "level": 45,
+          "moveId": "fire_storm"
         }
       ],
       "upgradeName": "Apex Phoenixblaze",
@@ -3093,10 +3621,13 @@
         "spe": 72
       },
       "moves": [
-        "aqua_tackle",
+        "tackle",
         "water_splash",
-        "frost_bite",
-        "hydro_surge"
+        "aqua_shield",
+        "aqua_tackle",
+        "hydro_surge",
+        "tidal_crush",
+        "ice_sword"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -3110,7 +3641,7 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "aqua_tackle"
+          "moveId": "tackle"
         },
         {
           "level": 5,
@@ -3118,15 +3649,23 @@
         },
         {
           "level": 10,
-          "moveId": "frost_bite"
+          "moveId": "aqua_shield"
         },
         {
           "level": 15,
+          "moveId": "aqua_tackle"
+        },
+        {
+          "level": 22,
           "moveId": "hydro_surge"
         },
         {
-          "level": 20,
+          "level": 32,
           "moveId": "tidal_crush"
+        },
+        {
+          "level": 45,
+          "moveId": "ice_sword"
         }
       ],
       "upgradeName": "Apex Oceanlurker",
@@ -3158,10 +3697,13 @@
         "spe": 100
       },
       "moves": [
-        "shadow_claw",
-        "wind_gust",
-        "soul_arrow",
-        "sky_cyclone"
+        "quick_claw",
+        "shadow_sneak",
+        "black_shield",
+        "hurricane_fang",
+        "nightmare_pulse",
+        "sky_thunder",
+        "void_rift"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -3174,23 +3716,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "shadow_claw"
+          "moveId": "quick_claw"
         },
         {
           "level": 5,
-          "moveId": "wind_gust"
+          "moveId": "shadow_sneak"
         },
         {
           "level": 10,
-          "moveId": "soul_arrow"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "sky_cyclone"
+          "moveId": "hurricane_fang"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "nightmare_pulse"
+        },
+        {
+          "level": 32,
+          "moveId": "sky_thunder"
+        },
+        {
+          "level": 45,
+          "moveId": "void_rift"
         }
       ],
       "upgradeName": "Apex Vampress",
@@ -3222,10 +3772,13 @@
         "spe": 96
       },
       "moves": [
-        "shadow_claw",
-        "ice_shard",
+        "quick_claw",
+        "shadow_sneak",
+        "black_shield",
         "frost_bite",
-        "void_pulse"
+        "nightmare_pulse",
+        "blizzard_burst",
+        "void_rift"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -3238,23 +3791,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "shadow_claw"
+          "moveId": "quick_claw"
         },
         {
           "level": 5,
-          "moveId": "ice_shard"
+          "moveId": "shadow_sneak"
         },
         {
           "level": 10,
-          "moveId": "frost_bite"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "void_pulse"
+          "moveId": "frost_bite"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "nightmare_pulse"
+        },
+        {
+          "level": 32,
+          "moveId": "blizzard_burst"
+        },
+        {
+          "level": 45,
+          "moveId": "void_rift"
         }
       ],
       "upgradeName": "Apex Ghostblade",
@@ -3286,10 +3847,13 @@
         "spe": 52
       },
       "moves": [
-        "body_slam",
         "tackle",
-        "quick_claw",
-        "royal_command"
+        "rock_throw",
+        "steel_fortress",
+        "body_slam",
+        "sand_tomb",
+        "black_shield",
+        "meteor_crash"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -3303,23 +3867,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "body_slam"
-        },
-        {
-          "level": 5,
           "moveId": "tackle"
         },
         {
+          "level": 5,
+          "moveId": "rock_throw"
+        },
+        {
           "level": 10,
-          "moveId": "quick_claw"
+          "moveId": "steel_fortress"
         },
         {
           "level": 15,
-          "moveId": "royal_command"
+          "moveId": "body_slam"
         },
         {
-          "level": 20,
-          "moveId": "rock_smash"
+          "level": 22,
+          "moveId": "sand_tomb"
+        },
+        {
+          "level": 32,
+          "moveId": "black_shield"
+        },
+        {
+          "level": 45,
+          "moveId": "meteor_crash"
         }
       ],
       "upgradeName": "Apex Ogrebrute",
@@ -3351,10 +3923,13 @@
         "spe": 54
       },
       "moves": [
+        "tackle",
+        "ember_spark",
+        "black_shield",
         "rock_smash",
-        "flame_charge",
-        "sand_tomb",
-        "lava_eruption"
+        "fire_blast",
+        "body_slam",
+        "fire_storm"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -3367,23 +3942,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "rock_smash"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "flame_charge"
+          "moveId": "ember_spark"
         },
         {
           "level": 10,
-          "moveId": "sand_tomb"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "lava_eruption"
+          "moveId": "rock_smash"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "fire_blast"
+        },
+        {
+          "level": 32,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 45,
+          "moveId": "fire_storm"
         }
       ],
       "upgradeName": "Apex Lavaguard",
@@ -3415,10 +3998,13 @@
         "spe": 66
       },
       "moves": [
-        "thorn_crush",
-        "venom_splash",
+        "tackle",
+        "vine_whip",
+        "black_shield",
         "razor_leaf",
-        "sludge_bomb"
+        "thorn_crush",
+        "shadow_claw",
+        "leaf_storm"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -3431,23 +4017,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "thorn_crush"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "venom_splash"
+          "moveId": "vine_whip"
         },
         {
           "level": 10,
-          "moveId": "razor_leaf"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "sludge_bomb"
+          "moveId": "razor_leaf"
         },
         {
-          "level": 20,
-          "moveId": "solar_bloom"
+          "level": 22,
+          "moveId": "thorn_crush"
+        },
+        {
+          "level": 32,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 45,
+          "moveId": "leaf_storm"
         }
       ],
       "upgradeName": "Apex Plantbeast",
@@ -3479,10 +4073,13 @@
         "spe": 86
       },
       "moves": [
+        "tackle",
+        "water_splash",
+        "aqua_shield",
+        "razor_leaf",
         "hydro_surge",
-        "venom_splash",
-        "royal_command",
-        "sludge_bomb"
+        "shadow_claw",
+        "ice_sword"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -3495,23 +4092,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "hydro_surge"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "venom_splash"
+          "moveId": "water_splash"
         },
         {
           "level": 10,
-          "moveId": "royal_command"
+          "moveId": "aqua_shield"
         },
         {
           "level": 15,
-          "moveId": "sludge_bomb"
+          "moveId": "razor_leaf"
         },
         {
-          "level": 20,
-          "moveId": "tidal_crush"
+          "level": 22,
+          "moveId": "hydro_surge"
+        },
+        {
+          "level": 32,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 45,
+          "moveId": "ice_sword"
         }
       ],
       "upgradeName": "Apex Nagaqueen",
@@ -3543,10 +4148,13 @@
         "spe": 108
       },
       "moves": [
+        "quick_claw",
         "spark_dash",
+        "black_shield",
         "frost_bite",
-        "body_slam",
-        "thunder_bolt"
+        "iron_blade",
+        "blizzard_burst",
+        "sky_thunder"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -3559,23 +4167,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "spark_dash"
+          "moveId": "quick_claw"
         },
         {
           "level": 5,
-          "moveId": "frost_bite"
+          "moveId": "spark_dash"
         },
         {
           "level": 10,
-          "moveId": "body_slam"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "thunder_bolt"
+          "moveId": "frost_bite"
         },
         {
-          "level": 20,
+          "level": 22,
+          "moveId": "iron_blade"
+        },
+        {
+          "level": 32,
           "moveId": "blizzard_burst"
+        },
+        {
+          "level": 45,
+          "moveId": "sky_thunder"
         }
       ],
       "upgradeName": "Apex Stormfang",
@@ -3607,10 +4223,13 @@
         "spe": 58
       },
       "moves": [
-        "sludge_bomb",
+        "quick_claw",
+        "venom_splash",
+        "black_shield",
         "razor_leaf",
-        "body_slam",
-        "thorn_crush"
+        "sludge_bomb",
+        "solar_bloom",
+        "venom_nova"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -3624,23 +4243,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "sludge_bomb"
+          "moveId": "quick_claw"
         },
         {
           "level": 5,
-          "moveId": "razor_leaf"
+          "moveId": "venom_splash"
         },
         {
           "level": 10,
-          "moveId": "body_slam"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "thorn_crush"
+          "moveId": "razor_leaf"
         },
         {
-          "level": 20,
+          "level": 22,
+          "moveId": "sludge_bomb"
+        },
+        {
+          "level": 32,
           "moveId": "solar_bloom"
+        },
+        {
+          "level": 45,
+          "moveId": "venom_nova"
         }
       ],
       "upgradeName": "Apex Mushroomer",
@@ -3672,10 +4299,13 @@
         "spe": 72
       },
       "moves": [
-        "chrono_gear",
-        "spark_dash",
+        "tackle",
+        "iron_bash",
         "steel_fortress",
-        "iron_bash"
+        "thunder_bolt",
+        "chrono_gear",
+        "body_slam",
+        "titan_tackle"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -3688,11 +4318,11 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "chrono_gear"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "spark_dash"
+          "moveId": "iron_bash"
         },
         {
           "level": 10,
@@ -3700,11 +4330,19 @@
         },
         {
           "level": 15,
-          "moveId": "iron_bash"
+          "moveId": "thunder_bolt"
         },
         {
-          "level": 20,
-          "moveId": "thunder_bolt"
+          "level": 22,
+          "moveId": "chrono_gear"
+        },
+        {
+          "level": 32,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 45,
+          "moveId": "titan_tackle"
         }
       ],
       "upgradeName": "Apex Clockwork",
@@ -3736,10 +4374,13 @@
         "spe": 76
       },
       "moves": [
-        "hydro_surge",
-        "aqua_tackle",
+        "tackle",
+        "water_splash",
+        "aqua_shield",
         "shadow_claw",
-        "nightmare_pulse"
+        "hydro_surge",
+        "phantom_slash",
+        "ice_sword"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -3752,23 +4393,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "hydro_surge"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "aqua_tackle"
+          "moveId": "water_splash"
         },
         {
           "level": 10,
-          "moveId": "shadow_claw"
+          "moveId": "aqua_shield"
         },
         {
           "level": 15,
-          "moveId": "nightmare_pulse"
+          "moveId": "shadow_claw"
         },
         {
-          "level": 20,
-          "moveId": "tidal_crush"
+          "level": 22,
+          "moveId": "hydro_surge"
+        },
+        {
+          "level": 32,
+          "moveId": "phantom_slash"
+        },
+        {
+          "level": 45,
+          "moveId": "ice_sword"
         }
       ],
       "upgradeName": "Apex Tentakra",
@@ -3800,10 +4449,13 @@
         "spe": 64
       },
       "moves": [
-        "frost_bite",
-        "sand_tomb",
+        "tackle",
+        "ice_shard",
+        "aqua_shield",
+        "rock_smash",
+        "ice_sword",
         "body_slam",
-        "rock_smash"
+        "sky_thunder"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -3816,23 +4468,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "frost_bite"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "sand_tomb"
+          "moveId": "ice_shard"
         },
         {
           "level": 10,
-          "moveId": "body_slam"
+          "moveId": "aqua_shield"
         },
         {
           "level": 15,
           "moveId": "rock_smash"
         },
         {
-          "level": 20,
-          "moveId": "blizzard_burst"
+          "level": 22,
+          "moveId": "ice_sword"
+        },
+        {
+          "level": 32,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 45,
+          "moveId": "sky_thunder"
         }
       ],
       "upgradeName": "Apex Frosttusk",
@@ -3864,10 +4524,13 @@
         "spe": 50
       },
       "moves": [
-        "body_slam",
-        "venom_splash",
+        "tackle",
         "bone_rush",
-        "shadow_claw"
+        "black_shield",
+        "razor_leaf",
+        "soul_arrow",
+        "shadow_claw",
+        "cursed_grasp"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -3880,23 +4543,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "body_slam"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "venom_splash"
-        },
-        {
-          "level": 10,
           "moveId": "bone_rush"
         },
         {
+          "level": 10,
+          "moveId": "black_shield"
+        },
+        {
           "level": 15,
+          "moveId": "razor_leaf"
+        },
+        {
+          "level": 22,
+          "moveId": "soul_arrow"
+        },
+        {
+          "level": 32,
           "moveId": "shadow_claw"
         },
         {
-          "level": 20,
-          "moveId": "sludge_bomb"
+          "level": 45,
+          "moveId": "cursed_grasp"
         }
       ],
       "upgradeName": "Apex Zombiehulk",
@@ -3928,10 +4599,13 @@
         "spe": 68
       },
       "moves": [
-        "sand_tomb",
-        "royal_command",
+        "tackle",
         "bone_rush",
-        "soul_arrow"
+        "black_shield",
+        "rock_smash",
+        "soul_arrow",
+        "body_slam",
+        "cursed_grasp"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -3944,23 +4618,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "sand_tomb"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "royal_command"
-        },
-        {
-          "level": 10,
           "moveId": "bone_rush"
         },
         {
+          "level": 10,
+          "moveId": "black_shield"
+        },
+        {
           "level": 15,
+          "moveId": "rock_smash"
+        },
+        {
+          "level": 22,
           "moveId": "soul_arrow"
         },
         {
-          "level": 20,
-          "moveId": "nightmare_pulse"
+          "level": 32,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 45,
+          "moveId": "cursed_grasp"
         }
       ],
       "upgradeName": "Apex Mummyboss",
@@ -3991,10 +4673,13 @@
         "spe": 96
       },
       "moves": [
+        "quick_claw",
         "shadow_sneak",
+        "black_shield",
         "shadow_claw",
-        "void_pulse",
-        "body_slam"
+        "nightmare_pulse",
+        "phantom_slash",
+        "void_rift"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -4007,23 +4692,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "shadow_sneak"
+          "moveId": "quick_claw"
         },
         {
           "level": 5,
-          "moveId": "shadow_claw"
+          "moveId": "shadow_sneak"
         },
         {
           "level": 10,
-          "moveId": "void_pulse"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "body_slam"
+          "moveId": "shadow_claw"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "nightmare_pulse"
+        },
+        {
+          "level": 32,
+          "moveId": "phantom_slash"
+        },
+        {
+          "level": 45,
+          "moveId": "void_rift"
         }
       ],
       "upgradeName": "Apex Phantom Ghosty",
@@ -4055,10 +4748,13 @@
         "spe": 74
       },
       "moves": [
-        "aqua_tackle",
-        "royal_command",
+        "tackle",
+        "water_splash",
+        "aqua_shield",
         "frost_bite",
-        "hydro_surge"
+        "hydro_surge",
+        "blizzard_burst",
+        "ice_sword"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -4071,23 +4767,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "aqua_tackle"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "royal_command"
+          "moveId": "water_splash"
         },
         {
           "level": 10,
-          "moveId": "frost_bite"
+          "moveId": "aqua_shield"
         },
         {
           "level": 15,
+          "moveId": "frost_bite"
+        },
+        {
+          "level": 22,
           "moveId": "hydro_surge"
         },
         {
-          "level": 20,
+          "level": 32,
           "moveId": "blizzard_burst"
+        },
+        {
+          "level": 45,
+          "moveId": "ice_sword"
         }
       ],
       "upgradeName": "Apex King Pengu",
@@ -4119,10 +4823,13 @@
         "spe": 108
       },
       "moves": [
-        "spark_dash",
-        "wind_gust",
         "quick_claw",
-        "sky_cyclone"
+        "spark_dash",
+        "black_shield",
+        "hurricane_fang",
+        "iron_blade",
+        "sky_thunder",
+        "wind_gust"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -4135,23 +4842,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "spark_dash"
-        },
-        {
-          "level": 5,
-          "moveId": "wind_gust"
-        },
-        {
-          "level": 10,
           "moveId": "quick_claw"
         },
         {
-          "level": 15,
-          "moveId": "sky_cyclone"
+          "level": 5,
+          "moveId": "spark_dash"
         },
         {
-          "level": 20,
-          "moveId": "thunder_bolt"
+          "level": 10,
+          "moveId": "black_shield"
+        },
+        {
+          "level": 15,
+          "moveId": "hurricane_fang"
+        },
+        {
+          "level": 22,
+          "moveId": "iron_blade"
+        },
+        {
+          "level": 32,
+          "moveId": "sky_thunder"
+        },
+        {
+          "level": 45,
+          "moveId": "wind_gust"
         }
       ],
       "upgradeName": "Apex Hornet Beefy",
@@ -4183,10 +4898,13 @@
         "spe": 72
       },
       "moves": [
-        "aqua_tackle",
-        "quick_claw",
-        "sand_tomb",
-        "rock_smash"
+        "tackle",
+        "water_splash",
+        "aqua_shield",
+        "rock_smash",
+        "hydro_surge",
+        "body_slam",
+        "ice_sword"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -4199,23 +4917,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "aqua_tackle"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "quick_claw"
+          "moveId": "water_splash"
         },
         {
           "level": 10,
-          "moveId": "sand_tomb"
+          "moveId": "aqua_shield"
         },
         {
           "level": 15,
           "moveId": "rock_smash"
         },
         {
-          "level": 20,
-          "moveId": "tidal_crush"
+          "level": 22,
+          "moveId": "hydro_surge"
+        },
+        {
+          "level": 32,
+          "moveId": "body_slam"
+        },
+        {
+          "level": 45,
+          "moveId": "ice_sword"
         }
       ],
       "upgradeName": "Apex Titan Crabby",
@@ -4247,10 +4973,13 @@
         "spe": 76
       },
       "moves": [
-        "thorn_crush",
+        "tackle",
+        "vine_whip",
+        "black_shield",
         "flame_charge",
-        "razor_leaf",
-        "solar_bloom"
+        "thorn_crush",
+        "lava_eruption",
+        "leaf_storm"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -4263,23 +4992,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "thorn_crush"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "flame_charge"
+          "moveId": "vine_whip"
         },
         {
           "level": 10,
-          "moveId": "razor_leaf"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
-          "moveId": "solar_bloom"
+          "moveId": "flame_charge"
         },
         {
-          "level": 20,
-          "moveId": "fire_blast"
+          "level": 22,
+          "moveId": "thorn_crush"
+        },
+        {
+          "level": 32,
+          "moveId": "lava_eruption"
+        },
+        {
+          "level": 45,
+          "moveId": "leaf_storm"
         }
       ],
       "upgradeName": "Apex Blaze Spicy",
@@ -4310,10 +5047,13 @@
         "spe": 58
       },
       "moves": [
+        "tackle",
         "iron_bash",
         "steel_fortress",
-        "body_slam",
-        "rock_smash"
+        "iron_blade",
+        "chrono_gear",
+        "meteor_crash",
+        "titan_tackle"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -4326,23 +5066,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "iron_bash"
+          "moveId": "tackle"
         },
         {
           "level": 5,
-          "moveId": "steel_fortress"
+          "moveId": "iron_bash"
         },
         {
           "level": 10,
-          "moveId": "body_slam"
+          "moveId": "steel_fortress"
         },
         {
           "level": 15,
-          "moveId": "rock_smash"
+          "moveId": "iron_blade"
         },
         {
-          "level": 20,
+          "level": 22,
           "moveId": "chrono_gear"
+        },
+        {
+          "level": 32,
+          "moveId": "meteor_crash"
+        },
+        {
+          "level": 45,
+          "moveId": "titan_tackle"
         }
       ],
       "upgradeName": "Apex Titan Metal",
@@ -4374,10 +5122,13 @@
         "spe": 98
       },
       "moves": [
-        "void_pulse",
         "shadow_sneak",
+        "void_pulse",
+        "black_shield",
         "shadow_claw",
-        "nightmare_pulse"
+        "nightmare_pulse",
+        "phantom_slash",
+        "void_rift"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -4389,23 +5140,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "void_pulse"
-        },
-        {
-          "level": 5,
           "moveId": "shadow_sneak"
         },
         {
+          "level": 5,
+          "moveId": "void_pulse"
+        },
+        {
           "level": 10,
-          "moveId": "shadow_claw"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 22,
           "moveId": "nightmare_pulse"
         },
         {
-          "level": 20,
-          "moveId": "void_beam"
+          "level": 32,
+          "moveId": "phantom_slash"
+        },
+        {
+          "level": 45,
+          "moveId": "void_rift"
         }
       ],
       "upgradeName": "Apex Abyssal Void",
@@ -4437,10 +5196,13 @@
         "spe": 92
       },
       "moves": [
-        "flame_charge",
         "quick_claw",
-        "dragon_claw",
-        "dragon_breath"
+        "flame_charge",
+        "black_shield",
+        "dragon_breath",
+        "lava_eruption",
+        "dragon_meteor",
+        "dragon_claw"
       ],
       "evolvesTo": null,
       "evolveLevel": 50,
@@ -4453,23 +5215,31 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "flame_charge"
-        },
-        {
-          "level": 5,
           "moveId": "quick_claw"
         },
         {
+          "level": 5,
+          "moveId": "flame_charge"
+        },
+        {
           "level": 10,
-          "moveId": "dragon_claw"
+          "moveId": "black_shield"
         },
         {
           "level": 15,
           "moveId": "dragon_breath"
         },
         {
-          "level": 20,
-          "moveId": "fire_blast"
+          "level": 22,
+          "moveId": "lava_eruption"
+        },
+        {
+          "level": 32,
+          "moveId": "dragon_meteor"
+        },
+        {
+          "level": 45,
+          "moveId": "dragon_claw"
         }
       ],
       "upgradeName": "Apex Apex Rexx",

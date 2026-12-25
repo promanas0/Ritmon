@@ -125,6 +125,7 @@ export function App() {
     claimCaveTreasure,
     healAllRitmons,
     replaceRitmonMove,
+    toggleRitmonMove,
     skipPendingMoveLearn,
     applyBattleResult,
     setLostGirlQuest,
@@ -773,6 +774,7 @@ export function App() {
           ritmons={ritmons}
           moves={moves}
           onToggleTeam={toggleActiveTeam}
+          onToggleMove={toggleRitmonMove}
           onBack={() => setScreen('lobby')}
         />
       </>

@@ -49,6 +49,10 @@ export class BootScene extends Phaser.Scene {
         frameWidth: 64,
         frameHeight: 64,
       });
+      this.load.spritesheet(`${outfit.id}_axe`, `/sprites/characters/axe/${outfit.id}_axe.png`, {
+        frameWidth: 64,
+        frameHeight: 64,
+      });
     }
 
     for (const npcKey of CUSTOM_NPCS) {
@@ -63,6 +67,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('icon_fishing_rod', '/sprites/icons/fishing_rod.png');
     this.load.image('fish_bobber_idle', '/sprites/fishing/bobber_idle.png');
     this.load.image('fish_bobber_splash', '/sprites/fishing/bobber_splash.png');
+    this.load.image('axe_wood_burst', '/sprites/axe/wood_burst.png');
 
     for (const tsPath of ALL_TILESETS) {
       this.load.image(`tex_${tsPath}`, `/${tsPath}`);
