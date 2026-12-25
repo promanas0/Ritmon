@@ -52,7 +52,9 @@ const INITIAL_HUD: WorldHudState = {
 };
 
 export function App() {
-  const [screen, setScreen] = useState<AppScreen>('auth');
+  const [screen, setScreen] = useState<AppScreen>(() =>
+    localStorage.getItem('ritmon_auth_token_v1') ? 'lobby' : 'auth'
+  );
   const [hudState, setHudState] = useState<WorldHudState>(INITIAL_HUD);
   const [activeArenaOverride, setActiveArenaOverride] = useState<{
     roomCode: string;
@@ -698,7 +700,17 @@ export function App() {
     window.setTimeout(() => gameApiRef.current.teleportToMap(exit.mapKey, exit.x, exit.y, exit.facing), 60);
   };
 
-  if (!user || screen === 'auth') {
+  if (token && !user && !authChecked) {
+    return (
+      <main className="auth-screen">
+        <div style={{ color: '#fde047', fontWeight: 800, letterSpacing: '0.06em' }}>
+          Loading RITMON...
+        </div>
+      </main>
+    );
+  }
+
+  if (!user) {
     return <AuthScreen onSubmit={authSubmit} onSuccess={handleAuthSuccess} />;
   }
 
@@ -864,7 +876,7 @@ export function App() {
       />
     ) : null;
 
-  if (screen === 'lobby') {
+  if (screen === 'lobby' || screen === 'auth') {
     return (
       <>
         {globalNotifications}
