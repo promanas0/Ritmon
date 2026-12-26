@@ -55,6 +55,7 @@ interface RenderedMapPreview {
 const HEAL_HOUSE_MARKERS: Record<string, { x: number; y: number; name: string }[]> = {
   pehla: [{ x: 16, y: 31, name: 'Green Valley Inn (Free Heal)' }],
   pehla3: [{ x: 12, y: 38, name: 'Shop Village Inn (Free Heal)' }],
+  pehla4_5: [{ x: 17, y: 37, name: 'Crownvale Royal Inn (Free Heal)' }],
   pehla8: [
     { x: 41.5, y: 22, name: 'Ritmon Healing Centre' },
     { x: 10, y: 37, name: 'Travelers Inn (Free Heal)' },
@@ -63,6 +64,7 @@ const HEAL_HOUSE_MARKERS: Record<string, { x: number; y: number; name: string }[
 
 function outdoorParentOf(mapKey: string): string {
   if (mapKey.startsWith('arena_')) return mapKey;
+  if (mapKey === 'pehla4_5' || mapKey.startsWith('pehla4_5_')) return 'pehla4_5';
   const m = mapKey.match(/^(pehla\d*)_/);
   if (m) return m[1];
   return mapKey;

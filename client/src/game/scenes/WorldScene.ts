@@ -245,6 +245,7 @@ const MAP_ORDER: Record<string, number> = {
   pehla2: 2,
   pehla3: 3,
   pehla4: 4,
+  pehla4_5: 4.5,
   pehla5: 5,
   pehla6: 6,
   pehla7: 7,

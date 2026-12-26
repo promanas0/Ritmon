@@ -58,6 +58,13 @@ export const MAP_ENCOUNTER_POOLS: Record<string, WildPoolEntry[]> = {
     { speciesId: 'frosty', minLevel: 10, maxLevel: 12, weight: 16 },
     { speciesId: 'metal', minLevel: 11, maxLevel: 13, weight: 12, fierce: true },
   ],
+  pehla4_5: [
+    { speciesId: 'crown', minLevel: 10, maxLevel: 12, weight: 26 },
+    { speciesId: 'wolfie', minLevel: 10, maxLevel: 13, weight: 24 },
+    { speciesId: 'electro', minLevel: 11, maxLevel: 13, weight: 20 },
+    { speciesId: 'pandro', minLevel: 11, maxLevel: 13, weight: 18 },
+    { speciesId: 'metal', minLevel: 12, maxLevel: 14, weight: 12, fierce: true },
+  ],
   pehla5: [
     { speciesId: 'mushy', minLevel: 12, maxLevel: 14, weight: 26 },
     { speciesId: 'spicy', minLevel: 12, maxLevel: 14, weight: 24 },
