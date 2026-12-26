@@ -148,6 +148,7 @@ interface PlayerDirEntry {
 
 const userCache = new Map<string, { user: StoredUser; ts: number }>();
 const USER_CACHE_TTL_MS = 90_000;
+const USER_CACHE_MAX_SIZE = 400;
 
 let playerDirCache: PlayerDirEntry[] = [];
 let playerDirLoadedAt = 0;
@@ -157,7 +158,20 @@ const PLAYER_DIR_TTL_MS = 30_000;
 let globalChatCache: ChatMessageRecord[] | null = null;
 let globalChatLoadedAt = 0;
 
+// Periodic RAM hygiene: evict expired userCache entries every 60s so memory stays flat at 1,000+ accounts!
+setInterval(() => {
+  const now = Date.now();
+  for (const [uid, entry] of userCache.entries()) {
+    if (now - entry.ts >= USER_CACHE_TTL_MS) userCache.delete(uid);
+  }
+}, 60_000).unref();
+
 function cacheUser(user: StoredUser): void {
+  if (userCache.size >= USER_CACHE_MAX_SIZE && !userCache.has(user.id)) {
+    const oldestKey = userCache.keys().next().value;
+    if (oldestKey) userCache.delete(oldestKey);
+  }
+  userCache.delete(user.id);
   userCache.set(user.id, { user, ts: Date.now() });
   const entry: PlayerDirEntry = {
     id: user.id,
@@ -171,7 +185,10 @@ function cacheUser(user: StoredUser): void {
   };
   const idx = playerDirCache.findIndex((p) => p.id === user.id);
   if (idx >= 0) playerDirCache[idx] = entry;
-  else playerDirCache.push(entry);
+  else {
+    playerDirCache.push(entry);
+    if (playerDirCache.length > 500) playerDirCache.shift();
+  }
 }
 
 async function ensurePlayerDirWarm(): Promise<void> {
@@ -282,8 +299,14 @@ function writeLocalDb(db: LocalDbSchema): void {
   fs.writeFileSync(DB_PATH, JSON.stringify(db, null, 2));
 }
 
-function hashPassword(password: string, salt: string): string {
-  return crypto.scryptSync(password, salt, 64).toString('hex');
+/** Non-blocking async scrypt hashing so concurrent logins/signups NEVER freeze Socket.IO gameplay! */
+function hashPasswordAsync(password: string, salt: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, 64, (err, derivedKey) => {
+      if (err) reject(err);
+      else resolve(derivedKey.toString('hex'));
+    });
+  });
 }
 
 function generateCandidateCode(): string {
@@ -423,7 +446,7 @@ export async function registerUser(
 
   const lower = username.toLowerCase();
   const salt = crypto.randomBytes(16).toString('hex');
-  const passwordHash = hashPassword(password, salt);
+  const passwordHash = await hashPasswordAsync(password, salt);
 
   if (supabase) {
     const { data: existing } = await supabase
@@ -436,26 +459,37 @@ export async function registerUser(
       return { error: 'This username is already taken. Try logging in or choose another.' };
     }
 
-    const playerCode = generateCandidateCode();
-    const save = createDefaultPlayerSave(username, playerCode);
+    // Retry up to 5 times in the rare event of a player_code collision at 10,000+ accounts
+    let createdRow: Record<string, unknown> | null = null;
+    let lastError = 'Registration failed on Supabase.';
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const playerCode = generateCandidateCode();
+      const save = createDefaultPlayerSave(username, playerCode);
+      const { data, error } = await supabase
+        .from('ritmon_users')
+        .insert({
+          username,
+          username_lower: lower,
+          player_code: playerCode,
+          password_salt: salt,
+          password_hash: passwordHash,
+          save_json: save,
+        })
+        .select()
+        .single();
 
-    const { data, error } = await supabase
-      .from('ritmon_users')
-      .insert({
-        username,
-        username_lower: lower,
-        player_code: playerCode,
-        password_salt: salt,
-        password_hash: passwordHash,
-        save_json: save,
-      })
-      .select()
-      .single();
-
-    if (error || !data) {
-      return { error: error?.message || 'Registration failed on Supabase.' };
+      if (!error && data) {
+        createdRow = data as Record<string, unknown>;
+        break;
+      }
+      lastError = error?.message || lastError;
+      if (!/player_code/i.test(lastError)) break;
     }
-    const created = mapSupabaseUser(data as Record<string, unknown>);
+
+    if (!createdRow) {
+      return { error: lastError };
+    }
+    const created = mapSupabaseUser(createdRow);
     cacheUser(created);
     return { user: created };
   }
@@ -503,7 +537,7 @@ export async function loginUser(
 
   if (!user) return { error: 'Invalid username or password.' };
 
-  const attempt = hashPassword(password, user.passwordSalt);
+  const attempt = await hashPasswordAsync(password, user.passwordSalt);
   if (attempt.length !== user.passwordHash.length) return { error: 'Invalid username or password.' };
   if (!crypto.timingSafeEqual(Buffer.from(attempt), Buffer.from(user.passwordHash))) {
     return { error: 'Invalid username or password.' };
@@ -610,14 +644,28 @@ export async function updateUserSave(
   return user;
 }
 
-export async function listAllUsersForAdmin(): Promise<StoredUser[]> {
+export async function listAllUsersForAdmin(query = ''): Promise<StoredUser[]> {
+  const q = query.trim().replace(/[,()%*]/g, '');
   if (supabase) {
-    const { data } = await supabase.from('ritmon_users').select('*').order('created_at', { ascending: false }).limit(200);
+    let builder = supabase.from('ritmon_users').select('*');
+    if (q) {
+      const ql = q.toLowerCase();
+      builder = builder.or(`username_lower.ilike.%${ql}%,player_code.ilike.%${q}%`);
+    }
+    const { data } = await builder.order('created_at', { ascending: false }).limit(200);
     const list = (data ?? []).map((r) => mapSupabaseUser(r as Record<string, unknown>));
     for (const u of list) cacheUser(u);
     return list;
   }
-  return readLocalDb().users;
+  const all = readLocalDb().users;
+  if (!q) return all;
+  const ql = q.toLowerCase();
+  return all.filter(
+    (u) =>
+      u.usernameLower.includes(ql) ||
+      u.playerCode.toLowerCase().includes(ql) ||
+      String(u.save?.displayName || '').toLowerCase().includes(ql)
+  );
 }
 
 export async function deleteGlobalChatMessage(msgId: string): Promise<boolean> {
@@ -642,12 +690,41 @@ export async function deleteGlobalChatMessage(msgId: string): Promise<boolean> {
   return true;
 }
 
+/** Scalable player search: queries Supabase directly across ALL accounts (1,000 / 10,000+ players with zero 500-user cap!). */
 export async function searchPlayers(query: string, excludeUserId: string) {
-  const q = query.trim().toLowerCase();
+  const raw = query.trim();
+  const safe = raw.replace(/[,()%*]/g, '');
+
+  if (supabase) {
+    let builder = supabase
+      .from('ritmon_users')
+      .select('id, username, player_code, save_json')
+      .neq('id', excludeUserId);
+
+    if (safe) {
+      const sl = safe.toLowerCase();
+      builder = builder.or(`username_lower.ilike.%${sl}%,player_code.ilike.%${safe}%`);
+    }
+
+    const { data } = await builder.order('created_at', { ascending: false }).limit(30);
+    return (data ?? []).map((u) => {
+      const save = (u.save_json as Record<string, unknown>) ?? {};
+      return {
+        id: String(u.id),
+        playerCode: String(u.player_code),
+        username: String(u.username),
+        displayName: String(save.displayName || u.username),
+        level: Number(save.level || 1),
+        outfitId: String(save.outfitId || 'dlicom_blue'),
+        regionName: String(save.regionName || 'Green Valley'),
+      };
+    });
+  }
+
+  const q = raw.toLowerCase();
   if (playerDirLoadedAt === 0) {
     await ensurePlayerDirWarm();
   } else if (Date.now() - playerDirLoadedAt >= PLAYER_DIR_TTL_MS) {
-    // Refresh in background so current search responds in <1ms!
     void ensurePlayerDirWarm();
   }
 

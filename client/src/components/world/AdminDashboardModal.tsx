@@ -109,10 +109,11 @@ export function AdminDashboardModal({
 
   const spMap = useMemo(() => new Map(ritmons.map((r) => [r.id, r])), [ritmons]);
 
-  const loadOverview = useCallback(async () => {
+  const loadOverview = useCallback(async (searchText = '') => {
     if (!token) return;
     try {
-      const res = await fetch(apiUrl('/api/admin/overview'), { headers: { Authorization: `Bearer ${token}` } });
+      const qs = searchText.trim() ? `?q=${encodeURIComponent(searchText.trim())}` : '';
+      const res = await fetch(apiUrl(`/api/admin/overview${qs}`), { headers: { Authorization: `Bearer ${token}` } });
       if (!res.ok) return;
       const data = (await res.json()) as {
         players?: AdminPlayerRow[];
@@ -123,15 +124,16 @@ export function AdminDashboardModal({
       setPlayers(list);
       setGlobalMsgs(data.globalMessages ?? []);
       setServerMsgs(data.serverMessages ?? []);
-      setSelectedUserId((cur) => cur || list[0]?.id || '');
+      setSelectedUserId((cur) => (list.some((p) => p.id === cur) ? cur : list[0]?.id || ''));
     } catch {
       // ignore
     }
   }, [token]);
 
   useEffect(() => {
-    void loadOverview();
-  }, [loadOverview]);
+    const t = window.setTimeout(() => void loadOverview(playerQuery), playerQuery.trim() ? 280 : 0);
+    return () => window.clearTimeout(t);
+  }, [loadOverview, playerQuery]);
 
   useEffect(() => {
     let alive = true;

@@ -656,7 +656,8 @@ app.get('/api/admin/overview', async (req: Request, res: Response) => {
   const admin = await requireAdmin(req, res);
   if (!admin) return;
   const onlineSet = new Set(onlineSockets.values());
-  const allUsers = await listAllUsersForAdmin();
+  const q = String(req.query.q ?? '').trim();
+  const allUsers = await listAllUsersForAdmin(q);
   const globalMessages = await getRecentGlobalChat(80);
   const serverMessages = listAllServerChatMessages();
 

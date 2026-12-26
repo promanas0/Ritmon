@@ -5430,7 +5430,7 @@ export class WorldScene extends Phaser.Scene {
       this.lastHudPush = time;
       this.pushHudState(isRunning);
     }
-    if (time - this.lastSavePush > 2400) {
+    if (time - this.lastSavePush > 10_000) {
       this.lastSavePush = time;
       bridge.onSaveLocation(this.descriptor.key, this.descriptor.areaName, this.player.x, this.player.y, this.facing);
     }
