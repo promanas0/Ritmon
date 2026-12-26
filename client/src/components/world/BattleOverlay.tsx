@@ -18,6 +18,7 @@ import {
   xpNeededForLevel,
 } from '../../game/battle/ritmonMath';
 import { soundFx } from '../../game/audio/soundFx';
+import { voicePack } from '../../game/audio/voicePack';
 import { BattleMapBackdrop } from './BattleMapBackdrop';
 import type {
   PvpActionInput,
@@ -244,6 +245,7 @@ export function BattleOverlay({
     setBusy(true);
     setSendoutStage('hero');
     pushLog(`${save.displayName}: "Go, ${monName}! I choose you!"`);
+    voicePack.speakChooseRitmon(monName, true);
     await wait(320);
     setSendoutStage('orb');
     soundFx.playSummon();
@@ -260,9 +262,10 @@ export function BattleOverlay({
     (async () => {
       setBusy(true);
       setSendoutStage('hero');
-      await wait(300);
+      await wait(240);
       if (!alive) return;
       pushLog(`${save.displayName}: "Go, ${pMon.species.name}! I choose you!"`);
+      voicePack.speakChooseRitmon(pMon.species.name, false);
       setSendoutStage('orb');
       soundFx.playSummon();
       await wait(320);
@@ -275,6 +278,7 @@ export function BattleOverlay({
     })();
     return () => {
       alive = false;
+      voicePack.stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -362,11 +366,17 @@ export function BattleOverlay({
     const cell = vfxSheet?.cells?.[move.vfx] ?? { col: 0, row: 0, sheet: 1 };
     const sheetNum: 1 | 2 | 3 = cell.sheet ?? 1;
 
+    const actorDisplayName = actorMon?.species.name ?? (actor === 'player' ? 'Ritmon' : 'Opponent');
+    if (actor === 'player') {
+      voicePack.speakAttackCommand(actorDisplayName, move.name, move.category);
+    } else {
+      voicePack.speakEnemyAttack(request.opponentName, actorDisplayName, move.name, request.kind === 'wild');
+    }
     soundFx.playAttack(move.type, move.category);
     setMoveCallout({
       id: Date.now(),
       actor,
-      monName: actorMon?.species.name ?? (actor === 'player' ? 'Ritmon' : 'Opponent'),
+      monName: actorDisplayName,
       moveName: move.name,
       type: move.type,
       color,
@@ -494,6 +504,10 @@ export function BattleOverlay({
 
   const finalizeVictory = (finalTeam: Combatant[], captured?: BattleResult['capturedEnemy']) => {
     soundFx.playVictory();
+    const capturedSpName = captured
+      ? (ritmons.find((r) => r.id === captured.speciesId)?.name ?? captured.speciesId)
+      : undefined;
+    voicePack.speakVictory(capturedSpName);
     const xpByInst = { ...earnedXpByUidRef.current };
     const totalRitmonXp = Object.values(xpByInst).reduce((s, v) => s + v, 0);
     const enemyLvSum = enemyTeam.reduce((s, e) => s + e.level, 0);

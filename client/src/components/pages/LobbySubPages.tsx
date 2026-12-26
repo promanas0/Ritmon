@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { AuthUser, HudSettings, PlayerSave } from '../../types/game';
 import { apiUrl } from '../../config/api';
 import { soundFx } from '../../game/audio/soundFx';
+import { voicePack } from '../../game/audio/voicePack';
 export { BattleRoomsPage } from './BattleRoomsPage';
 
 interface FriendEntry {
@@ -372,6 +373,9 @@ interface SettingsPageProps {
 }
 
 export function SettingsPage({ user, save, onUpdateHud, onResetHud, onLogout, onBack }: SettingsPageProps) {
+  const [voiceEnabled, setVoiceEnabled] = useState(() => voicePack.isEnabled());
+  useEffect(() => voicePack.subscribe(() => setVoiceEnabled(voicePack.isEnabled())), []);
+
   return (
     <div className="subpage-shell">
       <header className="subpage-header">
@@ -401,7 +405,28 @@ export function SettingsPage({ user, save, onUpdateHud, onResetHud, onLogout, on
             />
             Compact HUD panels
           </label>
-          <div>
+          <label className="setting-row">
+            <input
+              type="checkbox"
+              checked={voiceEnabled}
+              onChange={(e) => {
+                voicePack.setEnabled(e.target.checked);
+                if (e.target.checked) voicePack.playSample();
+              }}
+            />
+            🔊 English Voice Pack (Character Battle Calls &amp; NPC Mission Speech)
+          </label>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="rpg-btn"
+              onClick={() => {
+                if (!voicePack.isEnabled()) voicePack.setEnabled(true);
+                voicePack.playSample();
+              }}
+            >
+              ▶ Test Voice Pack
+            </button>
             <button type="button" className="rpg-btn rpg-btn--gold" onClick={onResetHud}>
               Reset HUD to Default
             </button>

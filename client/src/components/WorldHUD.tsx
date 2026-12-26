@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CharacterOutfit, PlayerSave, VirtualInputState, WorldHudState } from '../types/game';
+import { voicePack } from '../game/audio/voicePack';
 
 interface WorldHUDProps {
   save: PlayerSave;
@@ -52,6 +53,10 @@ export function WorldHUD({
   const activePointerIdRef = useRef<number | null>(null);
   const lastDirRef = useRef<'none' | 'up' | 'down' | 'left' | 'right'>('none');
   const [touchRun, setTouchRun] = useState(false);
+  const [voiceOn, setVoiceOn] = useState(() => voicePack.isEnabled());
+  const lastSpokenSigRef = useRef<string>('');
+
+  useEffect(() => voicePack.subscribe(() => setVoiceOn(voicePack.isEnabled())), []);
 
   // Zero-React-re-render DOM class toggle + pure 4-way cardinal lock eliminates direction-switch stutter on mobile!
   const applyCardinalDir = (dir: 'none' | 'up' | 'down' | 'left' | 'right') => {
@@ -98,6 +103,18 @@ export function WorldHUD({
   };
 
   const dlg = hudState.activeDialogue;
+
+  useEffect(() => {
+    if (!dlg) {
+      lastSpokenSigRef.current = '';
+      voicePack.stop();
+      return;
+    }
+    const sig = `${dlg.title}|${dlg.body}`;
+    if (sig === lastSpokenSigRef.current) return;
+    lastSpokenSigRef.current = sig;
+    voicePack.speakDialogue(dlg.title, dlg.body);
+  }, [dlg]);
 
   return (
     <div className="world-hud-layer">
@@ -154,6 +171,14 @@ export function WorldHUD({
               🛡 Admin
             </button>
           )}
+          <button
+            type="button"
+            className="rpg-btn"
+            onClick={() => voicePack.toggle()}
+            title={voiceOn ? 'English Voice Pack: ON (Tap to Mute)' : 'English Voice Pack: OFF (Tap to Enable)'}
+          >
+            <span>{voiceOn ? '🔊' : '🔇'}</span>
+          </button>
           <button type="button" className="rpg-btn" onClick={onOpenInvite}>
             <span>📨 Invite</span>
           </button>
@@ -192,6 +217,29 @@ export function WorldHUD({
               <div className="rpg-dialogue-head">
                 <span className="rpg-dialogue-speaker rpg-pixel-font">{dlg.title}</span>
                 {dlg.tag && <span className="rpg-dialogue-tag">{dlg.tag}</span>}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (voiceOn) voicePack.speakDialogue(dlg.title, dlg.body);
+                    else {
+                      voicePack.setEnabled(true);
+                      voicePack.speakDialogue(dlg.title, dlg.body);
+                    }
+                  }}
+                  title="Replay Voice"
+                  style={{
+                    marginLeft: 'auto',
+                    background: 'rgba(15, 23, 42, 0.7)',
+                    border: '1px solid rgba(148, 163, 184, 0.4)',
+                    borderRadius: '6px',
+                    color: '#fde047',
+                    padding: '0.15rem 0.45rem',
+                    fontSize: '0.78rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {voiceOn ? '🔊 Speak' : '🔇 Voice Off'}
+                </button>
               </div>
               <p className="rpg-dialogue-text">{dlg.body}</p>
               <div className="rpg-dialogue-actions">
