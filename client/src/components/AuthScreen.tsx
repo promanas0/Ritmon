@@ -28,25 +28,32 @@ export function AuthScreen({ onSubmit, onSuccess }: AuthScreenProps) {
 
   return (
     <main className="auth-screen">
-      <section className="auth-card" aria-label="Account sign in">
-        <div className="auth-brand-col">
-          <div className="auth-hero-strip" aria-hidden="true">
-            <img src="/sprites/characters/portraits/dlicom_blue_full.png" alt="" width={68} height={68} className="pixel-art" />
-            <img src="/sprites/ritmons/battle/firebud.png" alt="" width={58} height={58} className="pixel-art" />
-            <img src="/sprites/ritmons/battle/aquapup.png" alt="" width={58} height={58} className="pixel-art" />
-            <img src="/sprites/characters/portraits/dlicom_orange_full.png" alt="" width={68} height={68} className="pixel-art" />
+      <div className="auth-layout">
+        {/* Left Scenic Spacer (lets the RITMON WORLD logo & Lilbloom mascot shine cleanly!) */}
+        <div className="auth-scenic-spacer" aria-hidden="true" />
+
+        {/* Right Emerald RPG Login / Create Account Card */}
+        <section className="auth-card" aria-label="Account sign in">
+          {/* Decorative RPG Corner Accents */}
+          <span className="auth-corner auth-corner--tl" aria-hidden="true" />
+          <span className="auth-corner auth-corner--tr" aria-hidden="true" />
+          <span className="auth-corner auth-corner--bl" aria-hidden="true" />
+          <span className="auth-corner auth-corner--br" aria-hidden="true" />
+
+          {/* Glowing Green Leaf Emblem */}
+          <div className="auth-leaf-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width={22} height={22} fill="none">
+              <path
+                d="M12 2C12 2 5 7.5 5 14C5 17.87 8.13 21 12 21C15.87 21 19 17.87 19 14C19 7.5 12 2 12 2Z"
+                fill="#63f57d"
+              />
+              <path d="M12 7V20" stroke="#0b151e" strokeWidth="2" strokeLinecap="round" />
+            </svg>
           </div>
 
-          <h1 className="brand-title">RITMON</h1>
-          <p className="brand-subtitle">Sign in to load your adventurer &amp; Ritmons</p>
-          <p className="auth-footnote auth-footnote--landscape">
-            {mode === 'login'
-              ? 'New player? Switch to Create Account to receive your permanent RTM Player ID.'
-              : 'Your progress, character outfit, active Ritmons, and world coordinates save to your account.'}
-          </p>
-        </div>
+          <h1 className="auth-welcome-title">{mode === 'login' ? 'Welcome' : 'Join World'}</h1>
 
-        <div className="auth-form-col">
+          {/* Top 2-Section Tabs: Login | Create Account */}
           <div className="auth-tabs" role="tablist" aria-label="Authentication mode">
             <button
               type="button"
@@ -75,46 +82,65 @@ export function AuthScreen({ onSubmit, onSuccess }: AuthScreenProps) {
           </div>
 
           <form className="auth-form" onSubmit={handleSubmit}>
-            <div className="form-field">
-              <label htmlFor="auth-username">Username</label>
+            <div className="auth-input-wrap">
+              <span className="auth-input-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width={18} height={18} fill="currentColor">
+                  <path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.33 0-10 1.67-10 5v2h20v-2c0-3.33-6.67-5-10-5z" />
+                </svg>
+              </span>
               <input
                 id="auth-username"
+                aria-label="Username"
                 type="text"
-                className="name-input"
+                className="auth-pill-input"
                 required
                 minLength={3}
                 maxLength={18}
                 autoComplete="username"
-                placeholder="e.g. AshDlicom"
+                placeholder="Username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
               />
             </div>
 
-            <div className="form-field">
-              <label htmlFor="auth-password">Password</label>
-              <div className="password-row">
-                <input
-                  id="auth-password"
-                  type={showPass ? 'text' : 'password'}
-                  className="name-input"
-                  required
-                  minLength={4}
-                  maxLength={64}
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  placeholder="Enter password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="rpg-btn"
-                  onClick={() => setShowPass((v) => !v)}
-                  aria-label={showPass ? 'Hide password' : 'Show password'}
-                >
-                  {showPass ? 'Hide' : 'Show'}
-                </button>
-              </div>
+            <div className="auth-input-wrap">
+              <span className="auth-input-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width={18} height={18} fill="currentColor">
+                  <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" />
+                </svg>
+              </span>
+              <input
+                id="auth-password"
+                aria-label="Password"
+                type={showPass ? 'text' : 'password'}
+                className="auth-pill-input"
+                required
+                minLength={4}
+                maxLength={64}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                className="auth-eye-btn"
+                onClick={() => setShowPass((v) => !v)}
+                aria-label={showPass ? 'Hide password' : 'Show password'}
+              >
+                {showPass ? (
+                  <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94" />
+                    <path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c7 0 11 7 11 7a21.77 21.77 0 0 1-3.17 4.49" />
+                    <line x1="1" y1="1" x2="23" y2="23" />
+                  </svg>
+                )}
+              </button>
             </div>
 
             {error && (
@@ -123,18 +149,49 @@ export function AuthScreen({ onSubmit, onSuccess }: AuthScreenProps) {
               </div>
             )}
 
-            <button type="submit" className="play-btn auth-submit-btn" disabled={submitting}>
-              {submitting ? 'Please wait...' : mode === 'login' ? 'LOGIN TO LOBBY' : 'CREATE ACCOUNT'}
+            <button type="submit" className="auth-green-submit" disabled={submitting}>
+              <svg viewBox="0 0 24 24" width={19} height={19} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                <polyline points="10 17 15 12 10 7" />
+                <line x1="15" y1="12" x2="3" y2="12" />
+              </svg>
+              <span>{submitting ? 'Please wait...' : mode === 'login' ? 'Login' : 'Create Account'}</span>
             </button>
           </form>
 
-          <p className="auth-footnote auth-footnote--portrait">
-            {mode === 'login'
-              ? 'New player? Switch to Create Account to receive your permanent RTM Player ID.'
-              : 'Your progress, character outfit, active Ritmons, and world coordinates save to your account.'}
+          <p className="auth-switch-line">
+            {mode === 'login' ? (
+              <>
+                Don&apos;t have an account?{' '}
+                <button
+                  type="button"
+                  className="auth-switch-link"
+                  onClick={() => {
+                    setMode('register');
+                    setError(null);
+                  }}
+                >
+                  Create Account
+                </button>
+              </>
+            ) : (
+              <>
+                Already have an account?{' '}
+                <button
+                  type="button"
+                  className="auth-switch-link"
+                  onClick={() => {
+                    setMode('login');
+                    setError(null);
+                  }}
+                >
+                  Login
+                </button>
+              </>
+            )}
           </p>
-        </div>
-      </section>
+        </section>
+      </div>
     </main>
   );
 }
