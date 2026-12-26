@@ -2215,6 +2215,8 @@ export class WorldScene extends Phaser.Scene {
 
     // Lightweight Ambient World Particles (Fireflies in Jungle/Forest/Ruins, Crystal Dust in Caves, Petals in Villages!)
     this.spawnAmbientAtmosphere();
+    // Auto-animate EVERY Water Fountain across all maps with Nano Banana 4-frame sparkling water jets!
+    this.spawnAnimatedFountains(map);
 
     if (this.input.keyboard) {
       // NEVER swallow Space, W, A, S, D, E or Arrows globally so Chat & Profile inputs work 100% smoothly!
@@ -4592,6 +4594,67 @@ export class WorldScene extends Phaser.Scene {
         bridge.onStartBattle(encounter.request);
       }
     });
+  }
+
+  /** Auto-detects every 3x3 Stone Fountain spout (BaseChip_pipo lid 937 / GID 938) and overlays our Nano Banana 4-frame live flowing water jet! */
+  private spawnAnimatedFountains(map: Phaser.Tilemaps.Tilemap): void {
+    if (!this.textures.exists('fountain_water')) return;
+    const baseTs = map.tilesets.find((t) => t.name.toLowerCase().includes('basechip'));
+    if (!baseTs) return;
+    const spoutGid = baseTs.firstgid + 937;
+    const placed = new Set<string>();
+
+    for (const layerData of map.layers) {
+      const layer = layerData.tilemapLayer;
+      if (!layer) continue;
+      for (let ty = 0; ty < map.height; ty++) {
+        for (let tx = 0; tx < map.width; tx++) {
+          const tile = layer.getTileAt(tx, ty);
+          if (!tile || tile.index !== spoutGid) continue;
+          const key = `${tx},${ty}`;
+          if (placed.has(key)) continue;
+          placed.add(key);
+
+          const fx = tx * 32 + 16;
+          const fy = ty * 32 + 4;
+
+          // Soft shimmering water glow inside the basin
+          const glow = this.add.ellipse(fx, ty * 32 + 18, 66, 40, 0x38bdf8, 0.16).setDepth(5.4);
+          this.tweens.add({
+            targets: glow,
+            alpha: 0.28,
+            scaleX: 1.06,
+            scaleY: 1.06,
+            duration: 900,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+
+          // Main Nano Banana 4-frame live spraying water fountain geyser + splash ripples!
+          const spray = this.add.sprite(fx, fy, 'fountain_water', 0).setScale(0.96).setDepth(10.6);
+          if (this.anims.exists('fountain_water_flow')) {
+            spray.play('fountain_water_flow');
+          }
+
+          // Subtle twinkling water droplets rising from the spray crest
+          for (let i = 0; i < 4; i++) {
+            const dx = (i - 1.5) * 14;
+            const drop = this.add.circle(fx + dx, fy - 14, i % 2 === 0 ? 2 : 1.5, 0xe0f2fe, 0.85).setDepth(11);
+            this.tweens.add({
+              targets: drop,
+              y: fy - 34 - (i % 2) * 8,
+              x: fx + dx * 1.6,
+              alpha: 0,
+              duration: 760 + i * 160,
+              delay: i * 190,
+              repeat: -1,
+              ease: 'Quad.easeOut',
+            });
+          }
+        }
+      }
+    }
   }
 
   /** Ultra-lightweight ambient atmosphere (fireflies in jungles, glowing crystal dust in caves, petals in villages!). */

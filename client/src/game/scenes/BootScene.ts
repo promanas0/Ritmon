@@ -75,6 +75,10 @@ export class BootScene extends Phaser.Scene {
     this.load.image('fish_bobber_idle', '/sprites/fishing/bobber_idle.png');
     this.load.image('fish_bobber_splash', '/sprites/fishing/bobber_splash.png');
     this.load.image('axe_wood_burst', '/sprites/axe/wood_burst.png');
+    this.load.spritesheet('fountain_water', '/sprites/vfx/fountain_water.png', {
+      frameWidth: 96,
+      frameHeight: 96,
+    });
 
     for (const tsPath of ALL_TILESETS) {
       this.load.image(`tex_${tsPath}`, `/${tsPath}`);
@@ -251,6 +255,15 @@ export class BootScene extends Phaser.Scene {
           });
         }
       }
+    }
+
+    if (!this.anims.exists('fountain_water_flow') && this.textures.exists('fountain_water')) {
+      this.anims.create({
+        key: 'fountain_water_flow',
+        frames: this.anims.generateFrameNumbers('fountain_water', { start: 0, end: 3 }),
+        frameRate: 8,
+        repeat: -1,
+      });
     }
 
     const bridge = this.registry.get('bridge') as WorldSceneBridge;
