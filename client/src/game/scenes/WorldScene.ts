@@ -10,6 +10,7 @@ import type {
   HoneyQuestStatus,
   InteractableTarget,
   JungleBoyQuestStatus,
+  KingdomBossQuestStatus,
   LostGirlQuestStatus,
   MountainBrotherQuestStatus,
   PlayerSave,
@@ -79,6 +80,7 @@ export interface WorldSceneBridge {
   onUpdateFishQuest?: (status: FishQuestStatus, grantReward?: boolean) => void;
   onCatchJungleFish?: () => number;
   onUpdateJungleBoyQuest?: (status: JungleBoyQuestStatus, grantReward?: boolean) => void;
+  onUpdateKingdomBossQuest?: (status: KingdomBossQuestStatus, grantReward?: boolean) => void;
 }
 
 interface WorldSceneInitData {
@@ -374,6 +376,22 @@ export class WorldScene extends Phaser.Scene {
   private lastHudSig = '';
   private lastSavePush = 0;
 
+  // Crownvale Royal Castle 2F Boss Quest objects (pehla4_5_kingdom_f2)
+  private kingSprite?: Phaser.GameObjects.Image;
+  private kingShadow?: Phaser.GameObjects.Ellipse;
+  private kingLabel?: Phaser.GameObjects.Text;
+  private kingPip?: Phaser.GameObjects.Text;
+  private kingCutsceneActive = false;
+  private kingCutsceneTriggered = false;
+  private voidBossObjects: Phaser.GameObjects.GameObject[] = [];
+  private voidBossSprite?: Phaser.GameObjects.Image;
+  private voidBossRoaring = false;
+  private voidRevealTriggered = false;
+  private bedGuardianObjects: Phaser.GameObjects.GameObject[] = [];
+  private bedGuardiansRoaring = false;
+  private royalFamilyObjects: Phaser.GameObjects.GameObject[] = [];
+  private guardiansRescuedAnnounced = false;
+
   // Lost Girl Escort Quest objects (pehla)
   private girlSprite?: Phaser.GameObjects.Image;
   private girlShadow?: Phaser.GameObjects.Ellipse;
@@ -468,6 +486,20 @@ export class WorldScene extends Phaser.Scene {
     this.worldChestVisuals.clear();
     this.map6GhostBossObjects = [];
     this.ghostFollowerSprite = undefined;
+    this.kingSprite = undefined;
+    this.kingShadow = undefined;
+    this.kingLabel = undefined;
+    this.kingPip = undefined;
+    this.kingCutsceneActive = false;
+    this.kingCutsceneTriggered = false;
+    this.voidBossObjects = [];
+    this.voidBossSprite = undefined;
+    this.voidBossRoaring = false;
+    this.voidRevealTriggered = false;
+    this.bedGuardianObjects = [];
+    this.bedGuardiansRoaring = false;
+    this.royalFamilyObjects = [];
+    this.guardiansRescuedAnnounced = false;
     this.ghostFollowerAura = undefined;
     this.ghostFollowerLabel = undefined;
     this.ghostFollowTrail = [];
@@ -1493,6 +1525,14 @@ export class WorldScene extends Phaser.Scene {
       );
     }
 
+    // Crownvale Royal Castle Floor 2 (pehla4_5_kingdom_f2):
+    // King Aldric (walks down to greet player -> sits on Throne), War Lord General, Court Mage,
+    // The Void Ritmon Boss (roars on approach -> respawns to reveal Bedroom trap!),
+    // & 3 Elemental Guardians (Earth, Fire, Water) guarding Queen & Princess beside the Royal Bed!
+    if (this.descriptor.key === 'pehla4_5_kingdom_f2') {
+      this.setupKingdomFloor2Actors(colliders, save);
+    }
+
     // Map 4 Hidden Mountain Cave (pehla4_hiddencave): Secret Golden Treasure Chest (5x EXP Potion + 5x High EXP Potion!)
     if (this.descriptor.key === 'pehla4_hiddencave') {
       const cx = 11 * 32 + 32; // Exact center of Hidden_Cave_Treasure marker (352..416, 128..160)
@@ -2017,17 +2057,42 @@ export class WorldScene extends Phaser.Scene {
             radius: 68,
           });
         } else {
-          const spriteKey = residentPool[residentIdx % residentPool.length];
-          residentIdx++;
+          // Skip custom-spawned Royal Castle 2F actors handled by setupKingdomFloor2Actors!
+          if (
+            this.descriptor.key === 'pehla4_5_kingdom_f2' &&
+            (m.name === 'NPC_King_Aldric' || m.name === 'NPC_War_General' || m.name === 'NPC_Court_Mage')
+          ) {
+            continue;
+          }
+          // Use custom Kingdom Army Guard sprite in Castle 1F Guard Barracks!
+          let spriteKey = residentPool[residentIdx % residentPool.length];
+          let customBody =
+            'Good luck on your Ritmon journey! Walk in the tall grass to find hidden wild Ritmons and level up!';
+          if (this.descriptor.key === 'pehla4_5_kingdom_f1' && m.name === 'NPC_Guard_Captain') {
+            spriteKey = this.textures.exists('npc_royal_guard') ? 'npc_royal_guard' : spriteKey;
+            customBody =
+              'Royal Guard Captain: Hold steady! The Void Ritmon seized the Upper Floor! Climb the North Ladder if you have the courage to aid King Aldric!';
+          } else if (this.descriptor.key === 'pehla4_5_kingdom_f1' && m.name === 'NPC_Royal_Steward') {
+            customBody =
+              'Royal Steward: Welcome to Crownvale Castle! Take the golden ladder in the North Chamber up to Floor 2 — King Aldric urgently needs a brave trainer!';
+          } else if (this.descriptor.key === 'pehla4_5_kingdom_f1' && m.name === 'NPC_Chief_Librarian') {
+            customBody =
+              'Chief Librarian: Ancient scrolls warn of The Void Ritmon and its three Elemental Guardians — Earth, Fire, and Water!';
+          } else if (this.descriptor.key === 'pehla4_5_kingdom_f1' && m.name === 'NPC_Royal_Chef') {
+            customBody =
+              'Royal Chef: Once peace returns to the Throne Hall, I will prepare a royal banquet for the entire kingdom!';
+          } else {
+            residentIdx++;
+          }
           this.spawnNpc(
             colliders,
             m.name || role,
-            shortName,
-            `${shortName}`,
+            shortName.replace(/_/g, ' '),
+            shortName.replace(/_/g, ' '),
             spriteKey,
             nx,
             ny,
-            'Good luck on your Ritmon journey! Walk in the tall grass to find hidden wild Ritmons and level up!',
+            customBody,
             'npc'
           );
         }
@@ -4118,6 +4183,43 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
 
+    if (actionId === 'accept_kingdom_boss') {
+      soundFx.playQuestComplete();
+      bridge.onUpdateKingdomBossQuest?.('king_pleaded', false);
+      this.kingCutsceneActive = false;
+      this.dismissDialogue();
+      // Walk King Aldric back up to his Golden Throne and seat him there!
+      this.moveKingBackToThrone();
+      return;
+    }
+
+    if (actionId === 'void_boss_vanish_reveal') {
+      soundFx.playBossRoar();
+      this.cameras.main.shake(450, 0.01);
+      this.cameras.main.flash(260, 147, 51, 234, false);
+      this.dismissDialogue();
+      // Dissolve The Void Ritmon in a purple shockwave & spawn the 3 Guardians beside the Royal Bed!
+      this.clearVoidBossObjects();
+      this.spawnBedGuardiansAndCaptives(this.getBridge().getSave());
+      return;
+    }
+
+    if (actionId === 'complete_kingdom_boss') {
+      soundFx.playVictory();
+      soundFx.playQuestComplete();
+      bridge.onUpdateKingdomBossQuest?.('completed', true);
+      this.kingPip?.setText('👑').setColor('#fde047');
+      this.dismissDialogue();
+      this.openDialogue({
+        title: 'Royal Hero of Crownvale!',
+        tag: 'QUEST COMPLETED',
+        portrait: '/sprites/npcs/npc_king_seated.png',
+        body: 'King Aldric: You defeated The Void Ritmon and all three Elemental Guardians to reunite my family! Crownvale Kingdom will forever honor your name!\n\nReward Received: +1,500 Coins & +400 Player XP!',
+        actions: [{ id: 'close', label: '👑 Long Live Crownvale!', variant: 'gold' }],
+      });
+      return;
+    }
+
     if (actionId === 'start_brother_ambush') {
       this.dismissDialogue();
       if (!this.hasAliveTeamMember(save)) {
@@ -4753,6 +4855,26 @@ export class WorldScene extends Phaser.Scene {
       this.openMasterVanceDialogue();
       return;
     }
+    if (this.nearby.kind === 'quest_king') {
+      this.openKingDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'quest_warlord') {
+      this.openWarlordDialogue();
+      return;
+    }
+    if (this.nearby.kind === 'quest_void_boss') {
+      this.triggerVoidBossRoarAndBattle();
+      return;
+    }
+    if (this.nearby.kind === 'quest_bed_guardians') {
+      this.triggerBedGuardiansRoarAndBattle();
+      return;
+    }
+    if (this.nearby.kind === 'quest_royal_family') {
+      this.openRoyalFamilyDialogue();
+      return;
+    }
     if (this.nearby.kind === 'quest_fisherman') {
       this.openFishermanDialogue();
       return;
@@ -4855,8 +4977,9 @@ export class WorldScene extends Phaser.Scene {
       this.handleInteract();
     }
 
-    if (this.activeDialogue) {
+    if (this.activeDialogue || this.kingCutsceneActive || this.voidBossRoaring || this.bedGuardiansRoaring) {
       this.player.setVelocity(0, 0);
+      this.player.play(`${this.outfitId}_idle_${this.facing}`, true);
       return;
     }
 
@@ -5335,6 +5458,15 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
+    // Crownvale Royal Castle Floor 2 (pehla4_5_kingdom_f2):
+    // 1) Auto-trigger Void Boss LOUD ROAR + Boss Battle when approaching in Throne Room
+    // 2) Auto-respawn Void Boss after defeat to reveal Queen & Princess hidden by Royal Bed + 3 Guardians
+    // 3) Auto-trigger 3-Guardian Battle when approaching Royal Bed in SW Royal Bedroom
+    // 4) Auto-celebrate & move Queen + Princess to King's Throne once 3 Guardians are defeated!
+    if (this.descriptor.key === 'pehla4_5_kingdom_f2') {
+      this.updateKingdomFloor2State(time, save);
+    }
+
     // Dynamic Pitch-Black Giant Cave Darkness & Torchlight (pehla6, pehla10, pehla11 — NOT small cave!)
     this.updateGiantCaveDarkness(time, Boolean(save.hasTorch));
 
@@ -5603,5 +5735,743 @@ export class WorldScene extends Phaser.Scene {
         this.speechBubbles.delete(uid);
       }
     }
+  }
+
+  // ============================================================================
+  // CROWNVALE ROYAL CASTLE FLOOR 2 (pehla4_5_kingdom_f2) — KING, WAR LORD,
+  // VOID RITMON BOSS ROAR & RESPAWN REVEAL, AND 3 BEDROOM GUARDIANS RESCUE QUEST
+  // ============================================================================
+  private setupKingdomFloor2Actors(
+    colliders: Phaser.Physics.Arcade.StaticGroup,
+    save: PlayerSave
+  ): void {
+    const q = save.kingdomBossQuest;
+
+    // 1. WAR LORD — Commander of the Army (SE War Strategy Room, x=38, y=24)
+    const wx = 38 * 32 + 16;
+    const wy = 24 * 32 + 16;
+    const warTex = this.textures.exists('npc_warlord') ? 'npc_warlord' : 'npc_blacksmith';
+    this.add.ellipse(wx, wy + 15, 28, 10, 0x000000, 0.42).setDepth(4);
+    const warHit = this.add.rectangle(wx, wy + 8, 22, 16);
+    warHit.setVisible(false);
+    this.physics.add.existing(warHit, true);
+    colliders.add(warHit);
+    const warSpr = this.add.image(wx, wy + 18, warTex).setOrigin(0.5, 1).setScale(0.95).setDepth(5.5);
+    this.tweens.add({ targets: warSpr, scaleY: 0.99, duration: 920, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.add
+      .text(wx, wy - 44, '⚔ War Lord', {
+        fontFamily: 'Segoe UI, sans-serif',
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: '#fca5a5',
+        backgroundColor: '#450a0a',
+        padding: { x: 4, y: 1 },
+        stroke: '#000000',
+        strokeThickness: 2,
+      })
+      .setOrigin(0.5)
+      .setDepth(16);
+    this.interactables.push({
+      id: 'kingdom_f2_warlord',
+      label: 'Talk to War Lord (Army Commander)',
+      kind: 'quest_warlord',
+      title: 'War Lord · Commander of the Army',
+      portrait: '/sprites/npcs/npc_warlord.png',
+      body: '',
+      x: wx,
+      y: wy,
+      radius: 76,
+    });
+
+    // 2. COURT MAGE (NE Royal Mage Study, x=41, y=6)
+    const mx = 41 * 32 + 16;
+    const my = 6 * 32 + 16;
+    const mageTex = this.textures.exists('npc_royal_mage') ? 'npc_royal_mage' : 'npc_mystic';
+    this.spawnNpc(
+      colliders,
+      'kingdom_f2_mage',
+      'Court Mage',
+      'Court Mage Valen · Royal Observatory',
+      mageTex,
+      mx,
+      my,
+      'Court Mage Valen: The Void Ritmon commands dark abyssal energy AND summoned three Elemental Guardians — Earth, Fire, and Water! Bring strong counters and Heal Bottles!',
+      'npc'
+    );
+
+    // 3. KING ALDRIC — Seated proudly on his Golden Royal Throne (x=24.5, y=5.55)
+    //    OR if quest === 'not_started', starts at Throne Archway and walks down crimson carpet to greet player!
+    const throneX = 24.5 * 32;
+    const throneY = 5.65 * 32;
+    const startWalking = q === 'not_started';
+    const kingX = throneX;
+    const kingY = startWalking ? 21.8 * 32 : throneY;
+    const kingTex = startWalking
+      ? this.textures.exists('npc_king')
+        ? 'npc_king'
+        : 'npc_guide'
+      : this.textures.exists('npc_king_seated')
+        ? 'npc_king_seated'
+        : 'npc_king';
+
+    this.kingShadow = this.add.ellipse(kingX, kingY + 8, 28, 10, 0x000000, startWalking ? 0.42 : 0.2).setDepth(6.2);
+    this.kingSprite = this.add
+      .image(kingX, kingY + 12, kingTex)
+      .setOrigin(0.5, 1)
+      .setScale(startWalking ? 0.94 : 0.88)
+      .setDepth(6.6);
+    this.kingLabel = this.add
+      .text(kingX, kingY - 46, '👑 King Aldric', {
+        fontFamily: 'Segoe UI, sans-serif',
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: '#fde047',
+        backgroundColor: '#451a03',
+        padding: { x: 5, y: 1 },
+        stroke: '#000000',
+        strokeThickness: 2,
+      })
+      .setOrigin(0.5)
+      .setDepth(16.5);
+    this.kingPip = this.add
+      .text(
+        kingX,
+        kingY - 62,
+        q === 'completed' ? '👑' : q === 'guardians_defeated' ? '🎉 REWARD!' : '!',
+        {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '13px',
+          fontStyle: 'bold',
+          color: q === 'guardians_defeated' ? '#4ade80' : '#facc15',
+          stroke: '#090e1a',
+          strokeThickness: 3,
+        }
+      )
+      .setOrigin(0.5)
+      .setDepth(16.6);
+    this.tweens.add({ targets: this.kingPip, y: this.kingPip.y - 5, duration: 640, yoyo: true, repeat: -1 });
+
+    this.interactables.push({
+      id: 'kingdom_f2_king',
+      label: q === 'guardians_defeated' ? '👑 Report Rescue to King Aldric!' : 'Talk to King Aldric',
+      kind: 'quest_king',
+      title: 'King Aldric · Ruler of Crownvale',
+      portrait: '/sprites/npcs/npc_king_seated.png',
+      body: '',
+      x: throneX,
+      y: 7.4 * 32,
+      radius: 92,
+    });
+
+    // Trigger dramatic walk-down cutscene when entering Floor 2 for the very first time!
+    if (startWalking && !this.kingCutsceneTriggered) {
+      this.kingCutsceneActive = true;
+      this.kingCutsceneTriggered = true;
+      this.time.delayedCall(380, () => {
+        if (this.sceneShutdown || !this.kingSprite || !this.player) return;
+        const targetY = Math.max(23.5 * 32, this.player.y - 52);
+        const bobTween = this.tweens.add({
+          targets: this.kingSprite,
+          scaleY: 1.0,
+          duration: 150,
+          yoyo: true,
+          repeat: -1,
+        });
+        this.tweens.add({
+          targets: { y: this.kingSprite.y },
+          y: targetY + 12,
+          duration: 1350,
+          ease: 'Sine.easeInOut',
+          onUpdate: (tw) => {
+            const cy = tw.getValue() as number;
+            this.kingSprite?.setPosition(kingX, cy);
+            this.kingShadow?.setPosition(kingX, cy - 4);
+            this.kingLabel?.setPosition(kingX, cy - 58);
+            this.kingPip?.setPosition(kingX, cy - 74);
+          },
+          onComplete: () => {
+            bobTween.stop();
+            this.kingSprite?.setScale(0.94);
+            soundFx.playUiConfirm();
+            this.openDialogue({
+              title: 'King Aldric · Ruler of Crownvale',
+              tag: 'URGENT ROYAL QUEST',
+              portrait: '/sprites/npcs/npc_king.png',
+              body: 'King Aldric: Brave adventurer! Thank goodness you climbed up to Floor 2! That terrifying Void Ritmon invaded my Throne Room and hid my Queen and Princess!\n\nPlease walk north into the Throne Room and defeat The Void Ritmon so it reveals where my wife and daughter are hidden!',
+              actions: [{ id: 'accept_kingdom_boss', label: '⚔ I Will Defeat The Void Ritmon!', variant: 'accept' }],
+            });
+          },
+        });
+      });
+    }
+
+    // 4. THE VOID RITMON — BOSS RITMON (Center Throne Room, x=24.5, y=12.5)
+    if (q === 'not_started' || q === 'king_pleaded') {
+      this.spawnVoidBoss(false);
+    }
+
+    // 5. IF VOID BOSS DEFEATED: Spawn 3 Elemental Guardians + Captive Queen & Princess at Royal Bed!
+    if (q === 'boss_defeated') {
+      this.spawnBedGuardiansAndCaptives(save);
+    }
+
+    // 6. IF 3 GUARDIANS DEFEATED OR COMPLETED: Queen & Princess reunited beside King Aldric's Throne!
+    if (q === 'guardians_defeated' || q === 'completed') {
+      this.spawnRoyalFamilyAtThrone();
+    }
+  }
+
+  private moveKingBackToThrone(): void {
+    if (!this.kingSprite) return;
+    const throneX = 24.5 * 32;
+    const throneY = 5.65 * 32;
+    const startY = this.kingSprite.y;
+    this.tweens.add({
+      targets: { y: startY },
+      y: throneY + 12,
+      duration: 1400,
+      ease: 'Sine.easeInOut',
+      onUpdate: (tw) => {
+        const cy = tw.getValue() as number;
+        this.kingSprite?.setPosition(throneX, cy);
+        this.kingShadow?.setPosition(throneX, cy - 4);
+        this.kingLabel?.setPosition(throneX, cy - 58);
+        this.kingPip?.setPosition(throneX, cy - 74);
+      },
+      onComplete: () => {
+        if (this.sceneShutdown || !this.kingSprite) return;
+        if (this.textures.exists('npc_king_seated')) {
+          this.kingSprite.setTexture('npc_king_seated').setScale(0.88);
+        }
+        this.kingShadow?.setAlpha(0.2);
+      },
+    });
+  }
+
+  private spawnVoidBoss(isRespawnReveal: boolean): void {
+    this.clearVoidBossObjects();
+    const bx = 24.5 * 32;
+    const by = 12.2 * 32;
+
+    const outerAura = this.add.circle(bx, by, 44, 0x9333ea, 0.24).setDepth(5.2);
+    outerAura.setStrokeStyle(3, 0xe879f9, 0.85);
+    this.tweens.add({ targets: outerAura, scale: 1.24, alpha: 0.12, duration: 850, yoyo: true, repeat: -1 });
+
+    const innerAura = this.add.ellipse(bx, by + 26, 62, 18, 0x3b0764, 0.55).setDepth(5.3);
+
+    const tex = this.textures.exists('ow_void_boss') ? 'ow_void_boss' : 'npc_mystic';
+    const spr = this.add
+      .image(bx, by, tex)
+      .setScale(isRespawnReveal ? 0.1 : 1.18)
+      .setDepth(6.8);
+    if (isRespawnReveal) {
+      this.tweens.add({ targets: spr, scale: 1.25, duration: 420, ease: 'Back.easeOut' });
+    }
+    this.tweens.add({ targets: spr, y: by - 10, duration: 760, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+
+    const tag = this.add
+      .text(bx, by - 58, '☠ THE VOID RITMON · BOSS', {
+        fontFamily: 'Segoe UI, sans-serif',
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: '#f5d0fe',
+        backgroundColor: '#3b0764',
+        padding: { x: 7, y: 2 },
+        stroke: '#000000',
+        strokeThickness: 2,
+      })
+      .setOrigin(0.5)
+      .setDepth(17);
+
+    this.voidBossSprite = spr;
+    this.voidBossObjects = [outerAura, innerAura, spr, tag];
+
+    if (!isRespawnReveal) {
+      this.interactables = this.interactables.filter((i) => i.id !== 'kingdom_f2_void_boss');
+      this.interactables.push({
+        id: 'kingdom_f2_void_boss',
+        label: '⚔ Confront THE VOID RITMON (Boss)',
+        kind: 'quest_void_boss',
+        title: 'THE VOID RITMON · BOSS',
+        portrait: '/sprites/ritmons/battle/void_boss.png',
+        body: '',
+        x: bx,
+        y: by,
+        radius: 96,
+      });
+    }
+  }
+
+  private clearVoidBossObjects(): void {
+    for (const o of this.voidBossObjects) o.destroy();
+    this.voidBossObjects = [];
+    this.voidBossSprite = undefined;
+    this.interactables = this.interactables.filter((i) => i.id !== 'kingdom_f2_void_boss');
+  }
+
+  private spawnBedGuardiansAndCaptives(save: PlayerSave): void {
+    for (const o of this.bedGuardianObjects) o.destroy();
+    this.bedGuardianObjects = [];
+    this.interactables = this.interactables.filter((i) => i.id !== 'kingdom_f2_bed_guardians');
+    if (save.kingdomBossQuest !== 'boss_defeated') return;
+
+    // Captive Queen & Princess right beside the King's Royal Bed in SW Royal Bedroom Suite!
+    const qx = 6.7 * 32;
+    const qy = 22.9 * 32;
+    const px = 7.9 * 32;
+    const py = 23.3 * 32;
+
+    const qSh = this.add.ellipse(qx, qy + 12, 22, 8, 0x000000, 0.35).setDepth(4.5);
+    const qSpr = this.add
+      .image(qx, qy + 15, this.textures.exists('npc_queen') ? 'npc_queen' : 'npc_innkeeper')
+      .setOrigin(0.5, 1)
+      .setScale(0.86)
+      .setDepth(5.8);
+    const pSh = this.add.ellipse(px, py + 12, 18, 7, 0x000000, 0.35).setDepth(4.5);
+    const pSpr = this.add
+      .image(px, py + 15, this.textures.exists('npc_princess') ? 'npc_princess' : 'npc_little_girl')
+      .setOrigin(0.5, 1)
+      .setScale(0.82)
+      .setDepth(5.8);
+    const helpBadge = this.add
+      .text((qx + px) / 2, qy - 44, '❗ HELP US!', {
+        fontFamily: 'Segoe UI, sans-serif',
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: '#fef08a',
+        backgroundColor: '#9f1239',
+        padding: { x: 5, y: 2 },
+        stroke: '#000000',
+        strokeThickness: 2,
+      })
+      .setOrigin(0.5)
+      .setDepth(16.8);
+    this.tweens.add({ targets: helpBadge, y: qy - 50, duration: 540, yoyo: true, repeat: -1 });
+    this.bedGuardianObjects.push(qSh, qSpr, pSh, pSpr, helpBadge);
+
+    // The 3 Elemental Guardian Ritmons guarding the Royal Bed (Earth, Fire, Water)!
+    const specs: { key: string; label: string; color: number; bg: string; x: number; y: number }[] = [
+      { key: 'ow_guardian_earth', label: '🪨 Earth Guardian', color: 0x22c55e, bg: '#14532d', x: 6.4 * 32, y: 26.2 * 32 },
+      { key: 'ow_guardian_fire', label: '🔥 Fire Guardian', color: 0xef4444, bg: '#7f1d1d', x: 8.6 * 32, y: 25.4 * 32 },
+      { key: 'ow_guardian_water', label: '🌊 Water Guardian', color: 0x38bdf8, bg: '#0c4a6e', x: 10.6 * 32, y: 26.3 * 32 },
+    ];
+    for (let i = 0; i < specs.length; i++) {
+      const g = specs[i];
+      const aura = this.add.circle(g.x, g.y, 26, g.color, 0.24).setDepth(5.2);
+      aura.setStrokeStyle(2, g.color, 0.85);
+      this.tweens.add({ targets: aura, scale: 1.2, alpha: 0.1, duration: 720 + i * 110, yoyo: true, repeat: -1 });
+      const spr = this.add
+        .image(g.x, g.y, this.textures.exists(g.key) ? g.key : 'npc_mystic')
+        .setScale(0.95)
+        .setDepth(6.4);
+      this.tweens.add({ targets: spr, y: g.y - 7, duration: 640 + i * 90, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      const lbl = this.add
+        .text(g.x, g.y - 38, g.label, {
+          fontFamily: 'Segoe UI, sans-serif',
+          fontSize: '9px',
+          fontStyle: 'bold',
+          color: '#f8fafc',
+          backgroundColor: g.bg,
+          padding: { x: 4, y: 1 },
+          stroke: '#000000',
+          strokeThickness: 2,
+        })
+        .setOrigin(0.5)
+        .setDepth(16.6);
+      this.bedGuardianObjects.push(aura, spr, lbl);
+    }
+
+    this.interactables.push({
+      id: 'kingdom_f2_bed_guardians',
+      label: '⚔ Battle the 3 Elemental Guardians!',
+      kind: 'quest_bed_guardians',
+      title: '3 Elemental Guardians (Earth · Fire · Water)',
+      portrait: '/sprites/ritmons/battle/guardian_fire.png',
+      body: '',
+      x: 8.5 * 32,
+      y: 26.0 * 32,
+      radius: 108,
+    });
+  }
+
+  private spawnRoyalFamilyAtThrone(): void {
+    for (const o of this.royalFamilyObjects) o.destroy();
+    this.royalFamilyObjects = [];
+    this.interactables = this.interactables.filter((i) => i.id !== 'kingdom_f2_royal_family');
+
+    const qx = 22.8 * 32;
+    const qy = 6.9 * 32;
+    const px = 26.2 * 32;
+    const py = 6.9 * 32;
+
+    const qSh = this.add.ellipse(qx, qy + 12, 22, 8, 0x000000, 0.34).setDepth(5.2);
+    const qSpr = this.add
+      .image(qx, qy + 15, this.textures.exists('npc_queen') ? 'npc_queen' : 'npc_innkeeper')
+      .setOrigin(0.5, 1)
+      .setScale(0.88)
+      .setDepth(6.3);
+    const qLbl = this.add
+      .text(qx, qy - 44, '👑 Queen Elena', {
+        fontFamily: 'Segoe UI, sans-serif',
+        fontSize: '9px',
+        fontStyle: 'bold',
+        color: '#fda4af',
+        backgroundColor: '#4c0519',
+        padding: { x: 4, y: 1 },
+        stroke: '#000000',
+        strokeThickness: 2,
+      })
+      .setOrigin(0.5)
+      .setDepth(16.4);
+
+    const pSh = this.add.ellipse(px, py + 12, 18, 7, 0x000000, 0.34).setDepth(5.2);
+    const pSpr = this.add
+      .image(px, py + 15, this.textures.exists('npc_princess') ? 'npc_princess' : 'npc_little_girl')
+      .setOrigin(0.5, 1)
+      .setScale(0.84)
+      .setDepth(6.3);
+    const pLbl = this.add
+      .text(px, py - 42, '🌸 Princess Lily', {
+        fontFamily: 'Segoe UI, sans-serif',
+        fontSize: '9px',
+        fontStyle: 'bold',
+        color: '#f9a8d4',
+        backgroundColor: '#500724',
+        padding: { x: 4, y: 1 },
+        stroke: '#000000',
+        strokeThickness: 2,
+      })
+      .setOrigin(0.5)
+      .setDepth(16.4);
+
+    this.royalFamilyObjects.push(qSh, qSpr, qLbl, pSh, pSpr, pLbl);
+    this.interactables.push({
+      id: 'kingdom_f2_royal_family',
+      label: 'Talk to Queen Elena & Princess Lily',
+      kind: 'quest_royal_family',
+      title: 'Queen Elena & Princess Lily',
+      portrait: '/sprites/npcs/npc_queen.png',
+      body: '',
+      x: 22.8 * 32,
+      y: 7.4 * 32,
+      radius: 76,
+    });
+  }
+
+  private updateKingdomFloor2State(time: number, save: PlayerSave): void {
+    if (!this.player) return;
+    const q = save.kingdomBossQuest;
+
+    // 1. Auto-trigger THE VOID RITMON loud roar + Boss Battle when walking close in the Throne Room!
+    if (
+      (q === 'king_pleaded' || q === 'not_started') &&
+      this.voidBossSprite &&
+      !this.voidBossRoaring &&
+      !this.kingCutsceneActive &&
+      time >= this.battleCooldownUntil &&
+      time >= this.blockCooldownUntil &&
+      save.collection.length > 0
+    ) {
+      const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, this.voidBossSprite.x, this.voidBossSprite.y);
+      if (d <= 98) {
+        this.triggerVoidBossRoarAndBattle();
+        return;
+      }
+    }
+
+    // 2. Right after defeating The Void Ritmon: RESPAWN it in a shadow flash so it reveals the Bed + 3 Guardians!
+    if (q === 'boss_defeated' && !this.voidRevealTriggered && this.bedGuardianObjects.length === 0) {
+      this.voidRevealTriggered = true;
+      this.spawnVoidBoss(true);
+      soundFx.playBossRoar();
+      this.cameras.main.shake(580, 0.013);
+      this.cameras.main.flash(300, 147, 51, 234, false);
+      this.time.delayedCall(520, () => {
+        if (this.sceneShutdown) return;
+        this.openDialogue({
+          title: 'THE VOID RITMON · BOSS',
+          tag: 'BOSS REVEAL!',
+          portrait: '/sprites/ritmons/battle/void_boss.png',
+          body: 'The Void Ritmon: GRRRAAAH!! Impossible — how did you defeat my Void form?!\n\nFine! You want the King’s wife and daughter? Look in the ROYAL BEDROOM (Southwest Room) — I hid the Queen and Princess right beside the Royal Bed! My THREE ELEMENTAL GUARDIANS (Earth, Fire, and Water) are guarding the bed. Defeat all three if you dare!',
+          actions: [{ id: 'void_boss_vanish_reveal', label: '⚔ Head to the Royal Bed!', variant: 'danger' }],
+        });
+      });
+      return;
+    }
+
+    // 3. Auto-trigger 3 Elemental Guardians Battle when walking up to the Royal Bed in the SW Royal Bedroom!
+    if (
+      q === 'boss_defeated' &&
+      this.bedGuardianObjects.length > 0 &&
+      !this.bedGuardiansRoaring &&
+      time >= this.battleCooldownUntil &&
+      time >= this.blockCooldownUntil &&
+      save.collection.length > 0
+    ) {
+      const gx = 8.5 * 32;
+      const gy = 26.0 * 32;
+      const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, gx, gy);
+      if (d <= 98) {
+        this.triggerBedGuardiansRoarAndBattle();
+        return;
+      }
+    }
+
+    // 4. Immediately after defeating the 3 Guardians: clear them, move Queen & Princess to Throne, celebrate!
+    if (
+      (q === 'guardians_defeated' || q === 'completed') &&
+      (this.bedGuardianObjects.length > 0 || (q === 'guardians_defeated' && !this.guardiansRescuedAnnounced))
+    ) {
+      if (this.bedGuardianObjects.length > 0) {
+        for (const o of this.bedGuardianObjects) o.destroy();
+        this.bedGuardianObjects = [];
+        this.interactables = this.interactables.filter((i) => i.id !== 'kingdom_f2_bed_guardians');
+      }
+      if (this.royalFamilyObjects.length === 0) {
+        this.spawnRoyalFamilyAtThrone();
+      }
+      this.kingPip?.setText(q === 'completed' ? '👑' : '🎉 REWARD!').setColor('#4ade80');
+      const kingInt = this.interactables.find((i) => i.id === 'kingdom_f2_king');
+      if (kingInt && q === 'guardians_defeated') {
+        kingInt.label = '👑 Report Rescue to King Aldric!';
+      }
+      if (q === 'guardians_defeated' && !this.guardiansRescuedAnnounced) {
+        this.guardiansRescuedAnnounced = true;
+        soundFx.playVictory();
+        this.openDialogue({
+          title: 'Queen Elena & Princess Lily Rescued!',
+          tag: 'ROYAL RESCUE',
+          portrait: '/sprites/npcs/npc_queen.png',
+          body: 'Queen Elena: You defeated all three Elemental Guardians and saved us from the trap! Princess Lily and I are rushing straight back to King Aldric on his Throne!\n\nCome meet us in the Throne Room to claim your Royal Hero Reward!',
+          actions: [{ id: 'close', label: '👑 Meet King Aldric at the Throne!', variant: 'gold' }],
+        });
+      }
+    }
+  }
+
+  private triggerVoidBossRoarAndBattle(): void {
+    const bridge = this.getBridge();
+    const save = bridge.getSave();
+    if (this.voidBossRoaring) return;
+    if (!this.hasAliveTeamMember(save)) {
+      this.battleCooldownUntil = this.time.now + 2400;
+      this.openDialogue({
+        title: 'Team Needs Healing!',
+        body: 'All of your active Ritmons have 0 HP! Rest at the Crownvale Royal Inn or use a Heal Bottle before facing The Void Ritmon!',
+        tag: 'LOW HP',
+        portrait: '/sprites/icons/heal_heart.png',
+        actions: [{ id: 'close', label: '✔ Okay', variant: 'gold' }],
+      });
+      return;
+    }
+
+    this.voidBossRoaring = true;
+    this.battleCooldownUntil = this.time.now + 6000;
+    this.blockCooldownUntil = this.time.now + 6000;
+    this.player?.setVelocity(0, 0);
+
+    // LOUD MONSTER ROAR + SCREEN SHAKE + SHOCKWAVE + GIANT ROAR CALLOUT!
+    soundFx.playBossRoar();
+    this.cameras.main.shake(850, 0.016);
+    this.cameras.main.flash(340, 147, 51, 234, false);
+
+    const bx = this.voidBossSprite?.x ?? 24.5 * 32;
+    const by = this.voidBossSprite?.y ?? 12.2 * 32;
+    if (this.voidBossSprite) {
+      this.tweens.add({ targets: this.voidBossSprite, scale: 1.65, duration: 240, yoyo: true, repeat: 1 });
+    }
+    const wave = this.add.circle(bx, by, 26, 0xc084fc, 0.25).setDepth(17.5);
+    wave.setStrokeStyle(4, 0xf0abfc, 0.95);
+    this.tweens.add({
+      targets: wave,
+      scale: 4.5,
+      alpha: 0,
+      duration: 780,
+      ease: 'Cubic.easeOut',
+      onComplete: () => wave.destroy(),
+    });
+    const roarText = this.add
+      .text(bx, by - 78, '⚡ GRAAAAOOORRR!! ⚡', {
+        fontFamily: 'Segoe UI, sans-serif',
+        fontSize: '18px',
+        fontStyle: 'bold',
+        color: '#f5d0fe',
+        backgroundColor: '#3b0764',
+        padding: { x: 10, y: 4 },
+        stroke: '#000000',
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5)
+      .setDepth(22);
+    this.tweens.add({
+      targets: roarText,
+      y: by - 102,
+      scale: 1.18,
+      duration: 850,
+      ease: 'Back.easeOut',
+      onComplete: () => roarText.destroy(),
+    });
+
+    this.time.delayedCall(920, () => {
+      this.voidBossRoaring = false;
+      if (this.sceneShutdown) return;
+      bridge.onStartBattle({
+        kind: 'trainer',
+        mapKey: 'pehla4_5_kingdom_f2',
+        trainerId: 'quest_kingdom_void_boss',
+        opponentName: 'THE VOID RITMON',
+        opponentTitle: 'Boss Ritmon · Throne Invader',
+        opponentPortrait: '/sprites/ritmons/battle/void_boss.png',
+        introLine: 'THE VOID RITMON lets out a deafening abyssal roar that shakes Crownvale Castle to its core!',
+        enemies: [{ speciesId: 'void_boss', level: 16 }],
+        rewardCoins: 450,
+        rewardPlayerXp: 180,
+        canRun: false,
+        canCapture: false,
+      });
+    });
+  }
+
+  private triggerBedGuardiansRoarAndBattle(): void {
+    const bridge = this.getBridge();
+    const save = bridge.getSave();
+    if (this.bedGuardiansRoaring) return;
+    if (!this.hasAliveTeamMember(save)) {
+      this.battleCooldownUntil = this.time.now + 2400;
+      this.openDialogue({
+        title: 'Team Needs Healing!',
+        body: 'Heal your Ritmons first before challenging the Three Elemental Guardians!',
+        tag: 'LOW HP',
+        portrait: '/sprites/icons/heal_heart.png',
+        actions: [{ id: 'close', label: '✔ Okay', variant: 'gold' }],
+      });
+      return;
+    }
+
+    this.bedGuardiansRoaring = true;
+    this.battleCooldownUntil = this.time.now + 6000;
+    this.blockCooldownUntil = this.time.now + 6000;
+    this.player?.setVelocity(0, 0);
+
+    soundFx.playBossRoar();
+    this.cameras.main.shake(760, 0.014);
+    this.cameras.main.flash(300, 239, 68, 68, false);
+
+    const gx = 8.5 * 32;
+    const gy = 25.0 * 32;
+    const roarText = this.add
+      .text(gx, gy - 58, '🔥 ELEMENTAL GUARDIANS ROAR!! 🌊', {
+        fontFamily: 'Segoe UI, sans-serif',
+        fontSize: '15px',
+        fontStyle: 'bold',
+        color: '#fef08a',
+        backgroundColor: '#7f1d1d',
+        padding: { x: 9, y: 4 },
+        stroke: '#000000',
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5)
+      .setDepth(22);
+    this.tweens.add({
+      targets: roarText,
+      y: gy - 84,
+      scale: 1.12,
+      duration: 820,
+      ease: 'Back.easeOut',
+      onComplete: () => roarText.destroy(),
+    });
+
+    this.time.delayedCall(860, () => {
+      this.bedGuardiansRoaring = false;
+      if (this.sceneShutdown) return;
+      bridge.onStartBattle({
+        kind: 'trainer',
+        mapKey: 'pehla4_5_kingdom_f2',
+        trainerId: 'quest_kingdom_bed_guardians',
+        opponentName: '3 Elemental Guardians',
+        opponentTitle: 'Earth · Fire · Water Sentinels',
+        opponentPortrait: '/sprites/ritmons/battle/guardian_fire.png',
+        introLine: 'The Void Ritmon’s three Elemental Guardians — Stone Defender, Flame Guardian, and Tide Guardian — block the Royal Bed!',
+        enemies: [
+          { speciesId: 'guardian_earth', level: 14 },
+          { speciesId: 'guardian_fire', level: 15 },
+          { speciesId: 'guardian_water', level: 16 },
+        ],
+        rewardCoins: 650,
+        rewardPlayerXp: 260,
+        canRun: false,
+        canCapture: false,
+      });
+    });
+  }
+
+  private openKingDialogue(): void {
+    const save = this.getBridge().getSave();
+    const q = save.kingdomBossQuest;
+    if (q === 'completed') {
+      this.openDialogue({
+        title: 'King Aldric · Ruler of Crownvale',
+        tag: 'ROYAL THRONE',
+        portrait: '/sprites/npcs/npc_king_seated.png',
+        body: 'King Aldric: Welcome back, Champion of Crownvale! Thanks to your bravery, Queen Elena, Princess Lily, and the entire kingdom are safe at last!',
+        actions: [{ id: 'close', label: '👑 Always at Your Service', variant: 'gold' }],
+      });
+      return;
+    }
+    if (q === 'guardians_defeated') {
+      this.openDialogue({
+        title: 'King Aldric · Ruler of Crownvale',
+        tag: 'CLAIM ROYAL REWARD',
+        portrait: '/sprites/npcs/npc_king_seated.png',
+        body: 'King Aldric: My wife and daughter are safely back by my Throne! You vanquished both The Void Ritmon and all three Elemental Guardians! Accept Crownvale’s highest honor and reward!',
+        actions: [{ id: 'complete_kingdom_boss', label: '👑 Claim 1,500 Coins + 400 XP!', variant: 'accept' }],
+      });
+      return;
+    }
+    if (q === 'boss_defeated') {
+      this.openDialogue({
+        title: 'King Aldric · Ruler of Crownvale',
+        tag: 'ROYAL BEDROOM TRAP',
+        portrait: '/sprites/npcs/npc_king_seated.png',
+        body: 'King Aldric: The Void Ritmon confessed they are hidden by the Royal Bed in the Southwest Bedroom Suite! Hurry — defeat the three Elemental Guardians (Earth, Fire, and Water) and bring my Queen and Princess home!',
+        actions: [{ id: 'close', label: '⚔ On My Way!', variant: 'gold' }],
+      });
+      return;
+    }
+    this.openDialogue({
+      title: 'King Aldric · Ruler of Crownvale',
+      tag: 'ROYAL QUEST',
+      portrait: '/sprites/npcs/npc_king_seated.png',
+      body: 'King Aldric: Please, brave trainer! Confront The Void Ritmon right here in the Throne Room and force it to reveal where my Queen and Princess are hidden!',
+      actions: [{ id: 'close', label: '⚔ I Will Defeat It!', variant: 'gold' }],
+    });
+  }
+
+  private openWarlordDialogue(): void {
+    const save = this.getBridge().getSave();
+    const q = save.kingdomBossQuest;
+    const body =
+      q === 'completed'
+        ? 'War Lord: Hahaha! Magnificent battle skill, warrior! Even my entire Kingdom Army could not break The Void Ritmon, yet you crushed it and all three Elemental Guardians! Crownvale salutes you!'
+        : q === 'boss_defeated'
+          ? 'War Lord: You beat The Void Ritmon?! Incredible! Now charge into the Southwest Royal Bedroom and smash its three Elemental Guardians — Earth, Fire, and Water!'
+          : 'War Lord: Stand sharp, trainer! I am the Commander of Crownvale’s Army. That Void Ritmon shattered my vanguard with one deafening roar! Approach it in the Throne Room with a fully healed team!';
+    this.openDialogue({
+      title: 'War Lord · Commander of the Army',
+      tag: 'WAR STRATEGY ROOM',
+      portrait: '/sprites/npcs/npc_warlord.png',
+      body,
+      actions: [{ id: 'close', label: '⚔ Understood, General!', variant: 'gold' }],
+    });
+  }
+
+  private openRoyalFamilyDialogue(): void {
+    this.openDialogue({
+      title: 'Queen Elena & Princess Lily',
+      tag: 'ROYAL FAMILY',
+      portrait: '/sprites/npcs/npc_queen.png',
+      body: 'Queen Elena: Thank you from the bottom of our hearts for rescuing us from those terrifying Elemental Guardians!\nPrincess Lily: You and your Ritmons are the strongest heroes in the whole world!',
+      actions: [{ id: 'close', label: '♥ Stay Safe!', variant: 'gold' }],
+    });
   }
 }

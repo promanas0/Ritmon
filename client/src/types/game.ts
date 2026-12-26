@@ -163,6 +163,12 @@ export type TorchQuestStatus = 'not_started' | 'accepted' | 'completed';
 export type GhostEscortQuestStatus = 'not_started' | 'accepted' | 'escorting' | 'completed';
 export type FishQuestStatus = 'not_started' | 'accepted' | 'completed';
 export type JungleBoyQuestStatus = 'not_started' | 'following' | 'caught' | 'completed';
+export type KingdomBossQuestStatus =
+  | 'not_started'
+  | 'king_pleaded'
+  | 'boss_defeated'
+  | 'guardians_defeated'
+  | 'completed';
 
 export interface WorldChestReward {
   coins?: number;
@@ -201,6 +207,7 @@ export interface PlayerSave {
   fishQuest: FishQuestStatus;
   fishCaughtCount: number;
   jungleBoyQuest: JungleBoyQuestStatus;
+  kingdomBossQuest: KingdomBossQuestStatus;
   visitedMaps: string[];
   defeatedTrainers: string[];
   discoveredAreas: string[];
@@ -262,6 +269,11 @@ export interface InteractableTarget {
     | 'fishing_spot'
     | 'fish_water'
     | 'quest_jungle_boy'
+    | 'quest_king'
+    | 'quest_warlord'
+    | 'quest_void_boss'
+    | 'quest_bed_guardians'
+    | 'quest_royal_family'
     | 'pvp_player';
   title: string;
   body: string;

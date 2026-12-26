@@ -213,6 +213,20 @@ class SoundEngine {
     this.playTone(620, 860, 0.08, 'triangle', 0.11, 0);
   }
 
+  /** Terrifying Boss Ritmon Roar — layered deep monster growl, screech, and sub-bass rumble! */
+  public playBossRoar(): void {
+    // Sub-bass floor tremor
+    this.playTone(95, 38, 0.85, 'sawtooth', 0.24, 0);
+    this.playTone(142, 52, 0.78, 'square', 0.16, 0.04);
+    // Piercing draconic monster screech sweep
+    this.playTone(460, 760, 0.16, 'sawtooth', 0.18, 0.03);
+    this.playTone(760, 210, 0.56, 'sawtooth', 0.22, 0.18);
+    this.playTone(540, 145, 0.52, 'square', 0.14, 0.22);
+    // Breath roar turbulence
+    this.playNoise(0.75, 0.24, 920, 'bandpass', 0.05);
+    this.playNoise(0.55, 0.18, 420, 'lowpass', 0.22);
+  }
+
   public playQuestComplete(): void {
     const notes = [440, 554, 659, 880, 1108];
     notes.forEach((n, idx) => {

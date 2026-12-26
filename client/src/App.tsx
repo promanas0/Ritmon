@@ -146,6 +146,7 @@ export function App() {
     setFishQuest,
     catchJungleFish,
     setJungleBoyQuest,
+    setKingdomBossQuest,
     updateHud,
     resetHud,
     saveWorldLocation,
@@ -960,6 +961,7 @@ export function App() {
         onUpdateFishQuest={setFishQuest}
         onCatchJungleFish={catchJungleFish}
         onUpdateJungleBoyQuest={setJungleBoyQuest}
+        onUpdateKingdomBossQuest={setKingdomBossQuest}
         onGameReady={handleGameReady}
       />
 

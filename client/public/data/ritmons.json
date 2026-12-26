@@ -1,5 +1,5 @@
 {
-  "count": 70,
+  "count": 74,
   "spriteFormat": {
     "battle": {
       "width": 96,
@@ -5251,6 +5251,302 @@
       "heightCm": 245,
       "weightKg": 138,
       "description": "Apex Rexx is a formidable boss Dragon / Fire Ritmon sighted in pehla9_temple & Abyssal Crystal Heart. It commands fierce draconic power revered by veteran Ritmon masters, dominating arenas with high-tier mastery and fierce elemental blasts."
+    },
+    {
+      "dex": 71,
+      "id": "void_boss",
+      "name": "The Void Ritmon",
+      "stage": "evolved",
+      "rarity": "boss",
+      "types": [
+        "Void",
+        "Shadow"
+      ],
+      "stats": {
+        "hp": 132,
+        "atk": 105,
+        "def": 96,
+        "spa": 134,
+        "spd": 112,
+        "spe": 96
+      },
+      "moves": [
+        "shadow_claw",
+        "void_pulse",
+        "black_shield",
+        "nightmare_pulse",
+        "phantom_slash",
+        "void_beam",
+        "void_rift"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": null,
+      "habitats": [
+        "pehla4_5_kingdom_f2.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/void_boss.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/void_boss.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "shadow_claw"
+        },
+        {
+          "level": 5,
+          "moveId": "void_pulse"
+        },
+        {
+          "level": 10,
+          "moveId": "black_shield"
+        },
+        {
+          "level": 15,
+          "moveId": "nightmare_pulse"
+        },
+        {
+          "level": 22,
+          "moveId": "phantom_slash"
+        },
+        {
+          "level": 32,
+          "moveId": "void_beam"
+        },
+        {
+          "level": 45,
+          "moveId": "void_rift"
+        }
+      ],
+      "upgradeName": "Void Sovereign",
+      "title": "Boss Ritmon · Sovereign of the Abyss",
+      "ability": {
+        "name": "Abyssal Roar",
+        "desc": "Unleashes a terrifying void roar that shakes the throne hall."
+      },
+      "heightCm": 360,
+      "weightKg": 290,
+      "description": "The Void Ritmon is a terrifying Boss Ritmon that invaded Crownvale Castle and sealed the Royal Family behind its three Elemental Guardians."
+    },
+    {
+      "dex": 72,
+      "id": "guardian_earth",
+      "name": "Stone Defender",
+      "stage": "evolved",
+      "rarity": "boss",
+      "types": [
+        "Rock",
+        "Grass"
+      ],
+      "stats": {
+        "hp": 118,
+        "atk": 112,
+        "def": 124,
+        "spa": 72,
+        "spd": 94,
+        "spe": 58
+      },
+      "moves": [
+        "rock_throw",
+        "thorn_crush",
+        "steel_fortress",
+        "rock_smash",
+        "sand_tomb",
+        "leaf_storm",
+        "meteor_crash"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": null,
+      "habitats": [
+        "pehla4_5_kingdom_f2.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/guardian_earth.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/guardian_earth.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "rock_throw"
+        },
+        {
+          "level": 5,
+          "moveId": "thorn_crush"
+        },
+        {
+          "level": 10,
+          "moveId": "steel_fortress"
+        },
+        {
+          "level": 15,
+          "moveId": "rock_smash"
+        },
+        {
+          "level": 22,
+          "moveId": "sand_tomb"
+        },
+        {
+          "level": 32,
+          "moveId": "leaf_storm"
+        },
+        {
+          "level": 45,
+          "moveId": "meteor_crash"
+        }
+      ],
+      "upgradeName": "Emerald Titan",
+      "title": "Guardian Ritmon · Earth",
+      "ability": {
+        "name": "Emerald Bulwark",
+        "desc": "Crystal moss armor absorbs heavy blows with unyielding stone."
+      },
+      "heightCm": 265,
+      "weightKg": 410,
+      "description": "Guardian Ritmon - Earth, The Stone Defender. Summoned by The Void Ritmon to guard the Royal Bedroom with living emerald stone."
+    },
+    {
+      "dex": 73,
+      "id": "guardian_fire",
+      "name": "Flame Guardian",
+      "stage": "evolved",
+      "rarity": "boss",
+      "types": [
+        "Fire",
+        "Dragon"
+      ],
+      "stats": {
+        "hp": 108,
+        "atk": 116,
+        "def": 88,
+        "spa": 122,
+        "spd": 86,
+        "spe": 102
+      },
+      "moves": [
+        "ember_spark",
+        "flame_charge",
+        "dragon_claw",
+        "lava_eruption",
+        "fire_blast",
+        "fire_storm",
+        "dragon_meteor"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": null,
+      "habitats": [
+        "pehla4_5_kingdom_f2.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/guardian_fire.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/guardian_fire.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "ember_spark"
+        },
+        {
+          "level": 5,
+          "moveId": "flame_charge"
+        },
+        {
+          "level": 10,
+          "moveId": "dragon_claw"
+        },
+        {
+          "level": 15,
+          "moveId": "lava_eruption"
+        },
+        {
+          "level": 22,
+          "moveId": "fire_blast"
+        },
+        {
+          "level": 32,
+          "moveId": "fire_storm"
+        },
+        {
+          "level": 45,
+          "moveId": "dragon_meteor"
+        }
+      ],
+      "upgradeName": "Inferno Sovereign",
+      "title": "Guardian Ritmon · Fire",
+      "ability": {
+        "name": "Blazing Wings",
+        "desc": "Molten wings scatter scorching embers across the battlefield."
+      },
+      "heightCm": 280,
+      "weightKg": 230,
+      "description": "Guardian Ritmon - Fire, The Flame Guardian. A blazing draconic sentinel bound to guard the captive Queen and Princess."
+    },
+    {
+      "dex": 74,
+      "id": "guardian_water",
+      "name": "Tide Guardian",
+      "stage": "evolved",
+      "rarity": "boss",
+      "types": [
+        "Water",
+        "Dragon"
+      ],
+      "stats": {
+        "hp": 112,
+        "atk": 98,
+        "def": 94,
+        "spa": 120,
+        "spd": 110,
+        "spe": 104
+      },
+      "moves": [
+        "water_splash",
+        "aqua_tackle",
+        "aqua_shield",
+        "hydro_surge",
+        "ice_sword",
+        "tidal_crush",
+        "blizzard_burst"
+      ],
+      "evolvesTo": null,
+      "evolveLevel": null,
+      "habitats": [
+        "pehla4_5_kingdom_f2.tmx"
+      ],
+      "battleSprite": "public/sprites/ritmons/battle/guardian_water.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/guardian_water.png",
+      "learnset": [
+        {
+          "level": 1,
+          "moveId": "water_splash"
+        },
+        {
+          "level": 5,
+          "moveId": "aqua_tackle"
+        },
+        {
+          "level": 10,
+          "moveId": "aqua_shield"
+        },
+        {
+          "level": 15,
+          "moveId": "hydro_surge"
+        },
+        {
+          "level": 22,
+          "moveId": "ice_sword"
+        },
+        {
+          "level": 32,
+          "moveId": "tidal_crush"
+        },
+        {
+          "level": 45,
+          "moveId": "blizzard_burst"
+        }
+      ],
+      "upgradeName": "Abyssal Leviathan",
+      "title": "Guardian Ritmon · Water",
+      "ability": {
+        "name": "Raging Current",
+        "desc": "Commands roaring tidal waves that crash through defenses."
+      },
+      "heightCm": 295,
+      "weightKg": 215,
+      "description": "Guardian Ritmon - Water, The Tide Guardian. A majestic sapphire sea serpent that swirls furiously around the Royal Bedroom."
     }
   ]
 }

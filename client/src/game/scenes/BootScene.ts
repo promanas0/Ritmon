@@ -19,6 +19,13 @@ const CUSTOM_NPCS = [
   'npc_torchmaker',
   'npc_fisherman',
   'npc_little_boy',
+  'npc_king',
+  'npc_king_seated',
+  'npc_warlord',
+  'npc_queen',
+  'npc_princess',
+  'npc_royal_guard',
+  'npc_royal_mage',
 ] as const;
 
 // Preload ALL 9 project tileset PNGs upfront once so house exits & map transitions are 100% instant with ZERO blank screens!
@@ -84,6 +91,10 @@ export class BootScene extends Phaser.Scene {
       'icey',
       'frosty',
       'ghosty',
+      'void_boss',
+      'guardian_earth',
+      'guardian_fire',
+      'guardian_water',
     ]);
     const bridge = this.registry.get('bridge') as WorldSceneBridge | undefined;
     for (const sp of bridge?.ritmons ?? []) {

@@ -9,6 +9,7 @@ import type {
   GhostEscortQuestStatus,
   HoneyQuestStatus,
   JungleBoyQuestStatus,
+  KingdomBossQuestStatus,
   LostGirlQuestStatus,
   MountainBrotherQuestStatus,
   PlayerSave,
@@ -70,6 +71,7 @@ interface PhaserCanvasProps {
   onUpdateFishQuest: (status: FishQuestStatus, grantReward?: boolean) => void;
   onCatchJungleFish: () => number;
   onUpdateJungleBoyQuest: (status: JungleBoyQuestStatus, grantReward?: boolean) => void;
+  onUpdateKingdomBossQuest: (status: KingdomBossQuestStatus, grantReward?: boolean) => void;
   onGameReady: (api: {
     interact: () => void;
     dismissDialogue: () => void;
@@ -145,6 +147,8 @@ export function PhaserCanvas(props: PhaserCanvasProps) {
       onCatchJungleFish: () => propsRef.current.onCatchJungleFish(),
       onUpdateJungleBoyQuest: (status, grantReward) =>
         propsRef.current.onUpdateJungleBoyQuest(status, grantReward),
+      onUpdateKingdomBossQuest: (status, grantReward) =>
+        propsRef.current.onUpdateKingdomBossQuest(status, grantReward),
     };
 
     const game = new Phaser.Game({

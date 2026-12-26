@@ -264,6 +264,27 @@ function buildMissionBlips(save: PlayerSave, visited: Set<string>): MissionBlip[
     });
   }
 
+  // Map 4.5 (Crownvale Royal Kingdom — Floor 2 Boss Quest!)
+  if (save.kingdomBossQuest !== 'completed') {
+    add({
+      id: 'kingdom_boss_castle',
+      mapKey: 'pehla4_5',
+      x: 41.5,
+      y: 18,
+      icon: save.kingdomBossQuest === 'boss_defeated' ? '🛏' : '👑',
+      color: save.kingdomBossQuest === 'boss_defeated' ? '#f43f5e' : '#c084fc',
+      title: 'Crownvale Royal Castle (2F)',
+      objective:
+        save.kingdomBossQuest === 'not_started'
+          ? 'Climb the ladder inside the Royal Castle to meet King Aldric on Floor 2!'
+          : save.kingdomBossQuest === 'king_pleaded'
+            ? 'Defeat The Void Ritmon in the Floor 2 Throne Room!'
+            : save.kingdomBossQuest === 'boss_defeated'
+              ? 'Defeat the 3 Elemental Guardians by the Royal Bed (2F SW Room) to rescue the Queen & Princess!'
+              : 'Return to King Aldric on his Throne (2F) for your Royal Reward!',
+    });
+  }
+
   // Map 5
   if (!save.hasTorch) {
     add({

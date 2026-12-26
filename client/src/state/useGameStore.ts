@@ -11,6 +11,7 @@ import type {
   HudSettings,
   ItemDef,
   JungleBoyQuestStatus,
+  KingdomBossQuestStatus,
   LostGirlQuestStatus,
   MountainBrotherQuestStatus,
   MoveDef,
@@ -178,6 +179,7 @@ function createFallbackSave(): PlayerSave {
     fishQuest: 'not_started',
     fishCaughtCount: 0,
     jungleBoyQuest: 'not_started',
+    kingdomBossQuest: 'not_started',
     visitedMaps: ['pehla'],
     defeatedTrainers: [],
     discoveredAreas: ['Ritmon Research Lab'],
@@ -236,6 +238,7 @@ function normalizeSave(raw?: Partial<PlayerSave>): PlayerSave {
     fishQuest: raw.fishQuest ?? 'not_started',
     fishCaughtCount: typeof raw.fishCaughtCount === 'number' ? raw.fishCaughtCount : 0,
     jungleBoyQuest: raw.jungleBoyQuest ?? 'not_started',
+    kingdomBossQuest: raw.kingdomBossQuest ?? 'not_started',
     visitedMaps: (() => {
       const set = new Set<string>(['pehla']);
       if (Array.isArray(raw.visitedMaps)) {
@@ -801,6 +804,7 @@ export function useGameStore() {
         let nextRopeQuest = prev.ropeQuest;
         let nextGhostEscortQuest = prev.ghostEscortQuest;
         let nextJungleBoyQuest = prev.jungleBoyQuest;
+        let nextKingdomBossQuest = prev.kingdomBossQuest;
         const nextInv = { ...prev.inventory };
 
         if ((result.outcome === 'win' || result.outcome === 'captured') && result.request.kind === 'wild') {
@@ -829,6 +833,16 @@ export function useGameStore() {
           if (result.request.trainerId === 'quest_map6_lost_ghost') {
             if (nextGhostEscortQuest !== 'completed') nextGhostEscortQuest = 'escorting';
           }
+          if (result.request.trainerId === 'quest_kingdom_void_boss') {
+            if (nextKingdomBossQuest !== 'completed' && nextKingdomBossQuest !== 'guardians_defeated') {
+              nextKingdomBossQuest = 'boss_defeated';
+            }
+          }
+          if (result.request.trainerId === 'quest_kingdom_bed_guardians') {
+            if (nextKingdomBossQuest !== 'completed') {
+              nextKingdomBossQuest = 'guardians_defeated';
+            }
+          }
         }
 
         return {
@@ -843,6 +857,7 @@ export function useGameStore() {
           ropeQuest: nextRopeQuest,
           ghostEscortQuest: nextGhostEscortQuest,
           jungleBoyQuest: nextJungleBoyQuest,
+          kingdomBossQuest: nextKingdomBossQuest,
           inventory: nextInv,
           defeatedTrainers: Array.from(defeated),
           collection: nextCol,
@@ -1137,6 +1152,28 @@ export function useGameStore() {
     [updateSave]
   );
 
+  const setKingdomBossQuest = useCallback(
+    (status: KingdomBossQuestStatus, grantReward = false) => {
+      updateSave((prev) => {
+        if (!grantReward) return { ...prev, kingdomBossQuest: status };
+        let pLevel = prev.level;
+        let pXp = prev.xp + 400;
+        while (pXp >= playerXpNeededForLevel(pLevel)) {
+          pXp -= playerXpNeededForLevel(pLevel);
+          pLevel++;
+        }
+        return {
+          ...prev,
+          kingdomBossQuest: status,
+          coins: prev.coins + 1500,
+          level: pLevel,
+          xp: pXp,
+        };
+      });
+    },
+    [updateSave]
+  );
+
   const updateHud = useCallback((patch: Partial<HudSettings>) => {
     updateSave((prev) => ({ ...prev, hud: { ...prev.hud, ...patch } }));
   }, [updateSave]);
@@ -1230,6 +1267,7 @@ export function useGameStore() {
     setFishQuest,
     catchJungleFish,
     setJungleBoyQuest,
+    setKingdomBossQuest,
     updateHud,
     resetHud,
     saveWorldLocation,
