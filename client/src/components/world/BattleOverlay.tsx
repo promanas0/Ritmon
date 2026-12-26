@@ -245,8 +245,12 @@ export function BattleOverlay({
     setBusy(true);
     setSendoutStage('hero');
     pushLog(`${save.displayName}: "Go, ${monName}! I choose you!"`);
-    voicePack.speakChooseRitmon(monName, true);
-    await wait(320);
+    // Speak FIRST while Hero stands ready — BEFORE throwing the orb & popping the Ritmon out!
+    if (voicePack.isEnabled()) {
+      await voicePack.speakChooseRitmon(monName, true);
+    } else {
+      await wait(320);
+    }
     setSendoutStage('orb');
     soundFx.playSummon();
     await wait(320);
@@ -262,10 +266,19 @@ export function BattleOverlay({
     (async () => {
       setBusy(true);
       setSendoutStage('hero');
-      await wait(240);
-      if (!alive) return;
+      // Pre-warm the 4 active move calls in background for instant 0ms battle commands!
+      voicePack.prewarmBattleLines(
+        pMon.species.name,
+        pMon.moveIds.map((id) => moves.find((m) => m.id === id)?.name ?? id)
+      );
       pushLog(`${save.displayName}: "Go, ${pMon.species.name}! I choose you!"`);
-      voicePack.speakChooseRitmon(pMon.species.name, false);
+      // Hero speaks "Go, <Ritmon>! I choose you!" FIRST before the Ritmon appears!
+      if (voicePack.isEnabled()) {
+        await voicePack.speakChooseRitmon(pMon.species.name, false);
+      } else {
+        await wait(340);
+      }
+      if (!alive) return;
       setSendoutStage('orb');
       soundFx.playSummon();
       await wait(320);
@@ -282,6 +295,15 @@ export function BattleOverlay({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Pre-warm newly switched Ritmon's 4 move calls so every attack call is 0ms instant!
+  useEffect(() => {
+    if (!pMon) return;
+    voicePack.prewarmBattleLines(
+      pMon.species.name,
+      pMon.moveIds.map((id) => moves.find((m) => m.id === id)?.name ?? id)
+    );
+  }, [pMon?.uid]);
 
   const TYPE_COLORS: Record<string, string> = {
     Fire: '#fb923c',
@@ -369,6 +391,10 @@ export function BattleOverlay({
     const actorDisplayName = actorMon?.species.name ?? (actor === 'player' ? 'Ritmon' : 'Opponent');
     if (actor === 'player') {
       voicePack.speakAttackCommand(actorDisplayName, move.name, move.category);
+      if (voicePack.isEnabled()) {
+        // Brief anime lead-in so Hero shouts "<Ritmon>, use <Move>!" right BEFORE the blast fires!
+        await wait(380);
+      }
     } else {
       voicePack.speakEnemyAttack(request.opponentName, actorDisplayName, move.name, request.kind === 'wild');
     }

@@ -69,6 +69,7 @@ import {
   submitPvpAction,
   type PvpActionInput,
 } from './pvpManager.js';
+import { parseVoiceRole, synthesizeNeuralVoice } from './voiceTts.js';
 
 const PORT = Number(process.env.PORT ?? 4000);
 const RAW_ORIGINS = (process.env.CLIENT_ORIGIN ?? 'http://localhost:5173')
@@ -117,6 +118,25 @@ app.get('/', (_req: Request, res: Response) => {
     storage: getStorageMode(),
     health: '/api/health',
   });
+});
+
+// Studio-Quality English Human Neural Voice Pack Endpoint (cached MP3s)
+app.get('/api/tts', async (req: Request, res: Response) => {
+  try {
+    const role = parseVoiceRole(req.query.role);
+    const text = String(req.query.text ?? '').trim();
+    if (!text || text.length > 400) {
+      res.status(400).json({ error: 'Invalid TTS text' });
+      return;
+    }
+    const mp3 = await synthesizeNeuralVoice(role, text);
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.send(mp3);
+  } catch (err) {
+    console.warn('[TTS] Neural synthesis failed:', err instanceof Error ? err.message : err);
+    res.status(503).json({ error: 'TTS unavailable' });
+  }
 });
 
 app.get('/api/health', (_req: Request, res: Response) => {

@@ -1,15 +1,20 @@
 /**
- * RITMON — Dynamic English RPG Voice Pack Engine
- * Speaks trainer battle calls ("Firebud, I choose you!", "Use Fire Blast!"),
- * boss/trainer taunts, and NPC mission dialogues aloud in English with
- * character-matched voice casting (Hero, King, War Lord, Void Boss, Queen/Nurse, Child, Elder).
+ * RITMON — Studio-Quality English Human Neural Voice Pack
+ * Uses real Microsoft Neural Human Voices via /api/tts (cached MP3s) so:
+ *   - Hero (Dlicom) sounds like a natural, energetic 18-year-old boy (BrianNeural)
+ *   - King Aldric, War Lord, Void Boss, Queen Elena, Princess Lily, Professor each have real human voice actors
+ *   - Pre-summon timing awaits "Firebud, I choose you!" BEFORE the Ritmon pops out!
+ * Automatically falls back to the highest-quality browser Natural English voice if the server is offline.
  */
+
+import { apiUrl } from '../../config/api';
 
 export type VoiceRole = 'hero' | 'king' | 'warlord' | 'boss' | 'female' | 'child' | 'elder' | 'rival';
 
 const STORAGE_KEY = 'ritmon_voice_pack_v1';
+const MAX_BLOB_CACHE = 160;
 
-interface RoleTuning {
+interface RoleFallbackTuning {
   pitch: number;
   rate: number;
   volume: number;
@@ -18,24 +23,21 @@ interface RoleTuning {
   preferMale?: boolean;
 }
 
-const ROLE_PROFILES: Record<VoiceRole, RoleTuning> = {
-  hero: { pitch: 1.08, rate: 1.08, volume: 0.95, preferMale: true },
-  king: { pitch: 0.78, rate: 0.91, volume: 0.96, preferUkMale: true },
-  warlord: { pitch: 0.66, rate: 0.96, volume: 0.98, preferMale: true },
-  boss: { pitch: 0.42, rate: 0.84, volume: 1.0, preferMale: true },
-  female: { pitch: 1.18, rate: 1.0, volume: 0.94, preferFemale: true },
-  child: { pitch: 1.38, rate: 1.06, volume: 0.94, preferFemale: true },
-  elder: { pitch: 0.84, rate: 0.92, volume: 0.94, preferUkMale: true },
-  rival: { pitch: 1.0, rate: 1.12, volume: 0.94, preferMale: true },
+const FALLBACK_PROFILES: Record<VoiceRole, RoleFallbackTuning> = {
+  hero: { pitch: 1.06, rate: 1.05, volume: 0.95, preferMale: true },
+  king: { pitch: 0.82, rate: 0.92, volume: 0.96, preferUkMale: true },
+  warlord: { pitch: 0.72, rate: 0.96, volume: 0.98, preferMale: true },
+  boss: { pitch: 0.48, rate: 0.86, volume: 1.0, preferMale: true },
+  female: { pitch: 1.12, rate: 1.0, volume: 0.94, preferFemale: true },
+  child: { pitch: 1.28, rate: 1.04, volume: 0.94, preferFemale: true },
+  elder: { pitch: 0.88, rate: 0.94, volume: 0.94, preferUkMale: true },
+  rival: { pitch: 1.02, rate: 1.08, volume: 0.94, preferMale: true },
 };
 
 function sanitizeForSpeech(raw: string): string {
   return raw
-    // Strip leading "Speaker Name: " prefix if present so the speaker doesn't read their own name aloud
     .replace(/^[A-Za-z0-9'’.\s&-]{2,36}:\s*/g, '')
-    // Remove emojis, symbols, and pictographs
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, ' ')
-    // Normalize RPG abbreviations so TTS pronounces them cleanly
     .replace(/\bLV\.?\s*(\d+)/gi, 'Level $1')
     .replace(/\bHP\b/g, 'H P')
     .replace(/\bXP\b/g, 'E X P')
@@ -57,7 +59,11 @@ export function inferVoiceRole(speakerTitle: string, body = ''): VoiceRole {
   if (/war lord|general|commander|guard captain|forester/.test(s)) return 'warlord';
   if (/princess|anya|meera|toby|little boy|little girl|\bsam\b|child/.test(s)) return 'child';
   if (/queen|nurse|mira|aria|guide|innkeeper|mom|elena/.test(s)) return 'female';
-  if (/professor|elmwood|farmer|thomas|gravekeeper|silas|woodcutter|garin|fisherman|corin|master|vance|steward|librarian|torch|elder/.test(s)) {
+  if (
+    /professor|elmwood|farmer|thomas|gravekeeper|silas|woodcutter|garin|fisherman|corin|master|vance|steward|librarian|torch|elder/.test(
+      s
+    )
+  ) {
     return 'elder';
   }
   if (/rival|kai|duelist|trainer|scout/.test(s)) return 'rival';
@@ -68,7 +74,10 @@ class VoicePackEngine {
   private enabled = true;
   private voices: SpeechSynthesisVoice[] = [];
   private listeners = new Set<() => void>();
-  private callCounter = 0;
+  private blobCache = new Map<string, string>();
+  private inflightFetch = new Map<string, Promise<string | null>>();
+  private activeAudio: HTMLAudioElement | null = null;
+  private activeToken = 0;
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -76,7 +85,7 @@ class VoicePackEngine {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved === 'off') this.enabled = false;
       } catch {
-        // ignore storage errors
+        // ignore
       }
       if ('speechSynthesis' in window) {
         this.refreshVoices();
@@ -91,10 +100,6 @@ class VoicePackEngine {
     if (all.length > 0) this.voices = all;
   }
 
-  public isSupported(): boolean {
-    return typeof window !== 'undefined' && 'speechSynthesis' in window;
-  }
-
   public isEnabled(): boolean {
     return this.enabled;
   }
@@ -104,7 +109,7 @@ class VoicePackEngine {
     try {
       localStorage.setItem(STORAGE_KEY, next ? 'on' : 'off');
     } catch {
-      // ignore storage errors
+      // ignore
     }
     if (!next) this.stop();
     for (const fn of this.listeners) fn();
@@ -121,131 +126,232 @@ class VoicePackEngine {
   }
 
   public stop(): void {
-    if (!this.isSupported()) return;
-    try {
-      window.speechSynthesis.cancel();
-    } catch {
-      // ignore
+    this.activeToken++;
+    if (this.activeAudio) {
+      try {
+        this.activeAudio.pause();
+        this.activeAudio.currentTime = 0;
+        this.activeAudio.onended = null;
+        this.activeAudio.onerror = null;
+      } catch {
+        // ignore
+      }
+      this.activeAudio = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
     }
   }
 
-  private pickVoice(role: VoiceRole): SpeechSynthesisVoice | null {
+  private async fetchNeuralBlobUrl(role: VoiceRole, cleanText: string): Promise<string | null> {
+    const key = `${role}::${cleanText}`;
+    const hit = this.blobCache.get(key);
+    if (hit) return hit;
+
+    const pending = this.inflightFetch.get(key);
+    if (pending) return pending;
+
+    const p = (async () => {
+      try {
+        const ctrl = new AbortController();
+        const timer = window.setTimeout(() => ctrl.abort(), 3500);
+        const url = apiUrl(`/api/tts?role=${encodeURIComponent(role)}&text=${encodeURIComponent(cleanText)}`);
+        const res = await fetch(url, { signal: ctrl.signal });
+        window.clearTimeout(timer);
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        if (blob.size < 128) return null;
+        const objUrl = URL.createObjectURL(blob);
+        if (this.blobCache.size >= MAX_BLOB_CACHE) {
+          const oldestKey = this.blobCache.keys().next().value;
+          if (oldestKey) {
+            const oldUrl = this.blobCache.get(oldestKey);
+            if (oldUrl) URL.revokeObjectURL(oldUrl);
+            this.blobCache.delete(oldestKey);
+          }
+        }
+        this.blobCache.set(key, objUrl);
+        return objUrl;
+      } catch {
+        return null;
+      } finally {
+        this.inflightFetch.delete(key);
+      }
+    })();
+
+    this.inflightFetch.set(key, p);
+    return p;
+  }
+
+  /** Silently pre-caches an upcoming battle line so playback is 0ms instant! */
+  public prewarm(text: string, role: VoiceRole = 'hero'): void {
+    if (!this.enabled) return;
+    const clean = sanitizeForSpeech(text);
+    if (!clean) return;
+    void this.fetchNeuralBlobUrl(role, clean);
+  }
+
+  private pickBestNaturalFallbackVoice(role: VoiceRole): SpeechSynthesisVoice | null {
     if (this.voices.length === 0) this.refreshVoices();
     const en = this.voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
     if (en.length === 0) return null;
 
-    const tuning = ROLE_PROFILES[role];
-    const find = (re: RegExp) => en.find((v) => re.test(`${v.name} ${v.lang}`));
+    // Strongly prioritize neural/natural cloud voices over robotic SAPI5 desktop voices!
+    const natural = en.filter((v) => /natural|online|google|neural|samantha|daniel|alex/i.test(v.name));
+    const pool = natural.length > 0 ? natural : en;
+    const tuning = FALLBACK_PROFILES[role];
+    const find = (re: RegExp) => pool.find((v) => re.test(`${v.name} ${v.lang}`));
 
     if (tuning.preferFemale) {
-      return (
-        find(/google us english|aria|jenny|zira|samantha|victoria|susan|female|sonia|libby|karen/i) ??
-        find(/en-US/i) ??
-        en[0]
-      );
+      return find(/ava|aria|jenny|sonia|google us english|samantha|female/i) ?? pool[0];
     }
     if (tuning.preferUkMale) {
-      return (
-        find(/google uk english male|daniel|george|ryan|arthur|en-GB.*male/i) ??
-        find(/guy|david|mark|alex|male/i) ??
-        find(/en-GB/i) ??
-        en[0]
-      );
+      return find(/ryan|google uk english male|daniel|george|en-GB/i) ?? pool[0];
     }
     if (tuning.preferMale) {
-      return (
-        find(/google uk english male|guy|david|mark|alex|daniel|male/i) ??
-        find(/google us english/i) ??
-        find(/en-US/i) ??
-        en[0]
-      );
+      return find(/brian|andrew|guy|steffan|christopher|google uk english male|google us english|alex/i) ?? pool[0];
     }
-    return find(/google us english|en-US/i) ?? en[0];
+    return pool[0];
   }
 
-  public speak(text: string, role: VoiceRole = 'hero', interrupt = true): void {
-    if (!this.enabled || !this.isSupported()) return;
+  private speakBrowserFallback(clean: string, role: VoiceRole, token: number, maxWaitMs: number): Promise<void> {
+    return new Promise((resolve) => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window) || token !== this.activeToken) {
+        resolve();
+        return;
+      }
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(guard);
+        resolve();
+      };
+      const guard = window.setTimeout(done, maxWaitMs);
+      try {
+        const synth = window.speechSynthesis;
+        synth.cancel();
+        const utter = new SpeechSynthesisUtterance(clean);
+        const tuning = FALLBACK_PROFILES[role];
+        const chosen = this.pickBestNaturalFallbackVoice(role);
+        if (chosen) utter.voice = chosen;
+        utter.lang = chosen?.lang || 'en-US';
+        utter.pitch = tuning.pitch;
+        utter.rate = tuning.rate;
+        utter.volume = tuning.volume;
+        utter.onend = done;
+        utter.onerror = done;
+        synth.speak(utter);
+      } catch {
+        done();
+      }
+    });
+  }
+
+  /**
+   * Speaks a line using real Microsoft Neural Human Voices (falling back cleanly to Natural browser TTS).
+   * Returns a Promise that resolves when the line finishes speaking (capped by maxWaitMs).
+   */
+  public async speak(text: string, role: VoiceRole = 'hero', maxWaitMs = 4500): Promise<void> {
+    if (!this.enabled) return;
     const clean = sanitizeForSpeech(text);
     if (!clean) return;
 
-    try {
-      const synth = window.speechSynthesis;
-      if (interrupt) synth.cancel();
+    this.stop();
+    const myToken = this.activeToken;
 
-      const utter = new SpeechSynthesisUtterance(clean);
-      const tuning = ROLE_PROFILES[role];
-      const chosen = this.pickVoice(role);
-      if (chosen) utter.voice = chosen;
-      utter.lang = chosen?.lang || 'en-US';
-      utter.pitch = tuning.pitch;
-      utter.rate = tuning.rate;
-      utter.volume = tuning.volume;
-      synth.speak(utter);
-    } catch {
-      // Never break gameplay if browser blocks or lacks TTS voice
-    }
-  }
+    const blobUrl = await this.fetchNeuralBlobUrl(role, clean);
+    if (myToken !== this.activeToken) return;
 
-  /** Player sends out a Ritmon at battle start ("Firebud, I choose you!") */
-  public speakChooseRitmon(monName: string, isSwitch = false): void {
-    this.callCounter++;
-    if (isSwitch) {
-      this.speak(`Come back! ${monName}, I choose you!`, 'hero', true);
+    if (blobUrl) {
+      await new Promise<void>((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(guard);
+          if (this.activeAudio === audio) this.activeAudio = null;
+          resolve();
+        };
+        const guard = window.setTimeout(done, maxWaitMs);
+        const audio = new Audio(blobUrl);
+        audio.volume = 0.96;
+        this.activeAudio = audio;
+        audio.onended = done;
+        audio.onerror = () => {
+          done();
+        };
+        audio.play().catch(() => {
+          // If autoplay blocked on first gesture, fallback cleanly
+          done();
+        });
+      });
       return;
     }
-    const lines = [
-      `${monName}, I choose you!`,
-      `Go, ${monName}! I choose you!`,
-      `Let's go, ${monName}! I choose you!`,
-    ];
-    this.speak(lines[this.callCounter % lines.length], 'hero', true);
+
+    await this.speakBrowserFallback(clean, role, myToken, maxWaitMs);
   }
 
-  /** Player commands an attack or shield move ("Firebud, use Fire Blast!") */
+  /**
+   * Energetic 18-year-old Hero calls out the Ritmon BEFORE it pops out onto the battlefield!
+   * Resolves right when the voice finishes so the Rit Orb throws right after the call!
+   */
+  public async speakChooseRitmon(monName: string, isSwitch = false): Promise<void> {
+    if (!this.enabled) return;
+    const line = isSwitch ? `Come back! ${monName}, I choose you!` : `Go, ${monName}! I choose you!`;
+    await this.speak(line, 'hero', 2100);
+  }
+
+  /** Hero shouts the move command in energetic 18-year-old human voice! */
   public speakAttackCommand(monName: string, moveName: string, category: 'physical' | 'special' | 'status'): void {
-    this.callCounter++;
-    if (category === 'status') {
-      this.speak(`${monName}, activate ${moveName}!`, 'hero', true);
-      return;
+    if (!this.enabled) return;
+    const line = category === 'status' ? `${monName}, use ${moveName}!` : `${monName}, use ${moveName}!`;
+    void this.speak(line, 'hero', 2400);
+  }
+
+  /** Pre-warms battle start call + all 4 equipped moves in the background for 0ms attack voice! */
+  public prewarmBattleLines(monName: string, moveNames: string[]): void {
+    if (!this.enabled) return;
+    this.prewarm(`Go, ${monName}! I choose you!`, 'hero');
+    for (const mv of moveNames.slice(0, 4)) {
+      this.prewarm(`${monName}, use ${mv}!`, 'hero');
     }
-    const lines = [
-      `${monName}, use ${moveName}!`,
-      `Now ${monName}! Unleash ${moveName}!`,
-      `Go, ${monName}! Hit them with ${moveName}!`,
-      `${monName}, attack with ${moveName}!`,
-    ];
-    this.speak(lines[this.callCounter % lines.length], 'hero', true);
   }
 
   /** Enemy Boss or Trainer calls out their move */
   public speakEnemyAttack(opponentName: string, monName: string, moveName: string, isWild: boolean): void {
-    if (isWild) return; // Wild monsters don't have human trainers shouting commands
+    if (!this.enabled || isWild) return;
     const isBoss = /void|guardian|boss|ghost/i.test(opponentName);
     const role: VoiceRole = isBoss ? 'boss' : 'rival';
     const line = isBoss ? `Feel my ${moveName}!` : `${monName}, use ${moveName}!`;
-    this.speak(line, role, true);
+    void this.speak(line, role, 2400);
   }
 
   /** Battle Victory / Ritmon Recruited celebration */
   public speakVictory(capturedName?: string): void {
+    if (!this.enabled) return;
     if (capturedName) {
-      this.speak(`Awesome! ${capturedName} joined our team!`, 'hero', true);
+      void this.speak(`Awesome! ${capturedName} joined our team!`, 'hero', 2800);
     } else {
-      this.speak('Yes! We won the battle!', 'hero', true);
+      void this.speak('Yes! We won the battle!', 'hero', 2400);
     }
   }
 
-  /** NPC Mission / Story Dialogue in matching English character voice */
+  /** NPC Mission / Story Dialogue in matching natural human voice actor */
   public speakDialogue(speakerTitle: string, body: string): void {
+    if (!this.enabled) return;
     const role = inferVoiceRole(speakerTitle, body);
-    // Keep very long reward summaries concise & natural to hear
     const spoken = body.length > 360 ? `${body.slice(0, 355)}...` : body;
-    this.speak(spoken, role, true);
+    void this.speak(spoken, role, 18000);
   }
 
-  /** Quick voice preview sample for Settings */
+  /** Quick 18-year-old human hero voice preview sample for Settings */
   public playSample(): void {
-    this.speak('Firebud, I choose you! Now Firebud, use Fire Blast!', 'hero', true);
+    void this.speak('Go, Firebud! I choose you! Now Firebud, use Fire Blast!', 'hero', 4500);
   }
 }
 
