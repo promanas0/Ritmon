@@ -1449,11 +1449,24 @@ export function BattleOverlay({
 
               {sendoutStage !== 'done' && (
                 <img
-                  src={outfit.fullArt}
+                  src={
+                    sendoutStage === 'hero'
+                      ? `/sprites/characters/throw/${outfit.id}_ready.png`
+                      : `/sprites/characters/throw/${outfit.id}_release.png`
+                  }
+                  onError={(e) => {
+                    e.currentTarget.src = outfit.fullArt;
+                  }}
                   alt={save.displayName}
-                  width={142}
-                  height={142}
-                  className={`pixel-art sendout-hero ${sendoutStage === 'orb' || sendoutStage === 'pop' ? 'sendout-hero--throw' : ''}`}
+                  width={168}
+                  height={168}
+                  className={`pixel-art sendout-hero ${
+                    sendoutStage === 'orb'
+                      ? 'sendout-hero--release'
+                      : sendoutStage === 'pop'
+                        ? 'sendout-hero--throw'
+                        : 'sendout-hero--ready'
+                  }`}
                 />
               )}
 
