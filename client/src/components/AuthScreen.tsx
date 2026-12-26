@@ -28,6 +28,27 @@ export function AuthScreen({ onSubmit, onSuccess }: AuthScreenProps) {
 
   return (
     <main className="auth-screen">
+      {/* Pixel-Locked 16:9 Scenic Backdrop with Live Nano Banana Flowing Twin Waterfalls & Splash Mist! */}
+      <div className="auth-bg-viewport" aria-hidden="true">
+        <div className="auth-bg-stage">
+          <img src="/sprites/ui/login_bg.jpg" alt="" className="auth-bg-img pixel-art" />
+          {/* 3 Live Downward-Cascading Nano Banana Waterfall Streams */}
+          <div className="wf-stream wf-stream--left pixel-art" />
+          <div className="wf-stream wf-stream--upper pixel-art" />
+          <div className="wf-stream wf-stream--right pixel-art" />
+          {/* 2 Live Foaming Splash Clouds & Rising Spray Mist at Waterfall Bases */}
+          <div className="wf-splash wf-splash--left pixel-art" />
+          <div className="wf-splash wf-splash--right pixel-art" />
+          <div className="wf-mist wf-mist--left" />
+          <div className="wf-mist wf-mist--right" />
+          {/* Subtle Shimmering River Ripples */}
+          <div className="wf-glint wf-glint--1" />
+          <div className="wf-glint wf-glint--2" />
+          <div className="wf-glint wf-glint--3" />
+        </div>
+        <div className="auth-bg-vignette" />
+      </div>
+
       <div className="auth-layout">
         {/* Left Scenic Spacer (lets the RITMON WORLD logo & Lilbloom mascot shine cleanly!) */}
         <div className="auth-scenic-spacer" aria-hidden="true" />
