@@ -10,6 +10,7 @@ interface MainLobbyProps {
   onNavigate: (screen: AppScreen) => void;
   onOpenProfile?: () => void;
   onOpenAdmin?: () => void;
+  onTestSheruArena?: () => void;
   unreadDmCount?: number;
   onLogout: () => void;
   onPlay: () => void;
@@ -23,6 +24,7 @@ export function MainLobby({
   onNavigate,
   onOpenProfile,
   onOpenAdmin,
+  onTestSheruArena,
   unreadDmCount = 0,
   onLogout,
   onPlay,
@@ -153,6 +155,25 @@ export function MainLobby({
               <span>BATTLE ROOMS</span>
               <small>1v1 · 2v2 · 4v4 · 20P</small>
             </button>
+
+            {onTestSheruArena && (
+              <button
+                type="button"
+                className="stumble-tile-btn stumble-tile-btn--cyan"
+                onClick={onTestSheruArena}
+                title="Test Ritmon_01 Sheru HD Prototype in Real-Time Grass Arena"
+              >
+                <img
+                  src="/ritmons/Ritmon_01/reference.png"
+                  alt="Sheru"
+                  width={42}
+                  height={42}
+                  style={{ objectFit: 'contain' }}
+                />
+                <span>SHERU ARENA</span>
+                <small>Real-Time HD Demo</small>
+              </button>
+            )}
 
             <div className="stumble-team-card">
               <div className="stumble-team-head">
