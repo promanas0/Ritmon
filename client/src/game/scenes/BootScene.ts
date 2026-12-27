@@ -81,7 +81,8 @@ export class BootScene extends Phaser.Scene {
     });
 
     for (const tsPath of ALL_TILESETS) {
-      this.load.image(`tex_${tsPath}`, `/${tsPath}`);
+      const hdPath = tsPath.replace(/^tilesets\//, 'tilesets_hd/');
+      this.load.image(`tex_${tsPath}`, `/${hdPath}`);
     }
 
     // Performance optimization: preload ONLY essential quest & starter overworld sprites upfront (~10 tiny PNGs instead of 70)!

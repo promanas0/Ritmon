@@ -157,9 +157,10 @@ export function PhaserCanvas(props: PhaserCanvasProps) {
       width: parent.clientWidth || window.innerWidth,
       height: parent.clientHeight || window.innerHeight,
       backgroundColor: '#13281d',
-      pixelArt: true,
+      pixelArt: false,
       roundPixels: false,
-      antialias: false,
+      antialias: true,
+      antialiasGL: true,
       powerPreference: 'high-performance',
       scale: {
         mode: Phaser.Scale.RESIZE,
