@@ -1448,7 +1448,7 @@
         "spe": 72
       },
       "moves": [
-        "quick_claw",
+        "sky_dive",
         "wind_gust",
         "royal_command",
         "hurricane_fang",
@@ -2205,7 +2205,7 @@
         "hurricane_fang",
         "iron_blade",
         "sky_thunder",
-        "tackle"
+        "sky_dive"
       ],
       "evolvesTo": "beefy_evo",
       "evolveLevel": 50,
@@ -2242,7 +2242,7 @@
         },
         {
           "level": 45,
-          "moveId": "tackle"
+          "moveId": "sky_dive"
         }
       ],
       "upgradeName": "Hornet Beefy",
@@ -2650,7 +2650,7 @@
         "spe": 102
       },
       "moves": [
-        "tackle",
+        "sky_dive",
         "sweet_spark",
         "royal_command",
         "hurricane_fang",
@@ -2669,7 +2669,7 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "tackle"
+          "moveId": "sky_dive"
         },
         {
           "level": 5,
@@ -3024,7 +3024,7 @@
         "spe": 94
       },
       "moves": [
-        "quick_claw",
+        "sky_dive",
         "flame_charge",
         "black_shield",
         "dragon_breath",
@@ -3548,7 +3548,7 @@
         "spe": 106
       },
       "moves": [
-        "tackle",
+        "sky_dive",
         "ember_spark",
         "black_shield",
         "hurricane_fang",
@@ -3566,7 +3566,7 @@
       "learnset": [
         {
           "level": 1,
-          "moveId": "tackle"
+          "moveId": "sky_dive"
         },
         {
           "level": 5,
@@ -3697,7 +3697,7 @@
         "spe": 100
       },
       "moves": [
-        "quick_claw",
+        "sky_dive",
         "shadow_sneak",
         "black_shield",
         "hurricane_fang",
@@ -4823,7 +4823,7 @@
         "spe": 108
       },
       "moves": [
-        "quick_claw",
+        "sky_dive",
         "spark_dash",
         "black_shield",
         "hurricane_fang",

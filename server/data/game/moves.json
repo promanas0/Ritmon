@@ -1241,6 +1241,17 @@
       "vfx": "titan_tackle",
       "animation": "lunge_tackle",
       "desc": "An unstoppable full-force charge that shakes the entire arena."
+    },
+    {
+      "id": "sky_dive",
+      "name": "Sky Dive",
+      "type": "Wind",
+      "category": "physical",
+      "power": 54,
+      "accuracy": 98,
+      "animation": "aerial_swoop",
+      "vfx": "wind_gust",
+      "description": "Soar high above the battlefield and dive-bomb the target at blinding aerial speed."
     }
   ]
 }

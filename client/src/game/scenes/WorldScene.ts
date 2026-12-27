@@ -124,17 +124,21 @@ const CAVE_MAP_KEYS = new Set(['pehla6', 'pehla10', 'pehla11']);
 const FLYING_RITMON_IDS = new Set([
   'wingy',
   'beefy',
+  'beefy_evo',
   'ghosty',
+  'ghosty_evo',
   'void',
+  'void_evo',
   'candy',
   'jelly',
   'tentak',
+  'tentakra',
   'spritewing',
   'phoenixblaze',
   'vampress',
   'ghostblade',
+  'drago',
   'dracor',
-  'ghosty_evo',
   'void_boss',
   'guardian_water',
 ]);
@@ -419,14 +423,20 @@ export class WorldScene extends Phaser.Scene {
   private fatherPip?: Phaser.GameObjects.Text;
   private followTrail: { x: number; y: number }[] = [];
 
-  // Overworld Partner Ritmon Follower (walks/flies behind player along collision-free walked path!)
+  // Overworld Partner Ritmon Followers: ALL 3 active team Ritmons walk/fly in a train behind the player!
   private partnerTrail: { x: number; y: number }[] = [];
-  private partnerSprite?: Phaser.GameObjects.Sprite;
-  private partnerShadow?: Phaser.GameObjects.Ellipse;
-  private partnerSpeciesId: string | null = null;
-  private partnerFacing: Direction = 'down';
-  private partnerWalkPhase = 0;
-  private partnerLoadingId: string | null = null;
+  private partnerFollowers: {
+    sprite?: Phaser.GameObjects.Sprite;
+    shadow?: Phaser.GameObjects.Ellipse;
+    speciesId: string | null;
+    facing: Direction;
+    walkPhase: number;
+  }[] = [
+    { speciesId: null, facing: 'down', walkPhase: 0 },
+    { speciesId: null, facing: 'down', walkPhase: 1.7 },
+    { speciesId: null, facing: 'down', walkPhase: 3.4 },
+  ];
+  private partnerLoadingIds = new Set<string>();
 
   // Hidden tall grass tiles & rustle tracking (ONLY big tall grass patches!)
   private tallGrassTileKeys = new Set<string>();
@@ -553,12 +563,12 @@ export class WorldScene extends Phaser.Scene {
     this.fatherPip = undefined;
     this.followTrail = [];
     this.partnerTrail = [];
-    this.partnerSprite = undefined;
-    this.partnerShadow = undefined;
-    this.partnerSpeciesId = null;
-    this.partnerFacing = 'down';
-    this.partnerWalkPhase = 0;
-    this.partnerLoadingId = null;
+    this.partnerFollowers = [
+      { speciesId: null, facing: 'down', walkPhase: 0 },
+      { speciesId: null, facing: 'down', walkPhase: 1.7 },
+      { speciesId: null, facing: 'down', walkPhase: 3.4 },
+    ];
+    this.partnerLoadingIds.clear();
     this.tallGrassTileKeys.clear();
     this.tallGrassSprites.clear();
     this.healPads = [];
@@ -5716,146 +5726,165 @@ export class WorldScene extends Phaser.Scene {
   }
 
   /**
-   * Keeps the player's #1 lead Ritmon walking or flying right behind them along the player's
-   * exact walked breadcrumb trail (so it NEVER clips through trees, houses, rocks, or walls!).
+   * Keeps ALL 3 active team Ritmons walking or flying right behind the player in a smooth train
+   * along the player's exact walked breadcrumb trail (so NONE ever clip through trees, walls, or houses!).
    * Respects the Bag's Show/Hide Partner toggle (`save.partnerHidden`) in real time.
    */
   private updatePartnerFollower(time: number, delta: number, save: PlayerSave): void {
     if (!this.player || this.sceneShutdown) return;
-    const leadId = save.activeTeamIds[0];
-    const leadInst = leadId ? save.collection.find((c) => c.instanceId === leadId) : undefined;
-    const speciesId = leadInst?.speciesId ?? null;
 
-    // Hide cleanly when toggled off in Bag, no starter yet, or spectator in arena
-    if (!speciesId || save.partnerHidden || this.getBridge().isSpectator) {
-      if (this.partnerSprite) this.partnerSprite.setVisible(false);
-      if (this.partnerShadow) this.partnerShadow.setVisible(false);
-      return;
-    }
+    const teamSpecies: (string | null)[] = [0, 1, 2].map((slotIdx) => {
+      const id = save.activeTeamIds[slotIdx];
+      if (!id) return null;
+      return save.collection.find((c) => c.instanceId === id)?.speciesId ?? null;
+    });
 
-    // Record player's collision-free walked positions every 4px
+    const hideAll = Boolean(save.partnerHidden || this.getBridge().isSpectator);
+
+    // Record player's collision-free walked positions every 4px (up to ~480px of smooth path history!)
     const last = this.partnerTrail[this.partnerTrail.length - 1];
     if (!last || Phaser.Math.Distance.Between(last.x, last.y, this.player.x, this.player.y) >= 4) {
       this.partnerTrail.push({ x: this.player.x, y: this.player.y });
-      if (this.partnerTrail.length > 42) this.partnerTrail.shift();
+      if (this.partnerTrail.length > 120) this.partnerTrail.shift();
     }
 
-    // Pick a breadcrumb ~30px behind the player along the walked path (always valid non-colliding ground!)
-    let targetX = this.player.x;
-    let targetY = this.player.y;
-    let accum = 0;
-    let found = false;
-    for (let i = this.partnerTrail.length - 1; i > 0; i--) {
-      const a = this.partnerTrail[i];
-      const b = this.partnerTrail[i - 1];
-      const seg = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
-      if (accum + seg >= 30) {
-        const remain = 30 - accum;
-        const frac = seg > 0.01 ? remain / seg : 0;
-        targetX = Phaser.Math.Linear(a.x, b.x, frac);
-        targetY = Phaser.Math.Linear(a.y, b.y, frac);
-        found = true;
-        break;
+    const slotDistances = [28, 58, 88];
+    let queuedLazyLoad = false;
+
+    for (let slot = 0; slot < 3; slot++) {
+      const f = this.partnerFollowers[slot];
+      const speciesId = hideAll ? null : teamSpecies[slot];
+
+      if (!speciesId) {
+        if (f.sprite) f.sprite.setVisible(false);
+        if (f.shadow) f.shadow.setVisible(false);
+        continue;
       }
-      accum += seg;
-    }
-    if (!found) {
-      const offX = this.facing === 'left' ? 28 : this.facing === 'right' ? -28 : 0;
-      const offY = this.facing === 'up' ? 26 : this.facing === 'down' ? -26 : 0;
-      targetX = this.player.x + offX;
-      targetY = this.player.y + offY;
-    }
 
-    const walkKey = `walk_${speciesId}`;
-    const hasWalkSheet = this.textures.exists(walkKey);
-    const owKey = `ow_${speciesId}`;
+      const desiredDist = slotDistances[slot];
+      let targetX = this.player.x;
+      let targetY = this.player.y;
+      let accum = 0;
+      let found = false;
+      for (let i = this.partnerTrail.length - 1; i > 0; i--) {
+        const a = this.partnerTrail[i];
+        const b = this.partnerTrail[i - 1];
+        const seg = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
+        if (accum + seg >= desiredDist) {
+          const remain = desiredDist - accum;
+          const frac = seg > 0.01 ? remain / seg : 0;
+          targetX = Phaser.Math.Linear(a.x, b.x, frac);
+          targetY = Phaser.Math.Linear(a.y, b.y, frac);
+          found = true;
+          break;
+        }
+        accum += seg;
+      }
+      if (!found) {
+        const stepOff = desiredDist;
+        const offX = this.facing === 'left' ? stepOff : this.facing === 'right' ? -stepOff : 0;
+        const offY = this.facing === 'up' ? stepOff : this.facing === 'down' ? -stepOff : 0;
+        targetX = this.player.x + offX;
+        targetY = this.player.y + offY;
+      }
 
-    // Lazy-load crisp 64x64 overworld sprite if not yet in Phaser cache!
-    if (!hasWalkSheet && !this.textures.exists(owKey)) {
-      if (this.partnerLoadingId !== speciesId) {
-        this.partnerLoadingId = speciesId;
-        const sp = this.getBridge().ritmons.find((r) => r.id === speciesId);
-        if (sp) {
-          const url = `/${sp.overworldSprite.replace(/^public\//, '')}`;
-          this.load.image(owKey, url);
-          this.load.once(Phaser.Loader.Events.COMPLETE, () => {
-            if (this.partnerLoadingId === speciesId) this.partnerLoadingId = null;
-          });
-          this.load.start();
+      const walkKey = `walk_${speciesId}`;
+      const hasWalkSheet = this.textures.exists(walkKey);
+      const owKey = `ow_${speciesId}`;
+
+      if (!hasWalkSheet && !this.textures.exists(owKey)) {
+        if (!this.partnerLoadingIds.has(speciesId)) {
+          this.partnerLoadingIds.add(speciesId);
+          const sp = this.getBridge().ritmons.find((r) => r.id === speciesId);
+          if (sp) {
+            const url = `/${sp.overworldSprite.replace(/^public\//, '')}`;
+            this.load.image(owKey, url);
+            queuedLazyLoad = true;
+          }
+        }
+        continue;
+      }
+
+      const texToUse = hasWalkSheet ? walkKey : owKey;
+      const isFlying = FLYING_RITMON_IDS.has(speciesId);
+
+      if (!f.sprite || f.speciesId !== speciesId) {
+        f.sprite?.destroy();
+        f.shadow?.destroy();
+        f.speciesId = speciesId;
+        f.shadow = this.add.ellipse(targetX, targetY + 13, isFlying ? 18 : 22, 7, 0x000000, 0.36).setDepth(5.15);
+        const scale = hasWalkSheet ? 0.56 : this.owScale(owKey, 34);
+        f.sprite = this.add.sprite(targetX, targetY, texToUse, 0).setScale(scale).setDepth(5.75 - slot * 0.04);
+        if (hasWalkSheet && this.anims.exists(`idle_${speciesId}_down`)) {
+          f.sprite.play(`idle_${speciesId}_down`);
         }
       }
-      return;
-    }
 
-    const texToUse = hasWalkSheet ? walkKey : owKey;
-    const isFlying = FLYING_RITMON_IDS.has(speciesId);
+      f.sprite.setVisible(true);
+      f.shadow?.setVisible(true);
 
-    // Create or swap partner sprite when lead Ritmon changes!
-    if (!this.partnerSprite || this.partnerSpeciesId !== speciesId) {
-      this.partnerSprite?.destroy();
-      this.partnerShadow?.destroy();
-      this.partnerSpeciesId = speciesId;
-      this.partnerShadow = this.add.ellipse(targetX, targetY + 13, isFlying ? 18 : 22, 7, 0x000000, 0.36).setDepth(5.15);
-      const scale = hasWalkSheet ? 0.56 : this.owScale(owKey, 34);
-      this.partnerSprite = this.add.sprite(targetX, targetY, texToUse, 0).setScale(scale).setDepth(5.75);
-      if (hasWalkSheet && this.anims.exists(`idle_${speciesId}_down`)) {
-        this.partnerSprite.play(`idle_${speciesId}_down`);
+      const curX = f.shadow ? f.shadow.x : f.sprite.x;
+      const curY = f.shadow ? f.shadow.y - 13 : f.sprite.y;
+      const dx = targetX - curX;
+      const dy = targetY - curY;
+      const dist = Math.hypot(dx, dy);
+
+      const lerpRate = Math.min(1, (delta / 16.67) * 0.22);
+      const nx = dist > 120 ? targetX : Phaser.Math.Linear(curX, targetX, lerpRate);
+      const ny = dist > 120 ? targetY : Phaser.Math.Linear(curY, targetY, lerpRate);
+      const moving = dist > 2.2;
+
+      if (moving) {
+        f.walkPhase += delta * 0.015;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          f.facing = dx >= 0 ? 'right' : 'left';
+        } else {
+          f.facing = dy >= 0 ? 'down' : 'up';
+        }
       }
-    }
 
-    this.partnerSprite.setVisible(true);
-    this.partnerShadow?.setVisible(true);
-
-    // Smoothly step toward target trail point
-    const curX = this.partnerShadow ? this.partnerShadow.x : this.partnerSprite.x;
-    const curY = this.partnerShadow ? this.partnerShadow.y - 13 : this.partnerSprite.y;
-    const dx = targetX - curX;
-    const dy = targetY - curY;
-    const dist = Math.hypot(dx, dy);
-
-    const lerpRate = Math.min(1, (delta / 16.67) * 0.22);
-    const nx = dist > 96 ? targetX : Phaser.Math.Linear(curX, targetX, lerpRate);
-    const ny = dist > 96 ? targetY : Phaser.Math.Linear(curY, targetY, lerpRate);
-    const moving = dist > 2.2;
-
-    if (moving) {
-      this.partnerWalkPhase += delta * 0.015;
-      if (Math.abs(dx) > Math.abs(dy)) {
-        this.partnerFacing = dx >= 0 ? 'right' : 'left';
+      f.shadow?.setPosition(nx, ny + 13);
+      if (isFlying) {
+        const phaseOff = slot * 1.3;
+        const flyLift = -10 + Math.sin(time * 0.0078 + phaseOff) * 4.5;
+        f.sprite.setPosition(nx, ny + flyLift);
+        f.sprite.setAngle(
+          moving
+            ? f.facing === 'right'
+              ? 8
+              : f.facing === 'left'
+                ? -8
+                : 0
+            : Math.sin(time * 0.0055 + phaseOff) * 4
+        );
+        if (f.shadow) {
+          const sPulse = 0.84 + Math.sin(time * 0.0078 + phaseOff) * 0.14;
+          f.shadow.setScale(sPulse, sPulse);
+        }
       } else {
-        this.partnerFacing = dy >= 0 ? 'down' : 'up';
+        const stepBob = !hasWalkSheet && moving ? Math.abs(Math.sin(f.walkPhase)) * -5 : 0;
+        f.sprite.setPosition(nx, ny + stepBob);
+        f.sprite.setAngle(!hasWalkSheet && moving ? Math.sin(f.walkPhase) * 5 : 0);
+      }
+
+      f.sprite.setDepth(ny > this.player.y ? 6.15 - slot * 0.03 : 5.78 - slot * 0.03);
+
+      if (hasWalkSheet) {
+        const animKey = moving ? `walk_${speciesId}_${f.facing}` : `idle_${speciesId}_${f.facing}`;
+        if (this.anims.exists(animKey) && f.sprite.anims.currentAnim?.key !== animKey) {
+          f.sprite.play(animKey, true);
+        }
+      } else {
+        if (f.facing === 'left') f.sprite.setFlipX(true);
+        else if (f.facing === 'right') f.sprite.setFlipX(false);
       }
     }
 
-    // Keep shadow planted on the ground while flying/hovering Ritmons glide smoothly in mid-air!
-    this.partnerShadow?.setPosition(nx, ny + 13);
-    if (isFlying) {
-      const flyLift = -9 + Math.sin(time * 0.0075) * 4.2;
-      this.partnerSprite.setPosition(nx, ny + flyLift);
-      this.partnerSprite.setAngle(moving ? (this.partnerFacing === 'right' ? 6 : this.partnerFacing === 'left' ? -6 : 0) : Math.sin(time * 0.005) * 3);
-      if (this.partnerShadow) {
-        const sPulse = 0.85 + Math.sin(time * 0.0075) * 0.12;
-        this.partnerShadow.setScale(sPulse, sPulse);
-      }
-    } else {
-      // Ground walking Ritmons: crisp foot-hop if static PNG, or smooth grounded stride if 4x4 walk sheet!
-      const stepBob = !hasWalkSheet && moving ? Math.abs(Math.sin(this.partnerWalkPhase)) * -5 : 0;
-      this.partnerSprite.setPosition(nx, ny + stepBob);
-      this.partnerSprite.setAngle(!hasWalkSheet && moving ? Math.sin(this.partnerWalkPhase) * 5 : 0);
-    }
-
-    // Dynamic depth so partner draws naturally behind or in front of the player depending on Y!
-    this.partnerSprite.setDepth(ny > this.player.y ? 6.15 : 5.75);
-
-    if (hasWalkSheet) {
-      const animKey = moving ? `walk_${speciesId}_${this.partnerFacing}` : `idle_${speciesId}_${this.partnerFacing}`;
-      if (this.anims.exists(animKey) && this.partnerSprite.anims.currentAnim?.key !== animKey) {
-        this.partnerSprite.play(animKey, true);
-      }
-    } else {
-      // Flip static PNG left/right cleanly to match travel direction
-      if (this.partnerFacing === 'left') this.partnerSprite.setFlipX(true);
-      else if (this.partnerFacing === 'right') this.partnerSprite.setFlipX(false);
+    if (queuedLazyLoad && !this.load.isLoading()) {
+      this.load.once(Phaser.Loader.Events.COMPLETE, () => {
+        this.partnerLoadingIds.clear();
+      });
+      this.load.start();
     }
   }
 

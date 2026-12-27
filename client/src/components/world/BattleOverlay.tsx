@@ -161,7 +161,8 @@ export function BattleOverlay({
   const [panel, setPanel] = useState<'moves' | 'bag' | 'team'>('moves');
   const [busy, setBusy] = useState(true);
   const [sendoutStage, setSendoutStage] = useState<'enter' | 'done'>('enter');
-  const [attackPoseIds, setAttackPoseIds] = useState<Record<string, boolean>>({});
+  const [sheetPoses, setSheetPoses] = useState<Record<string, { tackle?: boolean; attack?: boolean; victory?: boolean }>>({});
+  const [activeMoveKind, setActiveMoveKind] = useState<{ actor: 'player' | 'enemy'; kind: 'physical' | 'special' | 'status' } | null>(null);
   const [expToast, setExpToast] = useState<string | null>(null);
   // Track which player Ritmons ACTUALLY participated against the current enemy Ritmon (only participants earn EXP!)
   const participatedCurEnemyRef = useRef<Set<string>>(
@@ -169,7 +170,7 @@ export function BattleOverlay({
   );
   const earnedXpByUidRef = useRef<Record<string, number>>({});
   const [earnedXpDisplay, setEarnedXpDisplay] = useState<Record<string, number>>({});
-  const [lungeActor, setLungeActor] = useState<{ actor: 'player' | 'enemy'; style: 'rush' | 'leap' | 'combo' } | null>(null);
+  const [lungeActor, setLungeActor] = useState<{ actor: 'player' | 'enemy'; style: 'rush' | 'leap' | 'combo' | 'swoop' } | null>(null);
   const [castActor, setCastActor] = useState<{ actor: 'player' | 'enemy'; color: string; isApex?: boolean } | null>(null);
   const [moveCallout, setMoveCallout] = useState<{
     id: number;
@@ -242,17 +243,52 @@ export function BattleOverlay({
   const pushLog = (_line: string) => {};
   const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
-  // Detect optional Nano Banana dynamic Fight Attack Pose sprites for current player & enemy Ritmons!
+  // Flying / Hovering Ritmons hover in mid-air & perform aerial Sky-Dive swoops instead of ground tackles!
+  const isFlyingSpecies = (sp?: RitmonSpecies): boolean => {
+    if (!sp) return false;
+    if (sp.types.includes('Wind') || sp.types.includes('Flying')) return true;
+    return /^(wingy|beefy|beefy_evo|spritewing|phoenixblaze|vampress|dracor|drago|ghosty|ghosty_evo|ghostblade|void|void_evo|void_boss|candy|jelly|tentak|tentakra)$/i.test(
+      sp.id
+    );
+  };
+
+  // Detect optional Nano Banana dynamic Tackle / Special / Victory sprites for current player & enemy Ritmons!
   useEffect(() => {
     const ids = [pMon?.species.id, eMon?.species.id].filter((x): x is string => Boolean(x));
     for (const id of ids) {
-      if (attackPoseIds[id] !== undefined) continue;
-      const probe = new Image();
-      probe.onload = () => setAttackPoseIds((prev) => ({ ...prev, [id]: true }));
-      probe.onerror = () => setAttackPoseIds((prev) => ({ ...prev, [id]: false }));
-      probe.src = `/sprites/ritmons/sheets/${id}_attack.png`;
+      if (sheetPoses[id] !== undefined) continue;
+      setSheetPoses((prev) => ({ ...prev, [id]: {} }));
+      (['tackle', 'attack', 'victory'] as const).forEach((pose) => {
+        const probe = new Image();
+        probe.onload = () =>
+          setSheetPoses((prev) => ({ ...prev, [id]: { ...(prev[id] ?? {}), [pose]: true } }));
+        probe.onerror = () =>
+          setSheetPoses((prev) => ({ ...prev, [id]: { ...(prev[id] ?? {}), [pose]: false } }));
+        probe.src = `/sprites/ritmons/sheets/${id}_${pose}.png`;
+      });
     }
-  }, [pMon?.species.id, eMon?.species.id, attackPoseIds]);
+  }, [pMon?.species.id, eMon?.species.id, sheetPoses]);
+
+  const resolveBattleSpriteSrc = (actor: 'player' | 'enemy', mon: Combatant): string => {
+    const id = mon.species.id;
+    const avail = sheetPoses[id];
+    if (avail) {
+      if (actor === 'player' && (ended?.outcome === 'win' || ended?.outcome === 'captured') && avail.victory) {
+        return `/sprites/ritmons/sheets/${id}_victory.png`;
+      }
+      if (activeMoveKind?.actor === actor) {
+        // Physical moves (Tackle / Rush / Scratch / Slam) ONLY use physical charge pose — NEVER mouth-fire!
+        if (activeMoveKind.kind === 'physical' && avail.tackle) {
+          return `/sprites/ritmons/sheets/${id}_tackle.png`;
+        }
+        // Special elemental blasts ONLY use the elemental attack/breath pose!
+        if (activeMoveKind.kind === 'special' && avail.attack) {
+          return `/sprites/ritmons/sheets/${id}_attack.png`;
+        }
+      }
+    }
+    return `/${mon.species.battleSprite.replace(/^public\//, '')}`;
+  };
 
   const playSendOutAnimation = async (monName: string) => {
     setBusy(true);
@@ -382,12 +418,21 @@ export function BattleOverlay({
     const actorMon = actor === 'player' ? pMon : eMon;
     const isApex = Boolean(actorMon?.isUpgraded);
     const color = TYPE_COLORS[move.type] ?? '#38bdf8';
+    const isFlyingActor = isFlyingSpecies(actorMon?.species);
+    const isAerialMove =
+      move.animation === 'aerial_swoop' ||
+      /sky dive|wing|swoop|glide|hurricane|cyclone|gust|aerial/i.test(move.name);
     const isSlash = move.animation === 'slash_combo' || /slash|claw|blade|sword|cut|fang|bite/i.test(move.name);
     const isHeavySlam = /slam|smash|crush|stomp|quake|meteor|hammer|tusk|horn|tackle/i.test(move.name);
     const isPhysicalRush =
-      move.category === 'physical' || move.animation === 'lunge_tackle' || move.animation === 'slash_combo';
+      move.category === 'physical' ||
+      move.animation === 'lunge_tackle' ||
+      move.animation === 'slash_combo' ||
+      move.animation === 'aerial_swoop';
     const cell = vfxSheet?.cells?.[move.vfx] ?? { col: 0, row: 0, sheet: 1 };
     const sheetNum: 1 | 2 | 3 = cell.sheet ?? 1;
+
+    setActiveMoveKind({ actor, kind: move.category });
 
     const actorDisplayName = actorMon?.species.name ?? (actor === 'player' ? 'Ritmon' : 'Opponent');
     if (actor === 'player') {
@@ -420,6 +465,7 @@ export function BattleOverlay({
       setCastActor(null);
       setShieldDome(null);
       setActiveVfx(null);
+      setActiveMoveKind(null);
       await wait(260);
       setDmgPopup(null);
       setMoveCallout(null);
@@ -429,10 +475,10 @@ export function BattleOverlay({
     const projStyle = resolveProjectileStyle(move);
 
     if (isPhysicalRush) {
-      const style = isSlash ? 'combo' : isHeavySlam ? 'leap' : 'rush';
+      const style = isFlyingActor || isAerialMove ? 'swoop' : isSlash ? 'combo' : isHeavySlam ? 'leap' : 'rush';
       if (isApex) setCastActor({ actor, color, isApex: true });
       setLungeActor({ actor, style });
-      await wait(style === 'leap' ? 290 : 250);
+      await wait(style === 'swoop' ? 320 : style === 'leap' ? 290 : 250);
     } else {
       setCastActor({ actor, color, isApex });
       await wait(170);
@@ -485,6 +531,7 @@ export function BattleOverlay({
     await wait(480);
     setLungeActor(null);
     setCastActor(null);
+    setActiveMoveKind(null);
     setActiveVfx(null);
     setImpactFx(null);
     setHitShake(null);
@@ -1422,11 +1469,13 @@ export function BattleOverlay({
             <div
               className={`battle-platform battle-platform--player ${hitShake === 'player' ? `shake-hit ${impactFx?.target === 'player' ? impactFx.hitClass : ''}` : ''} ${
                 lungeActor?.actor === 'player'
-                  ? lungeActor.style === 'leap'
-                    ? 'leap-player'
-                    : lungeActor.style === 'combo'
-                      ? 'combo-player'
-                      : 'lunge-player'
+                  ? lungeActor.style === 'swoop'
+                    ? 'swoop-player'
+                    : lungeActor.style === 'leap'
+                      ? 'leap-player'
+                      : lungeActor.style === 'combo'
+                        ? 'combo-player'
+                        : 'lunge-player'
                   : ''
               } ${castActor?.actor === 'player' ? 'cast-recoil-player' : ''}`}
             >
@@ -1450,17 +1499,15 @@ export function BattleOverlay({
 
               {/* Partner Ritmon steps directly onto the battlefield from behind the player (NO Ritmon Ball throw!) */}
               <img
-                src={
-                  (lungeActor?.actor === 'player' || castActor?.actor === 'player') && attackPoseIds[pMon.species.id]
-                    ? `/sprites/ritmons/sheets/${pMon.species.id}_attack.png`
-                    : `/${pMon.species.battleSprite.replace(/^public\//, '')}`
-                }
+                src={resolveBattleSpriteSrc('player', pMon)}
                 alt={pMon.species.name}
                 width={pMon.isUpgraded ? 186 : 158}
                 height={pMon.isUpgraded ? 186 : 158}
-                className={`pixel-art battle-mon-img battle-mon-idle-flip ${
-                  sendoutStage === 'enter' ? 'sendout-mon-pop' : ''
-                } ${pMon.isUpgraded ? 'battle-mon-upgraded' : ''}`}
+                className={`pixel-art battle-mon-img ${
+                  isFlyingSpecies(pMon.species) ? 'battle-mon-fly-flip' : 'battle-mon-idle-flip'
+                } ${sendoutStage === 'enter' ? 'sendout-mon-pop' : ''} ${
+                  pMon.isUpgraded ? 'battle-mon-upgraded' : ''
+                }`}
               />
 
               {activeVfx?.target === 'player' && (
@@ -1574,11 +1621,13 @@ export function BattleOverlay({
             <div
               className={`battle-platform battle-platform--enemy ${hitShake === 'enemy' ? `shake-hit ${impactFx?.target === 'enemy' ? impactFx.hitClass : ''}` : ''} ${
                 lungeActor?.actor === 'enemy'
-                  ? lungeActor.style === 'leap'
-                    ? 'leap-enemy'
-                    : lungeActor.style === 'combo'
-                      ? 'combo-enemy'
-                      : 'lunge-enemy'
+                  ? lungeActor.style === 'swoop'
+                    ? 'swoop-enemy'
+                    : lungeActor.style === 'leap'
+                      ? 'leap-enemy'
+                      : lungeActor.style === 'combo'
+                        ? 'combo-enemy'
+                        : 'lunge-enemy'
                   : ''
               } ${castActor?.actor === 'enemy' ? 'cast-recoil-enemy' : ''}`}
             >
@@ -1600,15 +1649,13 @@ export function BattleOverlay({
                 />
               )}
               <img
-                src={
-                  (lungeActor?.actor === 'enemy' || castActor?.actor === 'enemy') && attackPoseIds[eMon.species.id]
-                    ? `/sprites/ritmons/sheets/${eMon.species.id}_attack.png`
-                    : `/${eMon.species.battleSprite.replace(/^public\//, '')}`
-                }
+                src={resolveBattleSpriteSrc('enemy', eMon)}
                 alt={eMon.species.name}
                 width={eMon.isUpgraded ? 182 : 154}
                 height={eMon.isUpgraded ? 182 : 154}
-                className={`pixel-art battle-mon-img battle-mon-idle ${eMon.isUpgraded ? 'battle-mon-upgraded' : ''}`}
+                className={`pixel-art battle-mon-img ${
+                  isFlyingSpecies(eMon.species) ? 'battle-mon-fly' : 'battle-mon-idle'
+                } ${eMon.isUpgraded ? 'battle-mon-upgraded' : ''}`}
                 style={{ opacity: eMon.hp <= 0 ? 0.45 : 1 }}
               />
               {activeVfx?.target === 'enemy' && (

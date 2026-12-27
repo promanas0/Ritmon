@@ -2474,6 +2474,53 @@ input:focus-visible {
   z-index: 12;
 }
 
+/* Flying Ritmons: soar high into the sky and sky-dive swoop across the opponent! */
+.swoop-player {
+  animation: flyPlayerSwoop 540ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 14;
+}
+
+.swoop-enemy {
+  animation: flyEnemySwoop 540ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 14;
+}
+
+@keyframes flyPlayerSwoop {
+  0% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  26% {
+    transform: translate(24px, -96px) scale(1.08) rotate(-14deg);
+  }
+  54% {
+    transform: translate(clamp(130px, 35vw, 440px), clamp(-90px, -19vh, -175px)) scale(1.18) rotate(12deg);
+  }
+  74% {
+    transform: translate(clamp(90px, 24vw, 310px), -110px) scale(1.04) rotate(-8deg);
+  }
+  100% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes flyEnemySwoop {
+  0% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  26% {
+    transform: translate(-24px, -88px) scale(1.08) rotate(14deg);
+  }
+  54% {
+    transform: translate(clamp(-440px, -35vw, -130px), clamp(75px, 17vh, 165px)) scale(1.18) rotate(-12deg);
+  }
+  74% {
+    transform: translate(clamp(-310px, -24vw, -90px), -60px) scale(1.04) rotate(8deg);
+  }
+  100% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+}
+
 @keyframes tacklePlayerLunge {
   0% {
     transform: translate(0, 0) scale(1);
@@ -3150,6 +3197,35 @@ input:focus-visible {
 
 .battle-mon-idle-flip {
   animation: monIdleBobFlip 1.7s ease-in-out infinite;
+}
+
+/* Flying / Hovering Ritmons glide smoothly in mid-air during battle! */
+.battle-mon-fly {
+  animation: monFlyHover 1.6s ease-in-out infinite;
+}
+
+.battle-mon-fly-flip {
+  animation: monFlyHoverFlip 1.6s ease-in-out infinite;
+}
+
+@keyframes monFlyHover {
+  0%,
+  100% {
+    transform: translateY(-16px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-28px) rotate(3deg);
+  }
+}
+
+@keyframes monFlyHoverFlip {
+  0%,
+  100% {
+    transform: scaleX(-1) translateY(-16px) rotate(-2deg);
+  }
+  50% {
+    transform: scaleX(-1) translateY(-28px) rotate(3deg);
+  }
 }
 
 @keyframes monIdleBob {
