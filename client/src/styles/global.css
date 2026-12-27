@@ -42,7 +42,8 @@ canvas {
 }
 
 .pixel-art {
-  image-rendering: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 button {
@@ -5911,7 +5912,7 @@ body,
   display: block;
   inline-size: 100%;
   block-size: 100%;
-  image-rendering: auto;
+  image-rendering: pixelated;
 }
 
 .map-blip {

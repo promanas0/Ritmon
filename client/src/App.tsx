@@ -14,7 +14,6 @@ import { StarterPickerOverlay } from './components/world/StarterPickerOverlay';
 import { ItemShopOverlay } from './components/world/ItemShopOverlay';
 import { HealCenterOverlay } from './components/world/HealCenterOverlay';
 import { BattleOverlay } from './components/world/BattleOverlay';
-import { RealTimeArenaBattle } from './components/world/RealTimeArenaBattle';
 import { MoveLearnOverlay } from './components/world/MoveLearnOverlay';
 import { EvolutionOverlay } from './components/world/EvolutionOverlay';
 import { GlobalChatPanel } from './components/world/GlobalChatPanel';
@@ -86,7 +85,6 @@ export function App() {
   const [adminOpen, setAdminOpen] = useState(false);
   const [healNurseTitle, setHealNurseTitle] = useState<string | null>(null);
   const [activeBattle, setActiveBattle] = useState<BattleRequest | null>(null);
-  const [sheruDemoOpen, setSheruDemoOpen] = useState(false);
 
   const virtualInputRef = useRef<VirtualInputState>({ dx: 0, dy: 0, running: false });
   const gameApiRef = useRef<{
@@ -904,38 +902,12 @@ export function App() {
           onNavigate={setScreen}
           onOpenProfile={() => setProfileOpen(true)}
           onOpenAdmin={isAdmin ? () => setAdminOpen(true) : undefined}
-          onTestSheruArena={() => setSheruDemoOpen(true)}
           unreadDmCount={chat.unreadDmCount}
           onLogout={handleLogout}
           onPlay={handlePlay}
         />
         {profileModal}
         {adminModal}
-        {sheruDemoOpen && (
-          <RealTimeArenaBattle
-            request={{
-              kind: 'trainer',
-              mapKey: 'pehla',
-              opponentName: 'Arena Sparring Duo',
-              introLine: 'Test Ritmon_01 Sheru in the Emerald Meadow Real-Time Arena!',
-              enemies: [
-                { speciesId: 'firebud', level: 22 },
-                { speciesId: 'lilbloom', level: 24 },
-              ],
-              rewardCoins: 0,
-              rewardPlayerXp: 0,
-              canRun: true,
-              canCapture: false,
-            }}
-            save={save}
-            ritmons={ritmons}
-            typeChart={typeChart}
-            items={items}
-            isPrototypeShowcase
-            onConsumeItem={() => {}}
-            onFinish={() => setSheruDemoOpen(false)}
-          />
-        )}
       </>
     );
   }
@@ -1100,7 +1072,7 @@ export function App() {
         />
       )}
 
-      {activeBattle && (activeBattle.pvpDuelId || chat.pvpLiveState) && (
+      {activeBattle && (
         <BattleOverlay
           request={activeBattle}
           save={save}
@@ -1113,18 +1085,6 @@ export function App() {
           livePvpView={chat.pvpLiveState}
           onSendPvpAction={chat.sendPvpAction}
           registerPvpTurnListener={chat.registerPvpTurnListener}
-          onConsumeItem={consumeInventoryItem}
-          onFinish={handleBattleFinish}
-        />
-      )}
-
-      {activeBattle && !activeBattle.pvpDuelId && !chat.pvpLiveState && (
-        <RealTimeArenaBattle
-          request={activeBattle}
-          save={save}
-          ritmons={ritmons}
-          typeChart={typeChart}
-          items={items}
           onConsumeItem={consumeInventoryItem}
           onFinish={handleBattleFinish}
         />

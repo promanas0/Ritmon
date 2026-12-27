@@ -90,54 +90,9 @@ interface WorldSceneInitData {
   facing: Direction;
 }
 
-interface TiledTilesetStub {
-  name: string;
-  image: string;
-  columns?: number;
-  imagewidth?: number;
-  imageheight?: number;
-  tilewidth?: number;
-  tileheight?: number;
-  firstgid?: number;
-  tilecount?: number;
-  margin?: number;
-  spacing?: number;
-}
-
 interface TiledJsonStub {
-  width?: number;
-  height?: number;
-  tilewidth?: number;
-  tileheight?: number;
-  tilesets: TiledTilesetStub[];
+  tilesets: { name: string; image: string }[];
   layers: { name: string; type: string; objects?: TiledObj[] }[];
-}
-
-/**
- * Upgrades any Tiled JSON map descriptor in-memory to bind directly to our 4K HD 2D MOBA
- * 128x128 tilesets (rendered at layer scale 0.25 = exact 32x32 world coordinate parity!).
- */
-function toHd4kMapJson(raw: TiledJsonStub): TiledJsonStub {
-  return {
-    ...raw,
-    tilewidth: 128,
-    tileheight: 128,
-    tilesets: raw.tilesets.map((ts) => {
-      if (ts.image === 'tilesets/base.png') {
-        return { ...ts, tilewidth: 128, tileheight: 128, columns: 32, imagewidth: 4096, imageheight: 4096 };
-      }
-      if (ts.image.includes('ae3dfaa489a3')) {
-        return { ...ts, tilewidth: 128, tileheight: 128, columns: 24, imagewidth: 3072, imageheight: 2816 };
-      }
-      return {
-        ...ts,
-        tilewidth: 128,
-        tileheight: 128,
-        imagewidth: (ts.imagewidth ?? 256) * 4,
-        imageheight: (ts.imageheight ?? 128) * 4,
-      };
-    }),
-  };
 }
 
 interface TiledObj {
@@ -659,14 +614,10 @@ export class WorldScene extends Phaser.Scene {
 
     const mountMap = (mapJson: TiledJsonStub) => {
       if (this.sceneShutdown) return;
-      const hdCacheKey = `${cacheKey}_4k`;
-      if (!this.cache.tilemap.exists(hdCacheKey)) {
-        this.cache.tilemap.add(hdCacheKey, {
-          format: Phaser.Tilemaps.Formats.TILED_JSON,
-          data: toHd4kMapJson(mapJson),
-        });
+      if (!this.cache.tilemap.exists(cacheKey)) {
+        this.cache.tilemap.add(cacheKey, { format: Phaser.Tilemaps.Formats.TILED_JSON, data: mapJson });
       }
-      this.buildWorld(hdCacheKey, mapJson);
+      this.buildWorld(cacheKey, mapJson);
 
       // Silently prefetch neighbor map JSONs in pure JS background (NEVER touching Phaser Loader!)
       this.time.delayedCall(350, () => {
@@ -691,14 +642,6 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
-  /** Computes the exact Phaser sprite scale so both 96x96 HD overworld Ritmons and legacy 32x32 sprites match target world px. */
-  private owScale(texKey: string, targetPx: number): number {
-    if (!this.textures.exists(texKey)) return 1;
-    const src = this.textures.get(texKey).getSourceImage() as { width?: number } | null;
-    const w = src?.width && src.width > 0 ? src.width : 32;
-    return targetPx / w;
-  }
-
   private buildWorld(cacheKey: string, mapJson: TiledJsonStub): void {
     const bridge = this.getBridge();
     const save = bridge.getSave();
@@ -706,21 +649,17 @@ export class WorldScene extends Phaser.Scene {
 
     const tilesets: Phaser.Tilemaps.Tileset[] = [];
     for (const ts of mapJson.tilesets) {
-      const added = map.addTilesetImage(ts.name, `tex_${ts.image}`, 128, 128, 0, 0);
+      const added = map.addTilesetImage(ts.name, `tex_${ts.image}`);
       if (added) tilesets.push(added);
     }
 
     let depth = 0;
-    let overheadLayer: Phaser.Tilemaps.TilemapLayer | undefined;
     for (const l of mapJson.layers) {
       if (l.type !== 'tilelayer') continue;
       const layer = map.createLayer(l.name, tilesets, 0, 0);
       if (!layer) continue;
-      // 128x128 4K HD tiles scaled 0.25 = exact 32x32 world coordinates with 16x pixel density!
-      layer.setScale(0.25);
       const lname = l.name.toLowerCase();
       if (lname === 'ground') this.groundLayer = layer;
-      if (lname === 'overhead') overheadLayer = layer;
       if (lname === 'water' || lname === 'river' || lname === 'ponds' || lname === 'lake') {
         this.waterLayers.push(layer);
       }
@@ -735,31 +674,7 @@ export class WorldScene extends Phaser.Scene {
       layer.setDepth(lname === 'overhead' ? 15 : depth++);
     }
 
-    // Living MOBA Nature: gentle continuous wind sway on outdoor tree canopies & water shimmer!
-    if (!this.descriptor.isInterior && overheadLayer) {
-      this.tweens.add({
-        targets: overheadLayer,
-        x: 1.4,
-        duration: 2500,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
-    }
-    for (const wl of this.waterLayers) {
-      this.tweens.add({
-        targets: wl,
-        alpha: 0.9,
-        duration: 1900,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
-    }
-
-    const worldW = map.width * 32;
-    const worldH = map.height * 32;
-    this.physics.world.setBounds(0, 0, worldW, worldH);
+    this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
 
     // Static Collisions
     const colliders = this.physics.add.staticGroup();
@@ -848,10 +763,9 @@ export class WorldScene extends Phaser.Scene {
         const aura = this.add.circle(bx, by, 18, 0xfacc15, 0.22).setDepth(4.9);
         this.tweens.add({ targets: aura, scale: 1.28, alpha: 0.38, duration: 750, yoyo: true, repeat: -1 });
 
-        const beefyKey = this.textures.exists('ow_beefy') ? 'ow_beefy' : 'icon_wild_honey';
         const beefySpr = this.add
-          .image(bx, by - 2, beefyKey)
-          .setScale(this.owScale(beefyKey, 44))
+          .image(bx, by - 2, this.textures.exists('ow_beefy') ? 'ow_beefy' : 'icon_wild_honey')
+          .setScale(1.3)
           .setDepth(5.8);
         this.tweens.add({ targets: beefySpr, y: by - 8, duration: 550, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
@@ -968,13 +882,13 @@ export class WorldScene extends Phaser.Scene {
         save.mountainBrotherQuest === 'completed'
           ? BROTHER_REUNITED_TILE.x * 32 + 16
           : save.mountainBrotherQuest === 'escorting'
-            ? Phaser.Math.Clamp(this.initData.spawnX - 28, 32, worldW - 32)
+            ? Phaser.Math.Clamp(this.initData.spawnX - 28, 32, map.widthInPixels - 32)
             : BROTHER_LEO_TILE.x * 32 + 16;
       const startLeoY =
         save.mountainBrotherQuest === 'completed'
           ? BROTHER_REUNITED_TILE.y * 32 + 16
           : save.mountainBrotherQuest === 'escorting'
-            ? Phaser.Math.Clamp(this.initData.spawnY + 6, 32, worldH - 32)
+            ? Phaser.Math.Clamp(this.initData.spawnY + 6, 32, map.heightInPixels - 32)
             : BROTHER_LEO_TILE.y * 32 + 16;
 
       this.leoShadow = this.add.ellipse(startLeoX, startLeoY + 15, 22, 9, 0x000000, 0.36).setDepth(4.5);
@@ -1040,10 +954,9 @@ export class WorldScene extends Phaser.Scene {
           const mx = BROTHER_LEO_TILE.x * 32 + 16 + m.dx;
           const my = BROTHER_LEO_TILE.y * 32 + 16 + m.dy;
           const sh = this.add.ellipse(mx, my + 10, 20, 7, 0x000000, 0.36).setDepth(4.8);
-          const monKey = this.textures.exists(m.key) ? m.key : 'ow_rocky';
           const spr = this.add
-            .image(mx, my - 2, monKey)
-            .setScale(this.owScale(monKey, 40))
+            .image(mx, my - 2, this.textures.exists(m.key) ? m.key : 'ow_rocky')
+            .setScale(1.15)
             .setDepth(5.7);
           this.tweens.add({ targets: spr, y: my - 7, duration: 520, yoyo: true, repeat: -1 });
           const lbl = this.add
@@ -1345,11 +1258,11 @@ export class WorldScene extends Phaser.Scene {
       // Map 5 Entrance: Little Boy Toby (Follows player into the jungle to catch a Ritmon for him!)
       const boyStartX =
         save.jungleBoyQuest === 'following' || save.jungleBoyQuest === 'caught'
-          ? Phaser.Math.Clamp(this.initData.spawnX - 24, 32, worldW - 32)
+          ? Phaser.Math.Clamp(this.initData.spawnX - 24, 32, map.widthInPixels - 32)
           : MAP5_LITTLE_BOY_TILE.x * 32 + 16;
       const boyStartY =
         save.jungleBoyQuest === 'following' || save.jungleBoyQuest === 'caught'
-          ? Phaser.Math.Clamp(this.initData.spawnY + 8, 32, worldH - 32)
+          ? Phaser.Math.Clamp(this.initData.spawnY + 8, 32, map.heightInPixels - 32)
           : MAP5_LITTLE_BOY_TILE.y * 32 + 16;
 
       this.boyShadow = this.add.ellipse(boyStartX, boyStartY + 13, 20, 8, 0x000000, 0.36).setDepth(4.5);
@@ -1396,7 +1309,7 @@ export class WorldScene extends Phaser.Scene {
       if (save.jungleBoyQuest === 'completed' && this.textures.exists('ow_lilbloom')) {
         this.boyPartnerSprite = this.add
           .image(boyStartX + 26, boyStartY + 4, 'ow_lilbloom')
-          .setScale(this.owScale('ow_lilbloom', 36))
+          .setScale(1.05)
           .setDepth(5.6);
         this.tweens.add({ targets: this.boyPartnerSprite, y: boyStartY - 2, duration: 580, yoyo: true, repeat: -1 });
       }
@@ -1473,10 +1386,9 @@ export class WorldScene extends Phaser.Scene {
       if (!ghostCalmed) {
         const aura = this.add.circle(gx, gy + 10, 22, 0xa855f7, 0.28).setDepth(5.2);
         this.tweens.add({ targets: aura, scale: 1.28, alpha: 0.1, duration: 760, yoyo: true, repeat: -1 });
-        const ghostKey = this.textures.exists('ow_ghosty') ? 'ow_ghosty' : 'npc_mystic';
         const ghostSpr = this.add
-          .image(gx, gy + 6, ghostKey)
-          .setScale(this.owScale(ghostKey, 44))
+          .image(gx, gy + 6, this.textures.exists('ow_ghosty') ? 'ow_ghosty' : 'npc_mystic')
+          .setScale(1.36)
           .setDepth(6.1);
         this.tweens.add({ targets: ghostSpr, y: gy - 2, duration: 660, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         const ghostTag = this.add
@@ -1543,7 +1455,7 @@ export class WorldScene extends Phaser.Scene {
       this.tweens.add({ targets: this.masterVancePip, y: vy - 45, duration: 640, yoyo: true, repeat: -1 });
 
       if (save.ghostEscortQuest === 'completed' && this.textures.exists('ow_ghosty')) {
-        const reunitedGhost = this.add.image(vx + 30, vy - 2, 'ow_ghosty').setScale(this.owScale('ow_ghosty', 40)).setDepth(5.8);
+        const reunitedGhost = this.add.image(vx + 30, vy - 2, 'ow_ghosty').setScale(1.18).setDepth(5.8);
         this.tweens.add({ targets: reunitedGhost, y: vy - 9, duration: 650, yoyo: true, repeat: -1 });
       }
 
@@ -1608,8 +1520,8 @@ export class WorldScene extends Phaser.Scene {
     // Spawn Following Lost Ghost Ritmon across Map 6 & Map 7 when escorting!
     if ((this.descriptor.key === 'pehla6' || this.descriptor.key === 'pehla7') && save.ghostEscortQuest === 'escorting') {
       this.spawnGhostFollower(
-        Phaser.Math.Clamp(this.initData.spawnX - 24, 32, worldW - 32),
-        Phaser.Math.Clamp(this.initData.spawnY + 8, 32, worldH - 32)
+        Phaser.Math.Clamp(this.initData.spawnX - 24, 32, map.widthInPixels - 32),
+        Phaser.Math.Clamp(this.initData.spawnY + 8, 32, map.heightInPixels - 32)
       );
     }
 
@@ -1692,10 +1604,9 @@ export class WorldScene extends Phaser.Scene {
         const ghy = MAP4_CAVE_GHOST_POS.y;
         const aura = this.add.circle(ghx, ghy, 24, 0xa855f7, 0.24).setDepth(5.3);
         this.tweens.add({ targets: aura, scale: 1.25, alpha: 0.08, duration: 750, yoyo: true, repeat: -1 });
-        const caveGhostKey = this.textures.exists('ow_ghosty') ? 'ow_ghosty' : 'npc_mystic';
         const ghostSpr = this.add
-          .image(ghx, ghy - 4, caveGhostKey)
-          .setScale(this.owScale(caveGhostKey, 44))
+          .image(ghx, ghy - 4, this.textures.exists('ow_ghosty') ? 'ow_ghosty' : 'npc_mystic')
+          .setScale(1.38)
           .setDepth(6.2);
         this.tweens.add({ targets: ghostSpr, y: ghy - 12, duration: 680, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         const ghostTag = this.add
@@ -1856,13 +1767,13 @@ export class WorldScene extends Phaser.Scene {
         save.lostGirlQuest === 'completed'
           ? GIRL_REUNITED_TILE.x * 32 + 16
           : save.lostGirlQuest === 'escorting'
-            ? Phaser.Math.Clamp(this.initData.spawnX - 28, 32, worldW - 32)
+            ? Phaser.Math.Clamp(this.initData.spawnX - 28, 32, map.widthInPixels - 32)
             : GIRL_HOUSE_TILE.x * 32 + 16;
       const startGirlY =
         save.lostGirlQuest === 'completed'
           ? GIRL_REUNITED_TILE.y * 32 + 16
           : save.lostGirlQuest === 'escorting'
-            ? Phaser.Math.Clamp(this.initData.spawnY + 6, 32, worldH - 32)
+            ? Phaser.Math.Clamp(this.initData.spawnY + 6, 32, map.heightInPixels - 32)
             : GIRL_HOUSE_TILE.y * 32 + 16;
 
       this.girlShadow = this.add.ellipse(startGirlX, startGirlY + 13, 20, 8, 0x000000, 0.35).setDepth(4);
@@ -2258,8 +2169,8 @@ export class WorldScene extends Phaser.Scene {
         }
       }
     }
-    const safeX = Phaser.Math.Clamp(spawnX, 24, worldW - 24);
-    const safeY = Phaser.Math.Clamp(spawnY, 24, worldH - 24);
+    const safeX = Phaser.Math.Clamp(spawnX, 24, map.widthInPixels - 24);
+    const safeY = Phaser.Math.Clamp(spawnY, 24, map.heightInPixels - 24);
     this.prevPlayerX = safeX;
     this.prevPlayerY = safeY;
     this.followTrail = [{ x: safeX, y: safeY }];
@@ -2291,41 +2202,16 @@ export class WorldScene extends Phaser.Scene {
     this.highlightRing.setDepth(4);
     this.highlightRing.setVisible(false);
 
-    // Camera Follow — 1:1 locked zero-lag follow (with fixedStep:false = ZERO vibration on 60/90/120Hz phones!)
+    // Camera Follow — 1:1 locked zero-lag follow (with fixedStep:false + integer zoom = ZERO vibration on 60/90/120Hz phones!)
     const cam = this.cameras.main;
-    cam.setBounds(0, 0, worldW, worldH);
+    cam.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
     cam.roundPixels = false;
     cam.startFollow(this.player, false, 1, 1);
     this.updateCameraZoom();
     this.scale.off('resize', this.updateCameraZoom, this);
     this.scale.on('resize', this.updateCameraZoom, this);
     cam.resetFX();
-    cam.fadeIn(140, 11, 18, 32);
-
-    // Seamless MOBA Region Entry Banner
-    const regionBanner = this.add
-      .text(cam.width / 2, 74, `✦  ${this.descriptor.areaName.toUpperCase()}  ✦`, {
-        fontFamily: 'Segoe UI, sans-serif',
-        fontSize: '14px',
-        fontStyle: 'bold',
-        color: '#fef08a',
-        backgroundColor: 'rgba(10, 18, 34, 0.78)',
-        padding: { x: 14, y: 6 },
-        stroke: '#000000',
-        strokeThickness: 3,
-      })
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(30)
-      .setAlpha(0);
-    this.tweens.add({
-      targets: regionBanner,
-      alpha: 1,
-      duration: 280,
-      hold: 1600,
-      yoyo: true,
-      onComplete: () => regionBanner.destroy(),
-    });
+    cam.fadeIn(110, 11, 18, 32);
 
     // Lightweight Ambient World Particles (Fireflies in Jungle/Forest/Ruins, Crystal Dust in Caves, Petals in Villages!)
     this.spawnAmbientAtmosphere();
@@ -3367,10 +3253,9 @@ export class WorldScene extends Phaser.Scene {
   private spawnGhostFollower(x: number, y: number): void {
     if (this.ghostFollowerSprite) return;
     this.ghostFollowerAura = this.add.circle(x, y, 18, 0xc084fc, 0.24).setDepth(5.2);
-    const followerGhostKey = this.textures.exists('ow_ghosty') ? 'ow_ghosty' : 'npc_mystic';
     this.ghostFollowerSprite = this.add
-      .image(x, y - 4, followerGhostKey)
-      .setScale(this.owScale(followerGhostKey, 40))
+      .image(x, y - 4, this.textures.exists('ow_ghosty') ? 'ow_ghosty' : 'npc_mystic')
+      .setScale(1.18)
       .setDepth(5.9);
     this.ghostFollowerLabel = this.add
       .text(x, y - 28, '👻 Ghosty (Safe Aura)', {
@@ -4019,11 +3904,11 @@ export class WorldScene extends Phaser.Scene {
     const owKey = `ow_${sp.id}`;
     let popSpr: Phaser.GameObjects.Image | undefined;
     if (this.textures.exists(owKey)) {
-      popSpr = this.add.image(waterX, waterY, owKey).setScale(this.owScale(owKey, 12)).setDepth(24);
+      popSpr = this.add.image(waterX, waterY, owKey).setScale(0.35).setDepth(24);
       this.tweens.add({
         targets: popSpr,
         y: waterY - 26,
-        scale: this.owScale(owKey, 46),
+        scale: 1.4,
         duration: 380,
         ease: 'Back.easeOut',
       });
@@ -4293,7 +4178,7 @@ export class WorldScene extends Phaser.Scene {
         boyInt.label = 'Talk to Little Boy Toby';
       }
       if (!this.boyPartnerSprite && this.textures.exists('ow_lilbloom')) {
-        this.boyPartnerSprite = this.add.image(bx + 26, by + 4, 'ow_lilbloom').setScale(this.owScale('ow_lilbloom', 36)).setDepth(5.6);
+        this.boyPartnerSprite = this.add.image(bx + 26, by + 4, 'ow_lilbloom').setScale(1.05).setDepth(5.6);
         this.tweens.add({ targets: this.boyPartnerSprite, y: by - 2, duration: 580, yoyo: true, repeat: -1 });
       }
       this.dismissDialogue();
@@ -4677,11 +4562,11 @@ export class WorldScene extends Phaser.Scene {
     const owKey = `ow_${encounter.speciesId}`;
     let popSprite: Phaser.GameObjects.Image | undefined;
     if (this.textures.exists(owKey)) {
-      popSprite = this.add.image(px, py - 8, owKey).setScale(this.owScale(owKey, 10)).setDepth(22);
+      popSprite = this.add.image(px, py - 8, owKey).setScale(0.3).setDepth(22);
       this.tweens.add({
         targets: popSprite,
         y: py - 24,
-        scale: this.owScale(owKey, 46),
+        scale: 1.35,
         duration: 360,
         ease: 'Back.easeOut',
       });

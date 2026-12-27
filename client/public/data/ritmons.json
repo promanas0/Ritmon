@@ -19,7 +19,7 @@
     {
       "dex": 1,
       "id": "lilbloom",
-      "name": "Leafy",
+      "name": "Lilbloom",
       "stage": "base",
       "rarity": "starter",
       "types": [
@@ -48,8 +48,8 @@
         "pehla_lab.tmx",
         "pehla2.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_leafy.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_leafy.png",
+      "battleSprite": "public/sprites/ritmons/battle/lilbloom.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/lilbloom.png",
       "learnset": [
         {
           "level": 1,
@@ -93,7 +93,7 @@
     {
       "dex": 2,
       "id": "firebud",
-      "name": "Flamey",
+      "name": "Firebud",
       "stage": "base",
       "rarity": "starter",
       "types": [
@@ -122,8 +122,8 @@
         "pehla_lab.tmx",
         "pehla4.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_flamey.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_flamey.png",
+      "battleSprite": "public/sprites/ritmons/battle/firebud.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/firebud.png",
       "learnset": [
         {
           "level": 1,
@@ -167,7 +167,7 @@
     {
       "dex": 3,
       "id": "aquapup",
-      "name": "Aqua",
+      "name": "Aquapup",
       "stage": "base",
       "rarity": "starter",
       "types": [
@@ -196,8 +196,8 @@
         "pehla_lab.tmx",
         "pehla2.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_aqua.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_aqua.png",
+      "battleSprite": "public/sprites/ritmons/battle/aquapup.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/aquapup.png",
       "learnset": [
         {
           "level": 1,
@@ -270,8 +270,8 @@
         "pehla4.tmx",
         "pehla6.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_rocky.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_rocky.png",
+      "battleSprite": "public/sprites/ritmons/battle/rocky.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/rocky.png",
       "learnset": [
         {
           "level": 1,
@@ -315,7 +315,7 @@
     {
       "dex": 5,
       "id": "shadowy",
-      "name": "Shadow",
+      "name": "Shadowy",
       "stage": "base",
       "rarity": "uncommon",
       "types": [
@@ -344,8 +344,8 @@
         "pehla6.tmx",
         "pehla7.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_shadow.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_shadow.png",
+      "battleSprite": "public/sprites/ritmons/battle/shadowy.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/shadowy.png",
       "learnset": [
         {
           "level": 1,
@@ -389,7 +389,7 @@
     {
       "dex": 6,
       "id": "electro",
-      "name": "Volt",
+      "name": "Electro",
       "stage": "base",
       "rarity": "uncommon",
       "types": [
@@ -418,8 +418,8 @@
         "pehla2.tmx",
         "pehla4.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_volt.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_volt.png",
+      "battleSprite": "public/sprites/ritmons/battle/electro.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/electro.png",
       "learnset": [
         {
           "level": 1,
@@ -463,7 +463,7 @@
     {
       "dex": 7,
       "id": "plantoo",
-      "name": "Leafygo",
+      "name": "Plantoo",
       "stage": "base",
       "rarity": "common",
       "types": [
@@ -492,8 +492,8 @@
         "pehla2.tmx",
         "pehla5.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_leafygo.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_leafygo.png",
+      "battleSprite": "public/sprites/ritmons/battle/plantoo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/plantoo.png",
       "learnset": [
         {
           "level": 1,
@@ -537,7 +537,7 @@
     {
       "dex": 8,
       "id": "icey",
-      "name": "Sheru",
+      "name": "Icey",
       "stage": "base",
       "rarity": "uncommon",
       "types": [
@@ -566,8 +566,8 @@
         "pehla4.tmx",
         "pehla6.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_sheru.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_sheru.png",
+      "battleSprite": "public/sprites/ritmons/battle/icey.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/icey.png",
       "learnset": [
         {
           "level": 1,
@@ -611,7 +611,7 @@
     {
       "dex": 9,
       "id": "lava",
-      "name": "Ember",
+      "name": "Lava",
       "stage": "base",
       "rarity": "uncommon",
       "types": [
@@ -641,8 +641,8 @@
         "pehla4_hiddencave.tmx",
         "pehla10.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_ember.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_ember.png",
+      "battleSprite": "public/sprites/ritmons/battle/lava.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/lava.png",
       "learnset": [
         {
           "level": 1,
@@ -686,7 +686,7 @@
     {
       "dex": 10,
       "id": "skully",
-      "name": "Dusk",
+      "name": "Skully",
       "stage": "base",
       "rarity": "common",
       "types": [
@@ -715,8 +715,8 @@
         "pehla6.tmx",
         "pehla7.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_dusk.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_dusk.png",
+      "battleSprite": "public/sprites/ritmons/battle/skully.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/skully.png",
       "learnset": [
         {
           "level": 1,
@@ -760,7 +760,7 @@
     {
       "dex": 11,
       "id": "mushy",
-      "name": "Bloom",
+      "name": "Mushy",
       "stage": "base",
       "rarity": "common",
       "types": [
@@ -791,8 +791,8 @@
         "pehla6.tmx",
         "pehla10.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_bloom.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_bloom.png",
+      "battleSprite": "public/sprites/ritmons/battle/mushy.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/mushy.png",
       "learnset": [
         {
           "level": 1,
@@ -836,7 +836,7 @@
     {
       "dex": 12,
       "id": "drago",
-      "name": "Cinder",
+      "name": "Drago",
       "stage": "base",
       "rarity": "rare",
       "types": [
@@ -866,8 +866,8 @@
         "pehla4_hiddencave.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_cinder.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_cinder.png",
+      "battleSprite": "public/sprites/ritmons/battle/drago.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/drago.png",
       "learnset": [
         {
           "level": 1,
@@ -911,7 +911,7 @@
     {
       "dex": 13,
       "id": "jelly",
-      "name": "Lumen",
+      "name": "Jelly",
       "stage": "base",
       "rarity": "common",
       "types": [
@@ -941,8 +941,8 @@
         "pehla6.tmx",
         "pehla10.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_lumen.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_lumen.png",
+      "battleSprite": "public/sprites/ritmons/battle/jelly.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/jelly.png",
       "learnset": [
         {
           "level": 1,
@@ -986,7 +986,7 @@
     {
       "dex": 14,
       "id": "bonez",
-      "name": "Stoneback",
+      "name": "Bonez",
       "stage": "base",
       "rarity": "uncommon",
       "types": [
@@ -1016,8 +1016,8 @@
         "pehla7.tmx",
         "pehla10.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_stoneback.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_stoneback.png",
+      "battleSprite": "public/sprites/ritmons/battle/bonez.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/bonez.png",
       "learnset": [
         {
           "level": 1,
@@ -1061,7 +1061,7 @@
     {
       "dex": 15,
       "id": "toxic",
-      "name": "Viper",
+      "name": "Toxic",
       "stage": "base",
       "rarity": "common",
       "types": [
@@ -1090,8 +1090,8 @@
         "pehla2.tmx",
         "pehla5.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_viper.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_viper.png",
+      "battleSprite": "public/sprites/ritmons/battle/toxic.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/toxic.png",
       "learnset": [
         {
           "level": 1,
@@ -1135,7 +1135,7 @@
     {
       "dex": 16,
       "id": "candy",
-      "name": "Nova",
+      "name": "Candy",
       "stage": "base",
       "rarity": "uncommon",
       "types": [
@@ -1164,8 +1164,8 @@
         "pehla2.tmx",
         "pehla9.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_nova.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_nova.png",
+      "battleSprite": "public/sprites/ritmons/battle/candy.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/candy.png",
       "learnset": [
         {
           "level": 1,
@@ -1209,7 +1209,7 @@
     {
       "dex": 17,
       "id": "clocky",
-      "name": "Gear",
+      "name": "Clocky",
       "stage": "base",
       "rarity": "rare",
       "types": [
@@ -1238,8 +1238,8 @@
         "pehla7.tmx",
         "pehla7_temple.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_gear.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_gear.png",
+      "battleSprite": "public/sprites/ritmons/battle/clocky.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/clocky.png",
       "learnset": [
         {
           "level": 1,
@@ -1313,8 +1313,8 @@
         "pehla4.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_frosty.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_frosty.png",
+      "battleSprite": "public/sprites/ritmons/battle/frosty.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/frosty.png",
       "learnset": [
         {
           "level": 1,
@@ -1358,7 +1358,7 @@
     {
       "dex": 19,
       "id": "volcano",
-      "name": "Magma",
+      "name": "Volcano",
       "stage": "base",
       "rarity": "rare",
       "types": [
@@ -1388,8 +1388,8 @@
         "pehla4_hiddencave.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_magma.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_magma.png",
+      "battleSprite": "public/sprites/ritmons/battle/volcano.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/volcano.png",
       "learnset": [
         {
           "level": 1,
@@ -1433,7 +1433,7 @@
     {
       "dex": 20,
       "id": "wingy",
-      "name": "Windy",
+      "name": "Wingy",
       "stage": "base",
       "rarity": "common",
       "types": [
@@ -1462,8 +1462,8 @@
         "pehla2.tmx",
         "pehla4.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_windy.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_windy.png",
+      "battleSprite": "public/sprites/ritmons/battle/wingy.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/wingy.png",
       "learnset": [
         {
           "level": 1,
@@ -1507,7 +1507,7 @@
     {
       "dex": 21,
       "id": "goofy",
-      "name": "Lush",
+      "name": "Goofy",
       "stage": "base",
       "rarity": "common",
       "types": [
@@ -1538,8 +1538,8 @@
         "pehla5.tmx",
         "pehla6.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_lush.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_lush.png",
+      "battleSprite": "public/sprites/ritmons/battle/goofy.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/goofy.png",
       "learnset": [
         {
           "level": 1,
@@ -1583,7 +1583,7 @@
     {
       "dex": 22,
       "id": "tentak",
-      "name": "Vortex",
+      "name": "Tentak",
       "stage": "base",
       "rarity": "uncommon",
       "types": [
@@ -1613,8 +1613,8 @@
         "pehla6.tmx",
         "pehla10.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_vortex.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_vortex.png",
+      "battleSprite": "public/sprites/ritmons/battle/tentak.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/tentak.png",
       "learnset": [
         {
           "level": 1,
@@ -1658,7 +1658,7 @@
     {
       "dex": 23,
       "id": "crown",
-      "name": "Sunflare",
+      "name": "Crown",
       "stage": "base",
       "rarity": "rare",
       "types": [
@@ -1688,8 +1688,8 @@
         "pehla7.tmx",
         "pehla9.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_sunflare.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_sunflare.png",
+      "battleSprite": "public/sprites/ritmons/battle/crown.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/crown.png",
       "learnset": [
         {
           "level": 1,
@@ -1733,7 +1733,7 @@
     {
       "dex": 24,
       "id": "wolfie",
-      "name": "Moonlit",
+      "name": "Wolfie",
       "stage": "base",
       "rarity": "uncommon",
       "types": [
@@ -1763,8 +1763,8 @@
         "pehla2.tmx",
         "pehla4.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_moonlit.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_moonlit.png",
+      "battleSprite": "public/sprites/ritmons/battle/wolfie.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/wolfie.png",
       "learnset": [
         {
           "level": 1,
@@ -1808,7 +1808,7 @@
     {
       "dex": 25,
       "id": "pandro",
-      "name": "Grizzly",
+      "name": "Pandro",
       "stage": "base",
       "rarity": "uncommon",
       "types": [
@@ -1838,8 +1838,8 @@
         "pehla5.tmx",
         "pehla9.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_grizzly.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_grizzly.png",
+      "battleSprite": "public/sprites/ritmons/battle/pandro.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/pandro.png",
       "learnset": [
         {
           "level": 1,
@@ -1883,7 +1883,7 @@
     {
       "dex": 26,
       "id": "zombie",
-      "name": "Mossback",
+      "name": "Zombie",
       "stage": "base",
       "rarity": "common",
       "types": [
@@ -1913,8 +1913,8 @@
         "pehla7.tmx",
         "pehla10.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_mossgolem.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_mossgolem.png",
+      "battleSprite": "public/sprites/ritmons/battle/zombie.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/zombie.png",
       "learnset": [
         {
           "level": 1,
@@ -1958,7 +1958,7 @@
     {
       "dex": 27,
       "id": "mummy",
-      "name": "Terra",
+      "name": "Mummy",
       "stage": "base",
       "rarity": "uncommon",
       "types": [
@@ -1988,8 +1988,8 @@
         "pehla7.tmx",
         "pehla7_temple.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_terra.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_terra.png",
+      "battleSprite": "public/sprites/ritmons/battle/mummy.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/mummy.png",
       "learnset": [
         {
           "level": 1,
@@ -2033,7 +2033,7 @@
     {
       "dex": 28,
       "id": "ghosty",
-      "name": "Mystic",
+      "name": "Ghosty",
       "stage": "base",
       "rarity": "uncommon",
       "types": [
@@ -2063,8 +2063,8 @@
         "pehla7.tmx",
         "pehla10.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_mystic.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_mystic.png",
+      "battleSprite": "public/sprites/ritmons/battle/ghosty.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/ghosty.png",
       "learnset": [
         {
           "level": 1,
@@ -2108,7 +2108,7 @@
     {
       "dex": 29,
       "id": "pengu",
-      "name": "Aquafox",
+      "name": "Pengu",
       "stage": "base",
       "rarity": "common",
       "types": [
@@ -2138,8 +2138,8 @@
         "pehla4.tmx",
         "pehla6.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_aquafox.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_aquafox.png",
+      "battleSprite": "public/sprites/ritmons/battle/pengu.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/pengu.png",
       "learnset": [
         {
           "level": 1,
@@ -2183,7 +2183,7 @@
     {
       "dex": 30,
       "id": "beefy",
-      "name": "Spark",
+      "name": "Beefy",
       "stage": "base",
       "rarity": "common",
       "types": [
@@ -2213,8 +2213,8 @@
         "pehla2.tmx",
         "pehla5.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_spark.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_spark.png",
+      "battleSprite": "public/sprites/ritmons/battle/beefy.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/beefy.png",
       "learnset": [
         {
           "level": 1,
@@ -2258,7 +2258,7 @@
     {
       "dex": 31,
       "id": "crabby",
-      "name": "Ripple",
+      "name": "Crabby",
       "stage": "base",
       "rarity": "common",
       "types": [
@@ -2289,8 +2289,8 @@
         "pehla4.tmx",
         "pehla6.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_ripple.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_ripple.png",
+      "battleSprite": "public/sprites/ritmons/battle/crabby.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/crabby.png",
       "learnset": [
         {
           "level": 1,
@@ -2334,7 +2334,7 @@
     {
       "dex": 32,
       "id": "spicy",
-      "name": "Thorn",
+      "name": "Spicy",
       "stage": "base",
       "rarity": "uncommon",
       "types": [
@@ -2364,8 +2364,8 @@
         "pehla5.tmx",
         "pehla7.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_thorn.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_thorn.png",
+      "battleSprite": "public/sprites/ritmons/battle/spicy.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/spicy.png",
       "learnset": [
         {
           "level": 1,
@@ -2409,7 +2409,7 @@
     {
       "dex": 33,
       "id": "metal",
-      "name": "Boulder",
+      "name": "Metal",
       "stage": "base",
       "rarity": "uncommon",
       "types": [
@@ -2439,8 +2439,8 @@
         "pehla6.tmx",
         "pehla10.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_boulder.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_boulder.png",
+      "battleSprite": "public/sprites/ritmons/battle/metal.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/metal.png",
       "learnset": [
         {
           "level": 1,
@@ -2484,7 +2484,7 @@
     {
       "dex": 34,
       "id": "void",
-      "name": "Eclipse",
+      "name": "Void",
       "stage": "base",
       "rarity": "rare",
       "types": [
@@ -2514,8 +2514,8 @@
         "pehla10.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_eclipse.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_eclipse.png",
+      "battleSprite": "public/sprites/ritmons/battle/void.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/void.png",
       "learnset": [
         {
           "level": 1,
@@ -2559,7 +2559,7 @@
     {
       "dex": 35,
       "id": "rexx",
-      "name": "Quake",
+      "name": "Rexx",
       "stage": "base",
       "rarity": "rare",
       "types": [
@@ -2589,8 +2589,8 @@
         "pehla5.tmx",
         "pehla9.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_quake.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_quake.png",
+      "battleSprite": "public/sprites/ritmons/battle/rexx.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/rexx.png",
       "learnset": [
         {
           "level": 1,
@@ -2634,7 +2634,7 @@
     {
       "dex": 36,
       "id": "spritewing",
-      "name": "Gale",
+      "name": "Spritewing",
       "stage": "evolved",
       "rarity": "rare",
       "types": [
@@ -2664,8 +2664,8 @@
         "pehla5.tmx",
         "pehla9.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_gale.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_gale.png",
+      "battleSprite": "public/sprites/ritmons/battle/spritewing.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/spritewing.png",
       "learnset": [
         {
           "level": 1,
@@ -2709,7 +2709,7 @@
     {
       "dex": 37,
       "id": "slimewiz",
-      "name": "Prism Archon",
+      "name": "Slimewiz",
       "stage": "evolved",
       "rarity": "rare",
       "types": [
@@ -2739,8 +2739,8 @@
         "pehla6.tmx",
         "pehla10.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_prism.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_prism.png",
+      "battleSprite": "public/sprites/ritmons/battle/slimewiz.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/slimewiz.png",
       "learnset": [
         {
           "level": 1,
@@ -2784,7 +2784,7 @@
     {
       "dex": 38,
       "id": "shieldguard",
-      "name": "Guardion Prime",
+      "name": "Shieldguard",
       "stage": "evolved",
       "rarity": "epic",
       "types": [
@@ -2814,8 +2814,8 @@
         "pehla7_temple.tmx",
         "pehla9_temple.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_guardion.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_guardion.png",
+      "battleSprite": "public/sprites/ritmons/battle/shieldguard.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/shieldguard.png",
       "learnset": [
         {
           "level": 1,
@@ -2859,7 +2859,7 @@
     {
       "dex": 39,
       "id": "nightbeast",
-      "name": "Vortex",
+      "name": "Nightbeast",
       "stage": "evolved",
       "rarity": "epic",
       "types": [
@@ -2889,8 +2889,8 @@
         "pehla10.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_vortex.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_vortex.png",
+      "battleSprite": "public/sprites/ritmons/battle/nightbeast.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/nightbeast.png",
       "learnset": [
         {
           "level": 1,
@@ -2934,7 +2934,7 @@
     {
       "dex": 40,
       "id": "flamekong",
-      "name": "Blaze",
+      "name": "Flamekong",
       "stage": "evolved",
       "rarity": "epic",
       "types": [
@@ -2963,8 +2963,8 @@
         "pehla9.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_blaze.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_blaze.png",
+      "battleSprite": "public/sprites/ritmons/battle/flamekong.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/flamekong.png",
       "learnset": [
         {
           "level": 1,
@@ -3008,7 +3008,7 @@
     {
       "dex": 41,
       "id": "dracor",
-      "name": "Phoenix",
+      "name": "Dracor",
       "stage": "evolved",
       "rarity": "boss",
       "types": [
@@ -3037,8 +3037,8 @@
       "habitats": [
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_phoenix.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_phoenix.png",
+      "battleSprite": "public/sprites/ritmons/battle/dracor.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/dracor.png",
       "learnset": [
         {
           "level": 1,
@@ -3082,7 +3082,7 @@
     {
       "dex": 42,
       "id": "necroknight",
-      "name": "Reaper Knight",
+      "name": "Necroknight",
       "stage": "evolved",
       "rarity": "epic",
       "types": [
@@ -3112,8 +3112,8 @@
         "pehla7_temple.tmx",
         "pehla10.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_reaper.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_reaper.png",
+      "battleSprite": "public/sprites/ritmons/battle/necroknight.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/necroknight.png",
       "learnset": [
         {
           "level": 1,
@@ -3157,7 +3157,7 @@
     {
       "dex": 43,
       "id": "bonearcher",
-      "name": "Reaper",
+      "name": "Bonearcher",
       "stage": "evolved",
       "rarity": "rare",
       "types": [
@@ -3187,8 +3187,8 @@
         "pehla7.tmx",
         "pehla10.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_reaper.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_reaper.png",
+      "battleSprite": "public/sprites/ritmons/battle/bonearcher.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/bonearcher.png",
       "learnset": [
         {
           "level": 1,
@@ -3232,7 +3232,7 @@
     {
       "dex": 44,
       "id": "deathserpent",
-      "name": "Venom",
+      "name": "Deathserpent",
       "stage": "evolved",
       "rarity": "epic",
       "types": [
@@ -3262,8 +3262,8 @@
         "pehla9_temple.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_venom.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_venom.png",
+      "battleSprite": "public/sprites/ritmons/battle/deathserpent.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/deathserpent.png",
       "learnset": [
         {
           "level": 1,
@@ -3307,7 +3307,7 @@
     {
       "dex": 45,
       "id": "sandwarrior",
-      "name": "Quake",
+      "name": "Sandwarrior",
       "stage": "evolved",
       "rarity": "rare",
       "types": [
@@ -3337,8 +3337,8 @@
         "pehla7.tmx",
         "pehla7_temple.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_quake.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_quake.png",
+      "battleSprite": "public/sprites/ritmons/battle/sandwarrior.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/sandwarrior.png",
       "learnset": [
         {
           "level": 1,
@@ -3382,7 +3382,7 @@
     {
       "dex": 46,
       "id": "toxicrog",
-      "name": "Viper King",
+      "name": "Toxicrog",
       "stage": "evolved",
       "rarity": "rare",
       "types": [
@@ -3412,8 +3412,8 @@
         "pehla5.tmx",
         "pehla9.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_viper.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_viper.png",
+      "battleSprite": "public/sprites/ritmons/battle/toxicrog.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/toxicrog.png",
       "learnset": [
         {
           "level": 1,
@@ -3457,7 +3457,7 @@
     {
       "dex": 47,
       "id": "ironclaw",
-      "name": "Quake Golem",
+      "name": "Ironclaw",
       "stage": "evolved",
       "rarity": "epic",
       "types": [
@@ -3487,8 +3487,8 @@
         "pehla10.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_quake.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_quake.png",
+      "battleSprite": "public/sprites/ritmons/battle/ironclaw.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/ironclaw.png",
       "learnset": [
         {
           "level": 1,
@@ -3532,7 +3532,7 @@
     {
       "dex": 48,
       "id": "phoenixblaze",
-      "name": "Phoenix",
+      "name": "Phoenixblaze",
       "stage": "evolved",
       "rarity": "boss",
       "types": [
@@ -3561,8 +3561,8 @@
       "habitats": [
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_phoenix.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_phoenix.png",
+      "battleSprite": "public/sprites/ritmons/battle/phoenixblaze.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/phoenixblaze.png",
       "learnset": [
         {
           "level": 1,
@@ -3606,7 +3606,7 @@
     {
       "dex": 49,
       "id": "oceanlurker",
-      "name": "Wave",
+      "name": "Oceanlurker",
       "stage": "evolved",
       "rarity": "epic",
       "types": [
@@ -3636,8 +3636,8 @@
         "pehla10.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_wave.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_wave.png",
+      "battleSprite": "public/sprites/ritmons/battle/oceanlurker.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/oceanlurker.png",
       "learnset": [
         {
           "level": 1,
@@ -3681,7 +3681,7 @@
     {
       "dex": 50,
       "id": "vampress",
-      "name": "Prism",
+      "name": "Vampress",
       "stage": "evolved",
       "rarity": "epic",
       "types": [
@@ -3711,8 +3711,8 @@
         "pehla7_temple.tmx",
         "pehla10.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_prism.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_prism.png",
+      "battleSprite": "public/sprites/ritmons/battle/vampress.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/vampress.png",
       "learnset": [
         {
           "level": 1,
@@ -3756,7 +3756,7 @@
     {
       "dex": 51,
       "id": "ghostblade",
-      "name": "Mystic Wraith",
+      "name": "Ghostblade",
       "stage": "evolved",
       "rarity": "epic",
       "types": [
@@ -3786,8 +3786,8 @@
         "pehla10.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_mystic.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_mystic.png",
+      "battleSprite": "public/sprites/ritmons/battle/ghostblade.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/ghostblade.png",
       "learnset": [
         {
           "level": 1,
@@ -3831,7 +3831,7 @@
     {
       "dex": 52,
       "id": "ogrebrute",
-      "name": "Boulder Titan",
+      "name": "Ogrebrute",
       "stage": "evolved",
       "rarity": "rare",
       "types": [
@@ -3862,8 +3862,8 @@
         "pehla5.tmx",
         "pehla10.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_boulder.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_boulder.png",
+      "battleSprite": "public/sprites/ritmons/battle/ogrebrute.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/ogrebrute.png",
       "learnset": [
         {
           "level": 1,
@@ -3907,7 +3907,7 @@
     {
       "dex": 53,
       "id": "lavaguard",
-      "name": "Inferno",
+      "name": "Lavaguard",
       "stage": "evolved",
       "rarity": "epic",
       "types": [
@@ -3937,8 +3937,8 @@
         "pehla10.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_inferno.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_inferno.png",
+      "battleSprite": "public/sprites/ritmons/battle/lavaguard.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/lavaguard.png",
       "learnset": [
         {
           "level": 1,
@@ -3982,7 +3982,7 @@
     {
       "dex": 54,
       "id": "plantbeast",
-      "name": "Thorn Sovereign",
+      "name": "Plantbeast",
       "stage": "evolved",
       "rarity": "epic",
       "types": [
@@ -4012,8 +4012,8 @@
         "pehla5.tmx",
         "pehla9.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_thorn.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_thorn.png",
+      "battleSprite": "public/sprites/ritmons/battle/plantbeast.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/plantbeast.png",
       "learnset": [
         {
           "level": 1,
@@ -4057,7 +4057,7 @@
     {
       "dex": 55,
       "id": "nagaqueen",
-      "name": "Cyclone",
+      "name": "Nagaqueen",
       "stage": "evolved",
       "rarity": "epic",
       "types": [
@@ -4087,8 +4087,8 @@
         "pehla9.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_cyclone.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_cyclone.png",
+      "battleSprite": "public/sprites/ritmons/battle/nagaqueen.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/nagaqueen.png",
       "learnset": [
         {
           "level": 1,
@@ -4132,7 +4132,7 @@
     {
       "dex": 56,
       "id": "stormfang",
-      "name": "Electra",
+      "name": "Stormfang",
       "stage": "evolved",
       "rarity": "epic",
       "types": [
@@ -4162,8 +4162,8 @@
         "pehla4.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_electra.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_electra.png",
+      "battleSprite": "public/sprites/ritmons/battle/stormfang.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/stormfang.png",
       "learnset": [
         {
           "level": 1,
@@ -4207,7 +4207,7 @@
     {
       "dex": 57,
       "id": "mushroomer",
-      "name": "Bloom Queen",
+      "name": "Mushroomer",
       "stage": "evolved",
       "rarity": "rare",
       "types": [
@@ -4238,8 +4238,8 @@
         "pehla10.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_bloom.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_bloom.png",
+      "battleSprite": "public/sprites/ritmons/battle/mushroomer.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/mushroomer.png",
       "learnset": [
         {
           "level": 1,
@@ -4283,7 +4283,7 @@
     {
       "dex": 58,
       "id": "clockwork",
-      "name": "Guardion",
+      "name": "Clockwork",
       "stage": "evolved",
       "rarity": "epic",
       "types": [
@@ -4313,8 +4313,8 @@
         "pehla7_temple.tmx",
         "pehla9_temple.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_guardion.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_guardion.png",
+      "battleSprite": "public/sprites/ritmons/battle/clockwork.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/clockwork.png",
       "learnset": [
         {
           "level": 1,
@@ -4358,7 +4358,7 @@
     {
       "dex": 59,
       "id": "tentakra",
-      "name": "Cyclone Abyss",
+      "name": "Tentakra",
       "stage": "evolved",
       "rarity": "epic",
       "types": [
@@ -4388,8 +4388,8 @@
         "pehla10.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_cyclone.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_cyclone.png",
+      "battleSprite": "public/sprites/ritmons/battle/tentakra.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/tentakra.png",
       "learnset": [
         {
           "level": 1,
@@ -4433,7 +4433,7 @@
     {
       "dex": 60,
       "id": "frosttusk",
-      "name": "Blizzard",
+      "name": "Frosttusk",
       "stage": "evolved",
       "rarity": "epic",
       "types": [
@@ -4463,8 +4463,8 @@
         "pehla4.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_blizzard.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_blizzard.png",
+      "battleSprite": "public/sprites/ritmons/battle/frosttusk.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/frosttusk.png",
       "learnset": [
         {
           "level": 1,
@@ -4508,7 +4508,7 @@
     {
       "dex": 61,
       "id": "zombiehulk",
-      "name": "Elder Mossback",
+      "name": "Zombiehulk",
       "stage": "evolved",
       "rarity": "rare",
       "types": [
@@ -4538,8 +4538,8 @@
         "pehla7.tmx",
         "pehla10.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_mossgolem.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_mossgolem.png",
+      "battleSprite": "public/sprites/ritmons/battle/zombiehulk.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/zombiehulk.png",
       "learnset": [
         {
           "level": 1,
@@ -4583,7 +4583,7 @@
     {
       "dex": 62,
       "id": "mummyboss",
-      "name": "Terra Colossus",
+      "name": "Mummyboss",
       "stage": "evolved",
       "rarity": "boss",
       "types": [
@@ -4613,8 +4613,8 @@
         "pehla7_temple.tmx",
         "pehla9_temple.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_terra.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_terra.png",
+      "battleSprite": "public/sprites/ritmons/battle/mummyboss.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/mummyboss.png",
       "learnset": [
         {
           "level": 1,
@@ -4658,7 +4658,7 @@
     {
       "dex": 63,
       "id": "ghosty_evo",
-      "name": "Reaper",
+      "name": "Phantom Ghosty",
       "stage": "evolved",
       "rarity": "rare",
       "types": [
@@ -4687,8 +4687,8 @@
         "pehla10.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_reaper.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_reaper.png",
+      "battleSprite": "public/sprites/ritmons/battle/ghosty_evo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/ghosty_evo.png",
       "learnset": [
         {
           "level": 1,
@@ -4732,7 +4732,7 @@
     {
       "dex": 64,
       "id": "pengu_evo",
-      "name": "Tundra Sovereign",
+      "name": "King Pengu",
       "stage": "evolved",
       "rarity": "rare",
       "types": [
@@ -4762,8 +4762,8 @@
         "pehla6.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_tundra.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_tundra.png",
+      "battleSprite": "public/sprites/ritmons/battle/pengu_evo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/pengu_evo.png",
       "learnset": [
         {
           "level": 1,
@@ -4807,7 +4807,7 @@
     {
       "dex": 65,
       "id": "beefy_evo",
-      "name": "Electra Bolt",
+      "name": "Hornet Beefy",
       "stage": "evolved",
       "rarity": "rare",
       "types": [
@@ -4837,8 +4837,8 @@
         "pehla5.tmx",
         "pehla9.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_electra.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_electra.png",
+      "battleSprite": "public/sprites/ritmons/battle/beefy_evo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/beefy_evo.png",
       "learnset": [
         {
           "level": 1,
@@ -4882,7 +4882,7 @@
     {
       "dex": 66,
       "id": "crabby_evo",
-      "name": "Wave Crusher",
+      "name": "Titan Crabby",
       "stage": "evolved",
       "rarity": "rare",
       "types": [
@@ -4912,8 +4912,8 @@
         "pehla6.tmx",
         "pehla10.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_wave.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_wave.png",
+      "battleSprite": "public/sprites/ritmons/battle/crabby_evo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/crabby_evo.png",
       "learnset": [
         {
           "level": 1,
@@ -4957,7 +4957,7 @@
     {
       "dex": 67,
       "id": "spicy_evo",
-      "name": "Sunflare Lion",
+      "name": "Blaze Spicy",
       "stage": "evolved",
       "rarity": "rare",
       "types": [
@@ -4987,8 +4987,8 @@
         "pehla7.tmx",
         "pehla9.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_sunflare.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_sunflare.png",
+      "battleSprite": "public/sprites/ritmons/battle/spicy_evo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/spicy_evo.png",
       "learnset": [
         {
           "level": 1,
@@ -5032,7 +5032,7 @@
     {
       "dex": 68,
       "id": "metal_evo",
-      "name": "Guardion",
+      "name": "Titan Metal",
       "stage": "evolved",
       "rarity": "epic",
       "types": [
@@ -5061,8 +5061,8 @@
         "pehla10.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_guardion.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_guardion.png",
+      "battleSprite": "public/sprites/ritmons/battle/metal_evo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/metal_evo.png",
       "learnset": [
         {
           "level": 1,
@@ -5106,7 +5106,7 @@
     {
       "dex": 69,
       "id": "void_evo",
-      "name": "Eclipse Dragon",
+      "name": "Abyssal Void",
       "stage": "evolved",
       "rarity": "boss",
       "types": [
@@ -5135,8 +5135,8 @@
       "habitats": [
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_eclipse.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_eclipse.png",
+      "battleSprite": "public/sprites/ritmons/battle/void_evo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/void_evo.png",
       "learnset": [
         {
           "level": 1,
@@ -5180,7 +5180,7 @@
     {
       "dex": 70,
       "id": "rexx_evo",
-      "name": "Zenith",
+      "name": "Apex Rexx",
       "stage": "evolved",
       "rarity": "boss",
       "types": [
@@ -5210,8 +5210,8 @@
         "pehla9_temple.tmx",
         "pehla11.tmx"
       ],
-      "battleSprite": "public/sprites/ritmons/hd_battle/hd_zenith.png",
-      "overworldSprite": "public/sprites/ritmons/hd_overworld/hd_zenith.png",
+      "battleSprite": "public/sprites/ritmons/battle/rexx_evo.png",
+      "overworldSprite": "public/sprites/ritmons/overworld/rexx_evo.png",
       "learnset": [
         {
           "level": 1,
