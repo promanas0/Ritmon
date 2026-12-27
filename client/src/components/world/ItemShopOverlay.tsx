@@ -288,7 +288,7 @@ export function ItemShopOverlay({
               activeTeam.map((inst, idx) => {
                 const sp = spMap.get(inst.speciesId);
                 const hpPct = Math.round((inst.currentHp / Math.max(1, inst.maxHp)) * 100);
-                const needsHeal = inst.currentHp < inst.maxHp;
+                const needsHeal = inst.currentHp < inst.maxHp || inst.status === 'poison';
                 const xpNeed = xpNeededForLevel(inst.level);
                 const xpPct = Math.min(100, Math.round((inst.xp / Math.max(1, xpNeed)) * 100));
                 const isDragging = dragIdx === idx;
@@ -363,6 +363,21 @@ export function ItemShopOverlay({
                         </span>
                         <span>{sp?.name ?? inst.speciesId}</span>
                         <span className="level-badge">LV.{inst.level}</span>
+                        {inst.status === 'poison' && (
+                          <span
+                            style={{
+                              fontSize: '0.66rem',
+                              fontWeight: 900,
+                              padding: '0.1rem 0.4rem',
+                              borderRadius: 6,
+                              background: '#3f6212',
+                              color: '#d9f99d',
+                              border: '1px solid #a3e635',
+                            }}
+                          >
+                            ☠️ POISONED
+                          </span>
+                        )}
                         {idx > 0 && onReorderTeam && (
                           <button type="button" className="dm-quick-btn" onClick={() => moveTeamSlot(idx, 0)}>
                             ⬆ Make #1 Lead

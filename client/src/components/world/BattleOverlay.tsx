@@ -109,7 +109,7 @@ export function BattleOverlay({
       .filter((x): x is NonNullable<typeof x> => Boolean(x));
     const list = active.length ? active : save.collection.slice(0, 1);
     return list
-      .map((inst) => {
+      .map((inst): Combatant | null => {
         const sp = spMap.get(inst.speciesId);
         if (!sp) return null;
         const isUpgraded = Boolean(inst.isUpgraded || inst.level >= 50);
@@ -122,6 +122,7 @@ export function BattleOverlay({
           maxHp: st.maxHp,
           atkStage: 0,
           defStage: 0,
+          status: (inst.status === 'poison' ? 'poison' : null) as BattleStatusEffect | null,
           moveIds: resolveActiveMoveIds(inst, sp),
           isUpgraded,
         };
@@ -478,7 +479,8 @@ export function BattleOverlay({
       const style = isFlyingActor || isAerialMove ? 'swoop' : isSlash ? 'combo' : isHeavySlam ? 'leap' : 'rush';
       if (isApex) setCastActor({ actor, color, isApex: true });
       setLungeActor({ actor, style });
-      await wait(style === 'swoop' ? 320 : style === 'leap' ? 290 : 250);
+      // Time hit impact right when Flying Ritmon dives down onto opponent (58% of 620ms) or Tackle hits contact (44% of 520ms)!
+      await wait(style === 'swoop' ? 360 : style === 'leap' ? 290 : 240);
     } else {
       setCastActor({ actor, color, isApex });
       await wait(170);
@@ -548,6 +550,15 @@ export function BattleOverlay({
     return out;
   };
 
+  /** Poison persists outside battle until the player heals the Ritmon via Potion / Nurse / Heal Pad! */
+  const buildStatusSnapshot = (team: Combatant[]): Record<string, 'poison' | null> => {
+    const out: Record<string, 'poison' | null> = {};
+    for (const c of team) {
+      out[c.uid] = c.hp > 0 && c.status === 'poison' ? 'poison' : null;
+    }
+    return out;
+  };
+
   const awardExpForDefeatedEnemy = (defEnemy: Combatant, curPTeam: Combatant[]) => {
     const xpGain = Math.round(defEnemy.level * (request.kind === 'wild' ? 20 : 28));
     const participants = Array.from(participatedCurEnemyRef.current).filter((uid) => {
@@ -591,6 +602,7 @@ export function BattleOverlay({
       outcome: captured ? 'captured' : 'win',
       request,
       updatedTeamHp: buildHpSnapshot(finalTeam),
+      updatedTeamStatus: buildStatusSnapshot(finalTeam),
       ritmonXpGained: totalRitmonXp,
       ritmonXpByInstance: xpByInst,
       playerXpGained,
@@ -613,6 +625,7 @@ export function BattleOverlay({
       outcome: 'lose',
       request,
       updatedTeamHp: buildHpSnapshot(finalTeam),
+      updatedTeamStatus: buildStatusSnapshot(finalTeam),
       ritmonXpGained: 0,
       ritmonXpByInstance: {},
       playerXpGained: 0,
@@ -625,20 +638,35 @@ export function BattleOverlay({
     if (defender.status === 'freeze' && move.type === 'Fire') {
       return { nextStatus: null, freezeTurns: 0, notice: '🔥 THAWED!' };
     }
-    if (defender.status || !move.status) {
+    if (defender.status) {
       return { nextStatus: defender.status ?? null, freezeTurns: defender.freezeTurns };
     }
-    const eff = move.status.effect;
-    if (eff !== 'burn' && eff !== 'poison' && eff !== 'freeze' && eff !== 'paralyze') {
-      return { nextStatus: defender.status ?? null, freezeTurns: defender.freezeTurns };
+    // Every Fire attack can Burn (~28%) and every Poison attack can Poison (~38%, lasting until healed!), plus move-specific statuses!
+    let eff: BattleStatusEffect | null = null;
+    let chance = 0;
+    if (move.status) {
+      const e = move.status.effect;
+      if (e === 'burn' || e === 'poison' || e === 'freeze' || e === 'paralyze') {
+        eff = e;
+        chance = move.status.chance;
+      }
+    } else if (move.category !== 'status') {
+      if (move.type === 'Fire') {
+        eff = 'burn';
+        chance = 0.28;
+      } else if (move.type === 'Poison') {
+        eff = 'poison';
+        chance = 0.38;
+      }
     }
+    if (!eff) return { nextStatus: null };
     // Type immunities: Fire can't be burned, Ice can't be frozen, Poison/Steel can't be poisoned, Electric can't be paralyzed
     if (eff === 'burn' && defender.species.types.includes('Fire')) return { nextStatus: null };
     if (eff === 'freeze' && defender.species.types.includes('Ice')) return { nextStatus: null };
     if (eff === 'poison' && (defender.species.types.includes('Poison') || defender.species.types.includes('Steel'))) return { nextStatus: null };
     if (eff === 'paralyze' && defender.species.types.includes('Electric')) return { nextStatus: null };
 
-    if (Math.random() < move.status.chance) {
+    if (Math.random() < chance) {
       return {
         nextStatus: eff,
         freezeTurns: eff === 'freeze' ? 2 : 0,
@@ -1039,7 +1067,7 @@ export function BattleOverlay({
     setPanel('moves');
 
     if (item.category === 'heal' && item.healAmount) {
-      if (pMon.hp >= pMon.maxHp) {
+      if (pMon.hp >= pMon.maxHp && !pMon.status) {
         pushLog(`${pMon.species.name} already has full HP!`);
         setBusy(false);
         return;
@@ -1047,10 +1075,21 @@ export function BattleOverlay({
       onConsumeItem(item.id);
       soundFx.playHeal();
       const healedHp = Math.min(pMon.maxHp, pMon.hp + item.healAmount);
-      const nextTeam = playerTeam.map((c, i) => (i === pIdx ? { ...c, hp: healedHp } : c));
+      const cured = Boolean(pMon.status);
+      const nextTeam = playerTeam.map((c, i) => (i === pIdx ? { ...c, hp: healedHp, status: null, freezeTurns: 0 } : c));
       setPlayerTeam(nextTeam);
-      setDmgPopup({ id: Date.now(), target: 'player', text: `+${healedHp - pMon.hp} HP`, isHeal: true });
-      pushLog(`Used ${item.name}! ${pMon.species.name} recovered +${healedHp - pMon.hp} HP!`);
+      const healDelta = healedHp - pMon.hp;
+      setDmgPopup({
+        id: Date.now(),
+        target: 'player',
+        text: cured && healDelta > 0 ? `💚 CURED +${healDelta} HP` : cured ? '💚 CURED!' : `+${healDelta} HP`,
+        isHeal: true,
+      });
+      pushLog(
+        cured
+          ? `Used ${item.name}! ${pMon.species.name} was cured and recovered +${healDelta} HP!`
+          : `Used ${item.name}! ${pMon.species.name} recovered +${healDelta} HP!`
+      );
       await wait(780);
       setDmgPopup(null);
       await executeEnemyAttack(nextTeam, pIdx, enemyTeam, eIdx);
@@ -1126,6 +1165,7 @@ export function BattleOverlay({
       outcome: 'run',
       request,
       updatedTeamHp: buildHpSnapshot(playerTeam),
+      updatedTeamStatus: buildStatusSnapshot(playerTeam),
       ritmonXpGained: 0,
       playerXpGained: 0,
       coinsGained: 0,

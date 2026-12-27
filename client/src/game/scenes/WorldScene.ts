@@ -423,7 +423,10 @@ export class WorldScene extends Phaser.Scene {
   private fatherPip?: Phaser.GameObjects.Text;
   private followTrail: { x: number; y: number }[] = [];
 
-  // Overworld Partner Ritmon Followers: ALL 3 active team Ritmons walk/fly in a train behind the player!
+  // Overworld Partner Ritmon Followers: ALL 3 active team Ritmons wander organically around you & run with you!
+  private solidRects: { x: number; y: number; w: number; h: number }[] = [];
+  private mapWorldW = 2048;
+  private mapWorldH = 2048;
   private partnerTrail: { x: number; y: number }[] = [];
   private partnerFollowers: {
     sprite?: Phaser.GameObjects.Sprite;
@@ -431,10 +434,15 @@ export class WorldScene extends Phaser.Scene {
     speciesId: string | null;
     facing: Direction;
     walkPhase: number;
+    wanderAngle: number;
+    wanderRadius: number;
+    retargetAt: number;
+    idlePauseUntil: number;
+    speedMult: number;
   }[] = [
-    { speciesId: null, facing: 'down', walkPhase: 0 },
-    { speciesId: null, facing: 'down', walkPhase: 1.7 },
-    { speciesId: null, facing: 'down', walkPhase: 3.4 },
+    { speciesId: null, facing: 'down', walkPhase: 0, wanderAngle: 2.3, wanderRadius: 34, retargetAt: 0, idlePauseUntil: 0, speedMult: 0.17 },
+    { speciesId: null, facing: 'down', walkPhase: 1.7, wanderAngle: -2.2, wanderRadius: 44, retargetAt: 0, idlePauseUntil: 0, speedMult: 0.14 },
+    { speciesId: null, facing: 'down', walkPhase: 3.4, wanderAngle: 3.0, wanderRadius: 52, retargetAt: 0, idlePauseUntil: 0, speedMult: 0.12 },
   ];
   private partnerLoadingIds = new Set<string>();
 
@@ -562,11 +570,12 @@ export class WorldScene extends Phaser.Scene {
     this.girlPip = undefined;
     this.fatherPip = undefined;
     this.followTrail = [];
+    this.solidRects = [];
     this.partnerTrail = [];
     this.partnerFollowers = [
-      { speciesId: null, facing: 'down', walkPhase: 0 },
-      { speciesId: null, facing: 'down', walkPhase: 1.7 },
-      { speciesId: null, facing: 'down', walkPhase: 3.4 },
+      { speciesId: null, facing: 'down', walkPhase: 0, wanderAngle: 2.3, wanderRadius: 34, retargetAt: 0, idlePauseUntil: 0, speedMult: 0.17 },
+      { speciesId: null, facing: 'down', walkPhase: 1.7, wanderAngle: -2.2, wanderRadius: 44, retargetAt: 0, idlePauseUntil: 0, speedMult: 0.14 },
+      { speciesId: null, facing: 'down', walkPhase: 3.4, wanderAngle: 3.0, wanderRadius: 52, retargetAt: 0, idlePauseUntil: 0, speedMult: 0.12 },
     ];
     this.partnerLoadingIds.clear();
     this.tallGrassTileKeys.clear();
@@ -735,9 +744,12 @@ export class WorldScene extends Phaser.Scene {
       layer.setDepth(lname === 'overhead' ? 15 : depth++);
     }
 
+    this.mapWorldW = map.widthInPixels;
+    this.mapWorldH = map.heightInPixels;
     this.physics.world.setBounds(0, 0, map.widthInPixels, map.heightInPixels);
 
-    // Static Collisions
+    // Static Collisions (also stored in solidRects so wandering partner Ritmons NEVER clip through trees/houses!)
+    this.solidRects = [];
     const colliders = this.physics.add.staticGroup();
     const colLayer = map.getObjectLayer('Collisions');
     if (colLayer) {
@@ -747,7 +759,10 @@ export class WorldScene extends Phaser.Scene {
         const w = obj.width ?? 0;
         const h = obj.height ?? 0;
         if (w <= 0 || h <= 0) continue;
-        const rect = this.add.rectangle((obj.x ?? 0) + w / 2, (obj.y ?? 0) + h / 2, w, h);
+        const ox = obj.x ?? 0;
+        const oy = obj.y ?? 0;
+        this.solidRects.push({ x: ox, y: oy, w, h });
+        const rect = this.add.rectangle(ox + w / 2, oy + h / 2, w, h);
         rect.setVisible(false);
         this.physics.add.existing(rect, true);
         colliders.add(rect);
@@ -5725,10 +5740,21 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
+  /** Checks whether a world coordinate is clear of all map trees, houses, rocks & solid walls. */
+  private isPartnerPointClear(x: number, y: number, pad = 11): boolean {
+    if (x < 20 || y < 20 || x > this.mapWorldW - 20 || y > this.mapWorldH - 20) return false;
+    for (const r of this.solidRects) {
+      if (x + pad > r.x && x - pad < r.x + r.w && y + pad > r.y && y - pad < r.y + r.h) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   /**
-   * Keeps ALL 3 active team Ritmons walking or flying right behind the player in a smooth train
-   * along the player's exact walked breadcrumb trail (so NONE ever clip through trees, walls, or houses!).
-   * Respects the Bag's Show/Hide Partner toggle (`save.partnerHidden`) in real time.
+   * Keeps ALL 3 active team Ritmons playfully wandering around the player (NOT a rigid straight line!)
+   * while moving energetically alongside you whenever you walk — and checking map solid collisions
+   * + player breadcrumb fallback so NONE ever clip through trees, walls, rocks, or houses!
    */
   private updatePartnerFollower(time: number, delta: number, save: PlayerSave): void {
     if (!this.player || this.sceneShutdown) return;
@@ -5740,16 +5766,38 @@ export class WorldScene extends Phaser.Scene {
     });
 
     const hideAll = Boolean(save.partnerHidden || this.getBridge().isSpectator);
+    const pBody = this.player.body as Phaser.Physics.Arcade.Body | null;
+    const playerIsMoving = Boolean(pBody && Math.hypot(pBody.velocity.x, pBody.velocity.y) > 8);
 
-    // Record player's collision-free walked positions every 4px (up to ~480px of smooth path history!)
+    // Record player's collision-free walked positions every 4px (used as safe fallback around trees/corners!)
     const last = this.partnerTrail[this.partnerTrail.length - 1];
     if (!last || Phaser.Math.Distance.Between(last.x, last.y, this.player.x, this.player.y) >= 4) {
       this.partnerTrail.push({ x: this.player.x, y: this.player.y });
       if (this.partnerTrail.length > 120) this.partnerTrail.shift();
     }
 
-    const slotDistances = [28, 58, 88];
+    const baseAngles = [2.35, -2.35, 3.05]; // playful spread: left-back, right-back, behind
+    const slotFallbackDists = [28, 52, 74];
     let queuedLazyLoad = false;
+
+    const pickTrailFallback = (desiredDist: number): { x: number; y: number } => {
+      let accum = 0;
+      for (let i = this.partnerTrail.length - 1; i > 0; i--) {
+        const a = this.partnerTrail[i];
+        const b = this.partnerTrail[i - 1];
+        const seg = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
+        if (accum + seg >= desiredDist) {
+          const frac = seg > 0.01 ? (desiredDist - accum) / seg : 0;
+          return { x: Phaser.Math.Linear(a.x, b.x, frac), y: Phaser.Math.Linear(a.y, b.y, frac) };
+        }
+        accum += seg;
+      }
+      return { x: this.player!.x, y: this.player!.y + 18 };
+    };
+
+    // Heading angle of player so scattered companions naturally flank behind/beside movement
+    const headingAngle =
+      this.facing === 'right' ? 0 : this.facing === 'left' ? Math.PI : this.facing === 'down' ? Math.PI / 2 : -Math.PI / 2;
 
     for (let slot = 0; slot < 3; slot++) {
       const f = this.partnerFollowers[slot];
@@ -5759,33 +5807,6 @@ export class WorldScene extends Phaser.Scene {
         if (f.sprite) f.sprite.setVisible(false);
         if (f.shadow) f.shadow.setVisible(false);
         continue;
-      }
-
-      const desiredDist = slotDistances[slot];
-      let targetX = this.player.x;
-      let targetY = this.player.y;
-      let accum = 0;
-      let found = false;
-      for (let i = this.partnerTrail.length - 1; i > 0; i--) {
-        const a = this.partnerTrail[i];
-        const b = this.partnerTrail[i - 1];
-        const seg = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
-        if (accum + seg >= desiredDist) {
-          const remain = desiredDist - accum;
-          const frac = seg > 0.01 ? remain / seg : 0;
-          targetX = Phaser.Math.Linear(a.x, b.x, frac);
-          targetY = Phaser.Math.Linear(a.y, b.y, frac);
-          found = true;
-          break;
-        }
-        accum += seg;
-      }
-      if (!found) {
-        const stepOff = desiredDist;
-        const offX = this.facing === 'left' ? stepOff : this.facing === 'right' ? -stepOff : 0;
-        const offY = this.facing === 'up' ? stepOff : this.facing === 'down' ? -stepOff : 0;
-        targetX = this.player.x + offX;
-        targetY = this.player.y + offY;
       }
 
       const walkKey = `walk_${speciesId}`;
@@ -5807,14 +5828,18 @@ export class WorldScene extends Phaser.Scene {
 
       const texToUse = hasWalkSheet ? walkKey : owKey;
       const isFlying = FLYING_RITMON_IDS.has(speciesId);
+      const trailFallback = pickTrailFallback(slotFallbackDists[slot]);
 
       if (!f.sprite || f.speciesId !== speciesId) {
         f.sprite?.destroy();
         f.shadow?.destroy();
         f.speciesId = speciesId;
-        f.shadow = this.add.ellipse(targetX, targetY + 13, isFlying ? 18 : 22, 7, 0x000000, 0.36).setDepth(5.15);
+        f.wanderAngle = baseAngles[slot] + (Math.random() - 0.5) * 0.6;
+        f.wanderRadius = 28 + slot * 11 + Math.random() * 10;
+        f.retargetAt = time + 1200 + slot * 700;
+        f.shadow = this.add.ellipse(trailFallback.x, trailFallback.y + 13, isFlying ? 18 : 22, 7, 0x000000, 0.36).setDepth(5.15);
         const scale = hasWalkSheet ? 0.56 : this.owScale(owKey, 34);
-        f.sprite = this.add.sprite(targetX, targetY, texToUse, 0).setScale(scale).setDepth(5.75 - slot * 0.04);
+        f.sprite = this.add.sprite(trailFallback.x, trailFallback.y, texToUse, 0).setScale(scale).setDepth(5.75 - slot * 0.04);
         if (hasWalkSheet && this.anims.exists(`idle_${speciesId}_down`)) {
           f.sprite.play(`idle_${speciesId}_down`);
         }
@@ -5825,17 +5850,83 @@ export class WorldScene extends Phaser.Scene {
 
       const curX = f.shadow ? f.shadow.x : f.sprite.x;
       const curY = f.shadow ? f.shadow.y - 13 : f.sprite.y;
+
+      // Periodically pick a fresh playful random offset around the player!
+      if (time >= f.retargetAt) {
+        if (playerIsMoving) {
+          // Scattered natural pack flanking around & behind player (NOT a rigid line!)
+          const sector = baseAngles[slot] + (Math.random() - 0.5) * 1.15;
+          f.wanderAngle = headingAngle + sector;
+          f.wanderRadius = 28 + slot * 9 + Math.random() * 16;
+          f.retargetAt = time + 1300 + Math.random() * 1400;
+          f.idlePauseUntil = 0;
+        } else {
+          // When player pauses: Ritmons playfully explore nearby or briefly rest!
+          f.wanderAngle = Math.random() * Math.PI * 2;
+          f.wanderRadius = 26 + Math.random() * 34;
+          f.retargetAt = time + 2200 + Math.random() * 2400;
+          f.idlePauseUntil = Math.random() < 0.35 ? time + 900 + Math.random() * 800 : 0;
+        }
+      }
+
+      // Compute desired organic destination around player
+      const candX = this.player.x + Math.cos(f.wanderAngle) * f.wanderRadius;
+      const candY = this.player.y + Math.sin(f.wanderAngle) * f.wanderRadius;
+      const distToPlayer = Phaser.Math.Distance.Between(curX, curY, this.player.x, this.player.y);
+
+      let targetX = candX;
+      let targetY = candY;
+
+      // Keep partners safely away from trees/walls/houses AND smoothly path around tight corners!
+      const candMidX = (curX + candX) * 0.5;
+      const candMidY = (curY + candY) * 0.5;
+      if (
+        distToPlayer > 98 ||
+        !this.isPartnerPointClear(candX, candY, 12) ||
+        !this.isPartnerPointClear(candMidX, candMidY, 10)
+      ) {
+        targetX = trailFallback.x;
+        targetY = trailFallback.y;
+      }
+
+      // Gentle separation so the 3 companions don't stack on the exact same pixel
+      for (let otherIdx = 0; otherIdx < slot; otherIdx++) {
+        const o = this.partnerFollowers[otherIdx];
+        if (!o.shadow || !o.sprite?.visible) continue;
+        const ox = o.shadow.x;
+        const oy = o.shadow.y - 13;
+        const sd = Phaser.Math.Distance.Between(targetX, targetY, ox, oy);
+        if (sd < 24 && sd > 0.1) {
+          const pushX = ((targetX - ox) / sd) * (24 - sd);
+          const pushY = ((targetY - oy) / sd) * (24 - sd);
+          if (this.isPartnerPointClear(targetX + pushX, targetY + pushY, 10)) {
+            targetX += pushX;
+            targetY += pushY;
+          }
+        }
+      }
+
       const dx = targetX - curX;
       const dy = targetY - curY;
       const dist = Math.hypot(dx, dy);
 
-      const lerpRate = Math.min(1, (delta / 16.67) * 0.22);
-      const nx = dist > 120 ? targetX : Phaser.Math.Linear(curX, targetX, lerpRate);
-      const ny = dist > 120 ? targetY : Phaser.Math.Linear(curY, targetY, lerpRate);
-      const moving = dist > 2.2;
+      const pausedIdle = !playerIsMoving && time < f.idlePauseUntil && dist < 56;
+      const baseSpeed = playerIsMoving ? Math.max(0.16, f.speedMult + 0.04) : 0.085;
+      const lerpRate = pausedIdle ? 0 : Math.min(1, (delta / 16.67) * baseSpeed);
+      let nx = dist > 150 ? trailFallback.x : Phaser.Math.Linear(curX, targetX, lerpRate);
+      let ny = dist > 150 ? trailFallback.y : Phaser.Math.Linear(curY, targetY, lerpRate);
+
+      // Final hard safety check: NEVER step inside any solid tree/house collider!
+      if (!this.isPartnerPointClear(nx, ny, 9)) {
+        nx = Phaser.Math.Linear(curX, trailFallback.x, Math.min(1, (delta / 16.67) * 0.2));
+        ny = Phaser.Math.Linear(curY, trailFallback.y, Math.min(1, (delta / 16.67) * 0.2));
+      }
+
+      const stepDist = Phaser.Math.Distance.Between(curX, curY, nx, ny);
+      const moving = stepDist > 0.45 && dist > 3.2;
 
       if (moving) {
-        f.walkPhase += delta * 0.015;
+        f.walkPhase += delta * (playerIsMoving ? 0.016 : 0.011);
         if (Math.abs(dx) > Math.abs(dy)) {
           f.facing = dx >= 0 ? 'right' : 'left';
         } else {
@@ -5845,7 +5936,7 @@ export class WorldScene extends Phaser.Scene {
 
       f.shadow?.setPosition(nx, ny + 13);
       if (isFlying) {
-        const phaseOff = slot * 1.3;
+        const phaseOff = slot * 1.4;
         const flyLift = -10 + Math.sin(time * 0.0078 + phaseOff) * 4.5;
         f.sprite.setPosition(nx, ny + flyLift);
         f.sprite.setAngle(

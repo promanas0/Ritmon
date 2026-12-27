@@ -2463,25 +2463,25 @@ input:focus-visible {
   filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.55));
 }
 
-/* Physical Tackle / Rush Lunge across the arena! */
+/* Physical Tackle / Rush Lunge: sprints ALL THE WAY right up to the opponent's Ritmon! */
 .lunge-player {
-  animation: tacklePlayerLunge 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: tacklePlayerLunge 520ms cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 12;
 }
 
 .lunge-enemy {
-  animation: tackleEnemyLunge 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: tackleEnemyLunge 520ms cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 12;
 }
 
-/* Flying Ritmons: soar high into the sky and sky-dive swoop across the opponent! */
+/* Flying Ritmons: soar STRAIGHT UP high into the sky, then dive-bomb steeply DOWN onto the opponent! */
 .swoop-player {
-  animation: flyPlayerSwoop 540ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: flyPlayerSwoop 620ms cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 14;
 }
 
 .swoop-enemy {
-  animation: flyEnemySwoop 540ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: flyEnemySwoop 620ms cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 14;
 }
 
@@ -2489,14 +2489,17 @@ input:focus-visible {
   0% {
     transform: translate(0, 0) scale(1) rotate(0deg);
   }
-  26% {
-    transform: translate(24px, -96px) scale(1.08) rotate(-14deg);
+  28% {
+    transform: translate(18px, -175px) scale(1.06) rotate(-18deg);
   }
-  54% {
-    transform: translate(clamp(130px, 35vw, 440px), clamp(-90px, -19vh, -175px)) scale(1.18) rotate(12deg);
+  42% {
+    transform: translate(clamp(165px, 44vw, 570px), -205px) scale(1.04) rotate(8deg);
   }
-  74% {
-    transform: translate(clamp(90px, 24vw, 310px), -110px) scale(1.04) rotate(-8deg);
+  58% {
+    transform: translate(clamp(185px, 48vw, 620px), clamp(-190px, -25vh, -100px)) scale(1.22) rotate(22deg);
+  }
+  78% {
+    transform: translate(clamp(110px, 28vw, 340px), -125px) scale(1.04) rotate(-10deg);
   }
   100% {
     transform: translate(0, 0) scale(1) rotate(0deg);
@@ -2507,14 +2510,17 @@ input:focus-visible {
   0% {
     transform: translate(0, 0) scale(1) rotate(0deg);
   }
-  26% {
-    transform: translate(-24px, -88px) scale(1.08) rotate(14deg);
+  28% {
+    transform: translate(-18px, -165px) scale(1.06) rotate(18deg);
   }
-  54% {
-    transform: translate(clamp(-440px, -35vw, -130px), clamp(75px, 17vh, 165px)) scale(1.18) rotate(-12deg);
+  42% {
+    transform: translate(clamp(-570px, -44vw, -165px), -150px) scale(1.04) rotate(-8deg);
   }
-  74% {
-    transform: translate(clamp(-310px, -24vw, -90px), -60px) scale(1.04) rotate(8deg);
+  58% {
+    transform: translate(clamp(-620px, -48vw, -185px), clamp(100px, 25vh, 190px)) scale(1.22) rotate(-22deg);
+  }
+  78% {
+    transform: translate(clamp(-340px, -28vw, -110px), -70px) scale(1.04) rotate(10deg);
   }
   100% {
     transform: translate(0, 0) scale(1) rotate(0deg);
@@ -2525,11 +2531,11 @@ input:focus-visible {
   0% {
     transform: translate(0, 0) scale(1);
   }
-  42% {
-    transform: translate(clamp(120px, 34vw, 430px), clamp(-80px, -18vh, -170px)) scale(1.16);
+  44% {
+    transform: translate(clamp(185px, 48vw, 620px), clamp(-190px, -25vh, -100px)) scale(1.18);
   }
   58% {
-    transform: translate(clamp(100px, 30vw, 390px), clamp(-65px, -15vh, -145px)) scale(1.1);
+    transform: translate(clamp(165px, 44vw, 580px), clamp(-170px, -22vh, -88px)) scale(1.12);
   }
   100% {
     transform: translate(0, 0) scale(1);
@@ -2540,11 +2546,11 @@ input:focus-visible {
   0% {
     transform: translate(0, 0) scale(1);
   }
-  42% {
-    transform: translate(clamp(-430px, -34vw, -120px), clamp(80px, 18vh, 170px)) scale(1.16);
+  44% {
+    transform: translate(clamp(-620px, -48vw, -185px), clamp(100px, 25vh, 190px)) scale(1.18);
   }
   58% {
-    transform: translate(clamp(-390px, -30vw, -100px), clamp(65px, 15vh, 145px)) scale(1.1);
+    transform: translate(clamp(-580px, -44vw, -165px), clamp(88px, 22vh, 170px)) scale(1.12);
   }
   100% {
     transform: translate(0, 0) scale(1);

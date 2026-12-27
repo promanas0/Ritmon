@@ -580,14 +580,14 @@ export function useGameStore() {
       updateSave((prev) => {
         if ((prev.inventory[itemId] ?? 0) <= 0) return prev;
         const target = prev.collection.find((c) => c.instanceId === instanceId);
-        if (!target || target.currentHp >= target.maxHp) return prev;
+        if (!target || (target.currentHp >= target.maxHp && target.status !== 'poison')) return prev;
         used = true;
         return {
           ...prev,
           inventory: { ...prev.inventory, [itemId]: prev.inventory[itemId] - 1 },
           collection: prev.collection.map((c) =>
             c.instanceId === instanceId
-              ? { ...c, currentHp: Math.min(c.maxHp, c.currentHp + item.healAmount!) }
+              ? { ...c, currentHp: Math.min(c.maxHp, c.currentHp + item.healAmount!), status: null }
               : c
           ),
         };
@@ -670,7 +670,7 @@ export function useGameStore() {
       collection: prev.collection.map((c) => {
         const sp = spMap.get(c.speciesId);
         const maxHp = sp ? calcStatsForLevel(sp, c.level, Boolean(c.isUpgraded || c.level >= 50)).maxHp : c.maxHp;
-        return { ...c, maxHp, currentHp: maxHp };
+        return { ...c, maxHp, currentHp: maxHp, status: null };
       }),
     }));
   }, [ritmons, updateSave]);
@@ -745,7 +745,17 @@ export function useGameStore() {
         // 1. Update exact remaining HP & award EXP ONLY to participating Ritmons (ZERO EXP on defeat!)
         let nextCol = prev.collection.map((inst) => {
           const hp = result.updatedTeamHp[inst.instanceId];
-          let updated = hp !== undefined ? { ...inst, currentHp: Math.max(0, Math.min(inst.maxHp, hp)) } : inst;
+          const nextHp = hp !== undefined ? Math.max(0, Math.min(inst.maxHp, hp)) : inst.currentHp;
+          const nextStatus =
+            nextHp <= 0
+              ? null
+              : result.updatedTeamStatus && inst.instanceId in result.updatedTeamStatus
+                ? result.updatedTeamStatus[inst.instanceId]
+                : (inst.status ?? null);
+          let updated =
+            hp !== undefined || result.updatedTeamStatus
+              ? { ...inst, currentHp: nextHp, status: nextStatus }
+              : inst;
           const earnedXp =
             result.outcome === 'lose'
               ? 0

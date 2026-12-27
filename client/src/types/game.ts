@@ -126,6 +126,7 @@ export interface OwnedRitmon {
   xp: number;
   currentHp: number;
   maxHp: number;
+  status?: 'poison' | null;
   learnedMoves?: string[];
   isUpgraded?: boolean;
 }
@@ -323,6 +324,8 @@ export interface BattleResult {
   outcome: 'win' | 'lose' | 'run' | 'captured';
   request: BattleRequest;
   updatedTeamHp: Record<string, number>; // instanceId -> remaining HP
+  /** Persistent Poison status carried out of battle until cured by Potion / Nurse / Heal Pad! */
+  updatedTeamStatus?: Record<string, 'poison' | null>;
   ritmonXpGained: number;
   /** Exact EXP earned per participating Ritmon instanceId (non-participants receive 0; loses give 0!) */
   ritmonXpByInstance?: Record<string, number>;
