@@ -214,6 +214,7 @@ export interface PlayerSave {
   inventory: Record<string, number>;
   collection: OwnedRitmon[];
   activeTeamIds: string[]; // max 3
+  partnerHidden?: boolean;
   hud: HudSettings;
 }
 

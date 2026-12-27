@@ -120,6 +120,25 @@ const NON_SOLID_TYPES = new Set([
 
 const CAVE_MAP_KEYS = new Set(['pehla6', 'pehla10', 'pehla11']);
 
+// Flying / Hovering Ritmons visibly fly/float behind the player with a ground shadow below!
+const FLYING_RITMON_IDS = new Set([
+  'wingy',
+  'beefy',
+  'ghosty',
+  'void',
+  'candy',
+  'jelly',
+  'tentak',
+  'spritewing',
+  'phoenixblaze',
+  'vampress',
+  'ghostblade',
+  'dracor',
+  'ghosty_evo',
+  'void_boss',
+  'guardian_water',
+]);
+
 // First Village (pehla) Lost Daughter Quest coordinates
 const FATHER_TILE = { x: 64, y: 21 };
 const GIRL_HOUSE_TILE = { x: 20, y: 12 }; // Tucked beside House 1!
@@ -400,6 +419,15 @@ export class WorldScene extends Phaser.Scene {
   private fatherPip?: Phaser.GameObjects.Text;
   private followTrail: { x: number; y: number }[] = [];
 
+  // Overworld Partner Ritmon Follower (walks/flies behind player along collision-free walked path!)
+  private partnerTrail: { x: number; y: number }[] = [];
+  private partnerSprite?: Phaser.GameObjects.Sprite;
+  private partnerShadow?: Phaser.GameObjects.Ellipse;
+  private partnerSpeciesId: string | null = null;
+  private partnerFacing: Direction = 'down';
+  private partnerWalkPhase = 0;
+  private partnerLoadingId: string | null = null;
+
   // Hidden tall grass tiles & rustle tracking (ONLY big tall grass patches!)
   private tallGrassTileKeys = new Set<string>();
   private tallGrassSprites = new Map<string, Phaser.GameObjects.Image>();
@@ -524,6 +552,13 @@ export class WorldScene extends Phaser.Scene {
     this.girlPip = undefined;
     this.fatherPip = undefined;
     this.followTrail = [];
+    this.partnerTrail = [];
+    this.partnerSprite = undefined;
+    this.partnerShadow = undefined;
+    this.partnerSpeciesId = null;
+    this.partnerFacing = 'down';
+    this.partnerWalkPhase = 0;
+    this.partnerLoadingId = null;
     this.tallGrassTileKeys.clear();
     this.tallGrassSprites.clear();
     this.healPads = [];
@@ -640,6 +675,22 @@ export class WorldScene extends Phaser.Scene {
     void this.fetchMapJson(this.descriptor.key).then((json) => {
       if (json && !this.sceneShutdown) mountMap(json);
     });
+  }
+
+  /** Exact display scale for both upgraded 64x64 Dlicom pixel heroes and 32x32 legacy outfits. */
+  private charScale(texKey: string): number {
+    if (!this.textures.exists(texKey)) return 1.2;
+    const frame = this.textures.get(texKey).get(0);
+    const fw = frame?.width ?? 32;
+    return fw >= 56 ? 0.64 : 1.2;
+  }
+
+  /** Exact display scale for overworld Ritmon PNGs (64x64 crisp or legacy 32x32). */
+  private owScale(texKey: string, targetPx: number): number {
+    if (!this.textures.exists(texKey)) return 1;
+    const src = this.textures.get(texKey).getSourceImage() as { width?: number } | null;
+    const w = src?.width && src.width > 0 ? src.width : 32;
+    return targetPx / w;
   }
 
   private buildWorld(cacheKey: string, mapJson: TiledJsonStub): void {
@@ -763,9 +814,10 @@ export class WorldScene extends Phaser.Scene {
         const aura = this.add.circle(bx, by, 18, 0xfacc15, 0.22).setDepth(4.9);
         this.tweens.add({ targets: aura, scale: 1.28, alpha: 0.38, duration: 750, yoyo: true, repeat: -1 });
 
+        const beefyKey = this.textures.exists('ow_beefy') ? 'ow_beefy' : 'icon_wild_honey';
         const beefySpr = this.add
-          .image(bx, by - 2, this.textures.exists('ow_beefy') ? 'ow_beefy' : 'icon_wild_honey')
-          .setScale(1.3)
+          .image(bx, by - 2, beefyKey)
+          .setScale(this.owScale(beefyKey, 42))
           .setDepth(5.8);
         this.tweens.add({ targets: beefySpr, y: by - 8, duration: 550, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
@@ -892,7 +944,7 @@ export class WorldScene extends Phaser.Scene {
             : BROTHER_LEO_TILE.y * 32 + 16;
 
       this.leoShadow = this.add.ellipse(startLeoX, startLeoY + 15, 22, 9, 0x000000, 0.36).setDepth(4.5);
-      this.leoSprite = this.add.sprite(startLeoX, startLeoY, 'dlicom_green', 0).setScale(1.2).setDepth(5.6);
+      this.leoSprite = this.add.sprite(startLeoX, startLeoY, 'dlicom_green', 0).setScale(this.charScale('dlicom_green')).setDepth(5.6);
       this.leoLabel = this.add
         .text(startLeoX, startLeoY - 23, 'Brother Leo', {
           fontFamily: 'Segoe UI, sans-serif',
@@ -954,9 +1006,10 @@ export class WorldScene extends Phaser.Scene {
           const mx = BROTHER_LEO_TILE.x * 32 + 16 + m.dx;
           const my = BROTHER_LEO_TILE.y * 32 + 16 + m.dy;
           const sh = this.add.ellipse(mx, my + 10, 20, 7, 0x000000, 0.36).setDepth(4.8);
+          const monKey = this.textures.exists(m.key) ? m.key : 'ow_rocky';
           const spr = this.add
-            .image(mx, my - 2, this.textures.exists(m.key) ? m.key : 'ow_rocky')
-            .setScale(1.15)
+            .image(mx, my - 2, monKey)
+            .setScale(this.owScale(monKey, 38))
             .setDepth(5.7);
           this.tweens.add({ targets: spr, y: my - 7, duration: 520, yoyo: true, repeat: -1 });
           const lbl = this.add
@@ -1309,7 +1362,7 @@ export class WorldScene extends Phaser.Scene {
       if (save.jungleBoyQuest === 'completed' && this.textures.exists('ow_lilbloom')) {
         this.boyPartnerSprite = this.add
           .image(boyStartX + 26, boyStartY + 4, 'ow_lilbloom')
-          .setScale(1.05)
+          .setScale(this.owScale('ow_lilbloom', 34))
           .setDepth(5.6);
         this.tweens.add({ targets: this.boyPartnerSprite, y: boyStartY - 2, duration: 580, yoyo: true, repeat: -1 });
       }
@@ -1386,9 +1439,10 @@ export class WorldScene extends Phaser.Scene {
       if (!ghostCalmed) {
         const aura = this.add.circle(gx, gy + 10, 22, 0xa855f7, 0.28).setDepth(5.2);
         this.tweens.add({ targets: aura, scale: 1.28, alpha: 0.1, duration: 760, yoyo: true, repeat: -1 });
+        const ghostKey = this.textures.exists('ow_ghosty') ? 'ow_ghosty' : 'npc_mystic';
         const ghostSpr = this.add
-          .image(gx, gy + 6, this.textures.exists('ow_ghosty') ? 'ow_ghosty' : 'npc_mystic')
-          .setScale(1.36)
+          .image(gx, gy + 6, ghostKey)
+          .setScale(this.owScale(ghostKey, 44))
           .setDepth(6.1);
         this.tweens.add({ targets: ghostSpr, y: gy - 2, duration: 660, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         const ghostTag = this.add
@@ -1455,7 +1509,7 @@ export class WorldScene extends Phaser.Scene {
       this.tweens.add({ targets: this.masterVancePip, y: vy - 45, duration: 640, yoyo: true, repeat: -1 });
 
       if (save.ghostEscortQuest === 'completed' && this.textures.exists('ow_ghosty')) {
-        const reunitedGhost = this.add.image(vx + 30, vy - 2, 'ow_ghosty').setScale(1.18).setDepth(5.8);
+        const reunitedGhost = this.add.image(vx + 30, vy - 2, 'ow_ghosty').setScale(this.owScale('ow_ghosty', 38)).setDepth(5.8);
         this.tweens.add({ targets: reunitedGhost, y: vy - 9, duration: 650, yoyo: true, repeat: -1 });
       }
 
@@ -1604,9 +1658,10 @@ export class WorldScene extends Phaser.Scene {
         const ghy = MAP4_CAVE_GHOST_POS.y;
         const aura = this.add.circle(ghx, ghy, 24, 0xa855f7, 0.24).setDepth(5.3);
         this.tweens.add({ targets: aura, scale: 1.25, alpha: 0.08, duration: 750, yoyo: true, repeat: -1 });
+        const caveGhostKey = this.textures.exists('ow_ghosty') ? 'ow_ghosty' : 'npc_mystic';
         const ghostSpr = this.add
-          .image(ghx, ghy - 4, this.textures.exists('ow_ghosty') ? 'ow_ghosty' : 'npc_mystic')
-          .setScale(1.38)
+          .image(ghx, ghy - 4, caveGhostKey)
+          .setScale(this.owScale(caveGhostKey, 44))
           .setDepth(6.2);
         this.tweens.add({ targets: ghostSpr, y: ghy - 12, duration: 680, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         const ghostTag = this.add
@@ -2174,13 +2229,16 @@ export class WorldScene extends Phaser.Scene {
     this.prevPlayerX = safeX;
     this.prevPlayerY = safeY;
     this.followTrail = [{ x: safeX, y: safeY }];
+    this.partnerTrail = [{ x: safeX, y: safeY }];
 
+    const pScale = this.charScale(this.outfitId);
+    const is64 = pScale < 0.9;
     this.player = this.physics.add.sprite(safeX, safeY, this.outfitId, 0);
-    this.player.setScale(1.2);
+    this.player.setScale(pScale);
     this.player.setDepth(6);
     this.player.setCollideWorldBounds(true);
-    this.player.body?.setSize(16, 11);
-    this.player.body?.setOffset(8, 20);
+    this.player.body?.setSize(is64 ? 30 : 16, is64 ? 22 : 11);
+    this.player.body?.setOffset(is64 ? 17 : 8, is64 ? 40 : 20);
     this.player.play(`${this.outfitId}_idle_${this.facing}`);
 
     this.physics.add.collider(this.player, colliders);
@@ -3253,9 +3311,10 @@ export class WorldScene extends Phaser.Scene {
   private spawnGhostFollower(x: number, y: number): void {
     if (this.ghostFollowerSprite) return;
     this.ghostFollowerAura = this.add.circle(x, y, 18, 0xc084fc, 0.24).setDepth(5.2);
+    const fGhostKey = this.textures.exists('ow_ghosty') ? 'ow_ghosty' : 'npc_mystic';
     this.ghostFollowerSprite = this.add
-      .image(x, y - 4, this.textures.exists('ow_ghosty') ? 'ow_ghosty' : 'npc_mystic')
-      .setScale(1.18)
+      .image(x, y - 4, fGhostKey)
+      .setScale(this.owScale(fGhostKey, 38))
       .setDepth(5.9);
     this.ghostFollowerLabel = this.add
       .text(x, y - 28, '👻 Ghosty (Safe Aura)', {
@@ -3904,11 +3963,11 @@ export class WorldScene extends Phaser.Scene {
     const owKey = `ow_${sp.id}`;
     let popSpr: Phaser.GameObjects.Image | undefined;
     if (this.textures.exists(owKey)) {
-      popSpr = this.add.image(waterX, waterY, owKey).setScale(0.35).setDepth(24);
+      popSpr = this.add.image(waterX, waterY, owKey).setScale(this.owScale(owKey, 12)).setDepth(24);
       this.tweens.add({
         targets: popSpr,
         y: waterY - 26,
-        scale: 1.4,
+        scale: this.owScale(owKey, 46),
         duration: 380,
         ease: 'Back.easeOut',
       });
@@ -4178,7 +4237,7 @@ export class WorldScene extends Phaser.Scene {
         boyInt.label = 'Talk to Little Boy Toby';
       }
       if (!this.boyPartnerSprite && this.textures.exists('ow_lilbloom')) {
-        this.boyPartnerSprite = this.add.image(bx + 26, by + 4, 'ow_lilbloom').setScale(1.05).setDepth(5.6);
+        this.boyPartnerSprite = this.add.image(bx + 26, by + 4, 'ow_lilbloom').setScale(this.owScale('ow_lilbloom', 34)).setDepth(5.6);
         this.tweens.add({ targets: this.boyPartnerSprite, y: by - 2, duration: 580, yoyo: true, repeat: -1 });
       }
       this.dismissDialogue();
@@ -4346,11 +4405,13 @@ export class WorldScene extends Phaser.Scene {
       });
     } else {
       const fallbackKey = this.textures.exists(textureKey) ? textureKey : 'dlicom_green';
+      const fScale = this.charScale(fallbackKey);
+      const is64 = fScale < 0.9;
       const spr = this.physics.add.staticSprite(x, y, fallbackKey, 0);
-      spr.setScale(1.2);
+      spr.setScale(fScale);
       spr.setDepth(5);
-      spr.body?.setSize(20, 14);
-      spr.body?.setOffset(6, 18);
+      spr.body?.setSize(is64 ? 36 : 20, is64 ? 26 : 14);
+      spr.body?.setOffset(is64 ? 14 : 6, is64 ? 36 : 18);
       spr.refreshBody();
       colliders.add(spr);
     }
@@ -4562,11 +4623,11 @@ export class WorldScene extends Phaser.Scene {
     const owKey = `ow_${encounter.speciesId}`;
     let popSprite: Phaser.GameObjects.Image | undefined;
     if (this.textures.exists(owKey)) {
-      popSprite = this.add.image(px, py - 8, owKey).setScale(0.3).setDepth(22);
+      popSprite = this.add.image(px, py - 8, owKey).setScale(this.owScale(owKey, 10)).setDepth(22);
       this.tweens.add({
         targets: popSprite,
         y: py - 24,
-        scale: 1.35,
+        scale: this.owScale(owKey, 46),
         duration: 360,
         ease: 'Back.easeOut',
       });
@@ -5128,6 +5189,7 @@ export class WorldScene extends Phaser.Scene {
       });
     }
     this.syncRemotePlayers();
+    this.updatePartnerFollower(time, this.game.loop.delta || 16.67, save);
 
     // 0-ARENA-PVP: Inside any Battle Arena, walking close to an opposing player AUTO-STARTS a PvP Duel!
     // (In 20P Battle Royale, ANY alive player can battle ANY other alive player; Spectators never trigger duels!)
@@ -5653,6 +5715,150 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * Keeps the player's #1 lead Ritmon walking or flying right behind them along the player's
+   * exact walked breadcrumb trail (so it NEVER clips through trees, houses, rocks, or walls!).
+   * Respects the Bag's Show/Hide Partner toggle (`save.partnerHidden`) in real time.
+   */
+  private updatePartnerFollower(time: number, delta: number, save: PlayerSave): void {
+    if (!this.player || this.sceneShutdown) return;
+    const leadId = save.activeTeamIds[0];
+    const leadInst = leadId ? save.collection.find((c) => c.instanceId === leadId) : undefined;
+    const speciesId = leadInst?.speciesId ?? null;
+
+    // Hide cleanly when toggled off in Bag, no starter yet, or spectator in arena
+    if (!speciesId || save.partnerHidden || this.getBridge().isSpectator) {
+      if (this.partnerSprite) this.partnerSprite.setVisible(false);
+      if (this.partnerShadow) this.partnerShadow.setVisible(false);
+      return;
+    }
+
+    // Record player's collision-free walked positions every 4px
+    const last = this.partnerTrail[this.partnerTrail.length - 1];
+    if (!last || Phaser.Math.Distance.Between(last.x, last.y, this.player.x, this.player.y) >= 4) {
+      this.partnerTrail.push({ x: this.player.x, y: this.player.y });
+      if (this.partnerTrail.length > 42) this.partnerTrail.shift();
+    }
+
+    // Pick a breadcrumb ~30px behind the player along the walked path (always valid non-colliding ground!)
+    let targetX = this.player.x;
+    let targetY = this.player.y;
+    let accum = 0;
+    let found = false;
+    for (let i = this.partnerTrail.length - 1; i > 0; i--) {
+      const a = this.partnerTrail[i];
+      const b = this.partnerTrail[i - 1];
+      const seg = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
+      if (accum + seg >= 30) {
+        const remain = 30 - accum;
+        const frac = seg > 0.01 ? remain / seg : 0;
+        targetX = Phaser.Math.Linear(a.x, b.x, frac);
+        targetY = Phaser.Math.Linear(a.y, b.y, frac);
+        found = true;
+        break;
+      }
+      accum += seg;
+    }
+    if (!found) {
+      const offX = this.facing === 'left' ? 28 : this.facing === 'right' ? -28 : 0;
+      const offY = this.facing === 'up' ? 26 : this.facing === 'down' ? -26 : 0;
+      targetX = this.player.x + offX;
+      targetY = this.player.y + offY;
+    }
+
+    const walkKey = `walk_${speciesId}`;
+    const hasWalkSheet = this.textures.exists(walkKey);
+    const owKey = `ow_${speciesId}`;
+
+    // Lazy-load crisp 64x64 overworld sprite if not yet in Phaser cache!
+    if (!hasWalkSheet && !this.textures.exists(owKey)) {
+      if (this.partnerLoadingId !== speciesId) {
+        this.partnerLoadingId = speciesId;
+        const sp = this.getBridge().ritmons.find((r) => r.id === speciesId);
+        if (sp) {
+          const url = `/${sp.overworldSprite.replace(/^public\//, '')}`;
+          this.load.image(owKey, url);
+          this.load.once(Phaser.Loader.Events.COMPLETE, () => {
+            if (this.partnerLoadingId === speciesId) this.partnerLoadingId = null;
+          });
+          this.load.start();
+        }
+      }
+      return;
+    }
+
+    const texToUse = hasWalkSheet ? walkKey : owKey;
+    const isFlying = FLYING_RITMON_IDS.has(speciesId);
+
+    // Create or swap partner sprite when lead Ritmon changes!
+    if (!this.partnerSprite || this.partnerSpeciesId !== speciesId) {
+      this.partnerSprite?.destroy();
+      this.partnerShadow?.destroy();
+      this.partnerSpeciesId = speciesId;
+      this.partnerShadow = this.add.ellipse(targetX, targetY + 13, isFlying ? 18 : 22, 7, 0x000000, 0.36).setDepth(5.15);
+      const scale = hasWalkSheet ? 0.56 : this.owScale(owKey, 34);
+      this.partnerSprite = this.add.sprite(targetX, targetY, texToUse, 0).setScale(scale).setDepth(5.75);
+      if (hasWalkSheet && this.anims.exists(`idle_${speciesId}_down`)) {
+        this.partnerSprite.play(`idle_${speciesId}_down`);
+      }
+    }
+
+    this.partnerSprite.setVisible(true);
+    this.partnerShadow?.setVisible(true);
+
+    // Smoothly step toward target trail point
+    const curX = this.partnerShadow ? this.partnerShadow.x : this.partnerSprite.x;
+    const curY = this.partnerShadow ? this.partnerShadow.y - 13 : this.partnerSprite.y;
+    const dx = targetX - curX;
+    const dy = targetY - curY;
+    const dist = Math.hypot(dx, dy);
+
+    const lerpRate = Math.min(1, (delta / 16.67) * 0.22);
+    const nx = dist > 96 ? targetX : Phaser.Math.Linear(curX, targetX, lerpRate);
+    const ny = dist > 96 ? targetY : Phaser.Math.Linear(curY, targetY, lerpRate);
+    const moving = dist > 2.2;
+
+    if (moving) {
+      this.partnerWalkPhase += delta * 0.015;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        this.partnerFacing = dx >= 0 ? 'right' : 'left';
+      } else {
+        this.partnerFacing = dy >= 0 ? 'down' : 'up';
+      }
+    }
+
+    // Keep shadow planted on the ground while flying/hovering Ritmons glide smoothly in mid-air!
+    this.partnerShadow?.setPosition(nx, ny + 13);
+    if (isFlying) {
+      const flyLift = -9 + Math.sin(time * 0.0075) * 4.2;
+      this.partnerSprite.setPosition(nx, ny + flyLift);
+      this.partnerSprite.setAngle(moving ? (this.partnerFacing === 'right' ? 6 : this.partnerFacing === 'left' ? -6 : 0) : Math.sin(time * 0.005) * 3);
+      if (this.partnerShadow) {
+        const sPulse = 0.85 + Math.sin(time * 0.0075) * 0.12;
+        this.partnerShadow.setScale(sPulse, sPulse);
+      }
+    } else {
+      // Ground walking Ritmons: crisp foot-hop if static PNG, or smooth grounded stride if 4x4 walk sheet!
+      const stepBob = !hasWalkSheet && moving ? Math.abs(Math.sin(this.partnerWalkPhase)) * -5 : 0;
+      this.partnerSprite.setPosition(nx, ny + stepBob);
+      this.partnerSprite.setAngle(!hasWalkSheet && moving ? Math.sin(this.partnerWalkPhase) * 5 : 0);
+    }
+
+    // Dynamic depth so partner draws naturally behind or in front of the player depending on Y!
+    this.partnerSprite.setDepth(ny > this.player.y ? 6.15 : 5.75);
+
+    if (hasWalkSheet) {
+      const animKey = moving ? `walk_${speciesId}_${this.partnerFacing}` : `idle_${speciesId}_${this.partnerFacing}`;
+      if (this.anims.exists(animKey) && this.partnerSprite.anims.currentAnim?.key !== animKey) {
+        this.partnerSprite.play(animKey, true);
+      }
+    } else {
+      // Flip static PNG left/right cleanly to match travel direction
+      if (this.partnerFacing === 'left') this.partnerSprite.setFlipX(true);
+      else if (this.partnerFacing === 'right') this.partnerSprite.setFlipX(false);
+    }
+  }
+
   private syncRemotePlayers(): void {
     const bridge = this.getBridge();
     const list = bridge.getRemotePlayers?.() ?? [];
@@ -5667,7 +5873,7 @@ export class WorldScene extends Phaser.Scene {
       let entry = this.remoteSprites.get(p.userId);
       if (!entry) {
         const shadow = this.add.ellipse(p.x, p.y + 15, 24, 9, 0x000000, 0.42).setDepth(5.2);
-        const sprite = this.add.sprite(p.x, p.y, safeOutfit, 0).setScale(1.2).setDepth(6.2);
+        const sprite = this.add.sprite(p.x, p.y, safeOutfit, 0).setScale(this.charScale(safeOutfit)).setDepth(6.2);
         const label = this.add
           .text(p.x, p.y - 29, `● ${p.displayName} Lv.${p.level}`, {
             fontFamily: 'Segoe UI, sans-serif',
@@ -5688,6 +5894,7 @@ export class WorldScene extends Phaser.Scene {
       if (entry.outfitId !== safeOutfit) {
         entry.outfitId = safeOutfit;
         entry.sprite.setTexture(safeOutfit);
+        entry.sprite.setScale(this.charScale(safeOutfit));
       }
 
       const nx = Phaser.Math.Linear(entry.sprite.x, p.x, 0.28);

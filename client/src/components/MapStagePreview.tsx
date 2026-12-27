@@ -162,13 +162,15 @@ export function MapStagePreview({ outfit, partnerRitmon, fullscreen = false, com
 
       // Standing straight idle hero — drag horizontally anywhere on stage to spin 360°!
       if (heroImg.complete && heroImg.naturalWidth > 0) {
+        const fw = Math.round(heroImg.naturalWidth / 4);
+        const fh = Math.round(heroImg.naturalHeight / 4);
         const row = DIR_ROW[direction];
         ctx.drawImage(
           heroImg,
           0,
-          row * 32,
-          32,
-          32,
+          row * fh,
+          fw,
+          fh,
           Math.round(cx - heroSize / 2),
           Math.round(cy - heroSize + 16),
           heroSize,

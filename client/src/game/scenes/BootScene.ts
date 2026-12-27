@@ -41,6 +41,12 @@ const ALL_TILESETS = [
   'tilesets/image-bd07f98aedc1acf867e1ac672e507a2ad8321ccf3063af8722c188d00ce3d90b.png',
 ] as const;
 
+// Outfits upgraded to crisp 64x64 high-detail pixel art!
+const HD_64PX_OUTFITS = new Set(['dlicom_blue', 'dlicom_green', 'dlicom_purple', 'dlicom_orange']);
+
+// Ritmons with full 4-direction 64x64 Nano Banana walk/fly spritesheets (4x4: Down, Left, Right, Up)
+const RITMON_WALK_SHEETS = ['lilbloom', 'firebud'] as const;
+
 export class BootScene extends Phaser.Scene {
   constructor() {
     super({ key: 'BootScene' });
@@ -48,15 +54,23 @@ export class BootScene extends Phaser.Scene {
 
   preload(): void {
     for (const outfit of DEFAULT_OUTFITS) {
+      const fSize = HD_64PX_OUTFITS.has(outfit.id) ? 64 : 32;
       this.load.spritesheet(outfit.id, outfit.spriteSheet, {
-        frameWidth: 32,
-        frameHeight: 32,
+        frameWidth: fSize,
+        frameHeight: fSize,
       });
       this.load.spritesheet(`${outfit.id}_fishing`, `/sprites/characters/fishing/${outfit.id}_fishing.png`, {
         frameWidth: 64,
         frameHeight: 64,
       });
       this.load.spritesheet(`${outfit.id}_axe`, `/sprites/characters/axe/${outfit.id}_axe.png`, {
+        frameWidth: 64,
+        frameHeight: 64,
+      });
+    }
+
+    for (const rid of RITMON_WALK_SHEETS) {
+      this.load.spritesheet(`walk_${rid}`, `/sprites/ritmons/sheets/${rid}_walk.png`, {
         frameWidth: 64,
         frameHeight: 64,
       });
@@ -251,6 +265,31 @@ export class BootScene extends Phaser.Scene {
           this.anims.create({
             key: idleKey,
             frames: [{ key: outfit.id, frame: start }],
+            frameRate: 1,
+          });
+        }
+      }
+    }
+
+    for (const rid of RITMON_WALK_SHEETS) {
+      const sheetKey = `walk_${rid}`;
+      if (!this.textures.exists(sheetKey)) continue;
+      for (const dir of dirs) {
+        const start = dir.row * 4;
+        const wk = `${sheetKey}_${dir.key}`;
+        if (!this.anims.exists(wk)) {
+          this.anims.create({
+            key: wk,
+            frames: this.anims.generateFrameNumbers(sheetKey, { start, end: start + 3 }),
+            frameRate: 8,
+            repeat: -1,
+          });
+        }
+        const ik = `idle_${rid}_${dir.key}`;
+        if (!this.anims.exists(ik)) {
+          this.anims.create({
+            key: ik,
+            frames: [{ key: sheetKey, frame: start }],
             frameRate: 1,
           });
         }

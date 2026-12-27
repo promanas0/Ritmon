@@ -160,7 +160,8 @@ export function BattleOverlay({
   const [pvpWaiting, setPvpWaiting] = useState(false);
   const [panel, setPanel] = useState<'moves' | 'bag' | 'team'>('moves');
   const [busy, setBusy] = useState(true);
-  const [sendoutStage, setSendoutStage] = useState<'hero' | 'orb' | 'pop' | 'done'>('hero');
+  const [sendoutStage, setSendoutStage] = useState<'enter' | 'done'>('enter');
+  const [attackPoseIds, setAttackPoseIds] = useState<Record<string, boolean>>({});
   const [expToast, setExpToast] = useState<string | null>(null);
   // Track which player Ritmons ACTUALLY participated against the current enemy Ritmon (only participants earn EXP!)
   const participatedCurEnemyRef = useRef<Set<string>>(
@@ -241,21 +242,28 @@ export function BattleOverlay({
   const pushLog = (_line: string) => {};
   const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
+  // Detect optional Nano Banana dynamic Fight Attack Pose sprites for current player & enemy Ritmons!
+  useEffect(() => {
+    const ids = [pMon?.species.id, eMon?.species.id].filter((x): x is string => Boolean(x));
+    for (const id of ids) {
+      if (attackPoseIds[id] !== undefined) continue;
+      const probe = new Image();
+      probe.onload = () => setAttackPoseIds((prev) => ({ ...prev, [id]: true }));
+      probe.onerror = () => setAttackPoseIds((prev) => ({ ...prev, [id]: false }));
+      probe.src = `/sprites/ritmons/sheets/${id}_attack.png`;
+    }
+  }, [pMon?.species.id, eMon?.species.id, attackPoseIds]);
+
   const playSendOutAnimation = async (monName: string) => {
     setBusy(true);
-    setSendoutStage('hero');
-    pushLog(`${save.displayName}: "Go, ${monName}! I choose you!"`);
-    // Speak FIRST while Hero stands ready — BEFORE throwing the orb & popping the Ritmon out!
+    setSendoutStage('enter');
+    soundFx.playSummon();
+    pushLog(`${save.displayName}: "Go, ${monName}!"`);
     if (voicePack.isEnabled()) {
       await voicePack.speakChooseRitmon(monName, true);
     } else {
-      await wait(320);
+      await wait(360);
     }
-    setSendoutStage('orb');
-    soundFx.playSummon();
-    await wait(320);
-    setSendoutStage('pop');
-    await wait(340);
     setSendoutStage('done');
     setBusy(false);
   };
@@ -265,26 +273,19 @@ export function BattleOverlay({
     let alive = true;
     (async () => {
       setBusy(true);
-      setSendoutStage('hero');
+      setSendoutStage('enter');
+      soundFx.playSummon();
       // Pre-warm the 4 active move calls in background for instant 0ms battle commands!
       voicePack.prewarmBattleLines(
         pMon.species.name,
         pMon.moveIds.map((id) => moves.find((m) => m.id === id)?.name ?? id)
       );
-      pushLog(`${save.displayName}: "Go, ${pMon.species.name}! I choose you!"`);
-      // Hero speaks "Go, <Ritmon>! I choose you!" FIRST before the Ritmon appears!
+      pushLog(`${save.displayName}: "Go, ${pMon.species.name}!"`);
       if (voicePack.isEnabled()) {
         await voicePack.speakChooseRitmon(pMon.species.name, false);
       } else {
-        await wait(340);
+        await wait(360);
       }
-      if (!alive) return;
-      setSendoutStage('orb');
-      soundFx.playSummon();
-      await wait(320);
-      if (!alive) return;
-      setSendoutStage('pop');
-      await wait(340);
       if (!alive) return;
       setSendoutStage('done');
       setBusy(false);
@@ -1447,46 +1448,20 @@ export function BattleOverlay({
                 />
               )}
 
-              {sendoutStage !== 'done' && (
-                <img
-                  src={
-                    sendoutStage === 'hero'
-                      ? `/sprites/characters/throw/${outfit.id}_ready.png`
-                      : `/sprites/characters/throw/${outfit.id}_release.png`
-                  }
-                  onError={(e) => {
-                    e.currentTarget.src = outfit.fullArt;
-                  }}
-                  alt={save.displayName}
-                  width={168}
-                  height={168}
-                  className={`pixel-art sendout-hero ${
-                    sendoutStage === 'orb'
-                      ? 'sendout-hero--release'
-                      : sendoutStage === 'pop'
-                        ? 'sendout-hero--throw'
-                        : 'sendout-hero--ready'
-                  }`}
-                />
-              )}
-
-              {sendoutStage === 'orb' && (
-                <img src="/sprites/icons/rit_orb.png" alt="" width={44} height={44} className="pixel-art sendout-orb" />
-              )}
-
-              {sendoutStage === 'pop' && <div className="sendout-flash" />}
-
-              {(sendoutStage === 'pop' || sendoutStage === 'done') && (
-                <img
-                  src={`/${pMon.species.battleSprite.replace(/^public\//, '')}`}
-                  alt={pMon.species.name}
-                  width={pMon.isUpgraded ? 186 : 158}
-                  height={pMon.isUpgraded ? 186 : 158}
-                  className={`pixel-art battle-mon-img battle-mon-idle-flip ${
-                    sendoutStage === 'pop' ? 'sendout-mon-pop' : ''
-                  } ${pMon.isUpgraded ? 'battle-mon-upgraded' : ''}`}
-                />
-              )}
+              {/* Partner Ritmon steps directly onto the battlefield from behind the player (NO Ritmon Ball throw!) */}
+              <img
+                src={
+                  (lungeActor?.actor === 'player' || castActor?.actor === 'player') && attackPoseIds[pMon.species.id]
+                    ? `/sprites/ritmons/sheets/${pMon.species.id}_attack.png`
+                    : `/${pMon.species.battleSprite.replace(/^public\//, '')}`
+                }
+                alt={pMon.species.name}
+                width={pMon.isUpgraded ? 186 : 158}
+                height={pMon.isUpgraded ? 186 : 158}
+                className={`pixel-art battle-mon-img battle-mon-idle-flip ${
+                  sendoutStage === 'enter' ? 'sendout-mon-pop' : ''
+                } ${pMon.isUpgraded ? 'battle-mon-upgraded' : ''}`}
+              />
 
               {activeVfx?.target === 'player' && (
                 <>
@@ -1625,7 +1600,11 @@ export function BattleOverlay({
                 />
               )}
               <img
-                src={`/${eMon.species.battleSprite.replace(/^public\//, '')}`}
+                src={
+                  (lungeActor?.actor === 'enemy' || castActor?.actor === 'enemy') && attackPoseIds[eMon.species.id]
+                    ? `/sprites/ritmons/sheets/${eMon.species.id}_attack.png`
+                    : `/${eMon.species.battleSprite.replace(/^public\//, '')}`
+                }
                 alt={eMon.species.name}
                 width={eMon.isUpgraded ? 182 : 154}
                 height={eMon.isUpgraded ? 182 : 154}

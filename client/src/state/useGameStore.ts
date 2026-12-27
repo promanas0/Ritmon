@@ -190,6 +190,7 @@ function createFallbackSave(): PlayerSave {
     },
     collection: [],
     activeTeamIds: [],
+    partnerHidden: false,
     hud: {
       showMinimap: true,
       showControlsHint: true,
@@ -255,6 +256,7 @@ function normalizeSave(raw?: Partial<PlayerSave>): PlayerSave {
     hud: { ...base.hud, ...(raw.hud ?? {}) },
     collection: col,
     activeTeamIds: team,
+    partnerHidden: Boolean(raw.partnerHidden),
     discoveredAreas: raw.discoveredAreas?.length ? raw.discoveredAreas : base.discoveredAreas,
   };
 }
@@ -1218,6 +1220,18 @@ export function useGameStore() {
     [persistToServer]
   );
 
+  const setPartnerHidden = useCallback(
+    (hidden: boolean) => {
+      setSave((prev) => {
+        const next: PlayerSave = { ...prev, partnerHidden: hidden };
+        if (userRef.current) writeCachedSession(userRef.current, next);
+        persistToServer(next, 250);
+        return next;
+      });
+    },
+    [persistToServer]
+  );
+
   const currentOutfit = DEFAULT_OUTFITS.find((o) => o.id === save.outfitId) ?? DEFAULT_OUTFITS[0];
 
   return {
@@ -1243,6 +1257,7 @@ export function useGameStore() {
     chooseStarter,
     toggleActiveTeam,
     reorderActiveTeam,
+    setPartnerHidden,
     buyItem,
     consumeInventoryItem,
     useHealItemOutOfBattle,

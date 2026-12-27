@@ -38,9 +38,11 @@ export function CharacterPreview({ outfit }: CharacterPreviewProps) {
       ctx.fill();
 
       if (img.complete && img.naturalWidth > 0) {
+        const fw = Math.round(img.naturalWidth / 4);
+        const fh = Math.round(img.naturalHeight / 4);
         const row = DIR_ROW[direction];
         const col = animating ? frame % 4 : 0;
-        ctx.drawImage(img, col * 32, row * 32, 32, 32, 16, 8, 128, 128);
+        ctx.drawImage(img, col * fw, row * fh, fw, fh, 16, 8, 128, 128);
       }
     };
 

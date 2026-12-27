@@ -18,6 +18,7 @@ interface ItemShopOverlayProps {
   ) => { ok: boolean; leveledUp: boolean; newLevel: number; xpAdded: number };
   onUseEscapeRope?: () => void;
   onReorderTeam?: (orderedIds: string[]) => void;
+  onTogglePartnerHidden?: (hidden: boolean) => void;
   onClose: () => void;
 }
 
@@ -42,6 +43,7 @@ export function ItemShopOverlay({
   onUseExpPotion,
   onUseEscapeRope,
   onReorderTeam,
+  onTogglePartnerHidden,
   onClose,
 }: ItemShopOverlayProps) {
   const [notice, setNotice] = useState<string>(
@@ -133,23 +135,51 @@ export function ItemShopOverlay({
             </button>
           </div>
         ) : (
-          <div className="auth-tabs" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', maxInlineSize: '340px' }}>
-            <button
-              type="button"
-              className="auth-tab"
-              aria-selected={bagSection === 'ritmons'}
-              onClick={() => setBagSection('ritmons')}
-            >
-              🐾 Ritmons ({activeTeam.length})
-            </button>
-            <button
-              type="button"
-              className="auth-tab"
-              aria-selected={bagSection === 'items'}
-              onClick={() => setBagSection('items')}
-            >
-              🎒 Items
-            </button>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div className="auth-tabs" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', maxInlineSize: '320px', flex: '1 1 220px' }}>
+              <button
+                type="button"
+                className="auth-tab"
+                aria-selected={bagSection === 'ritmons'}
+                onClick={() => setBagSection('ritmons')}
+              >
+                🐾 Ritmons ({activeTeam.length})
+              </button>
+              <button
+                type="button"
+                className="auth-tab"
+                aria-selected={bagSection === 'items'}
+                onClick={() => setBagSection('items')}
+              >
+                🎒 Items
+              </button>
+            </div>
+            {onTogglePartnerHidden && activeTeam.length > 0 && (
+              <button
+                type="button"
+                className="rpg-btn"
+                style={{
+                  padding: '0.32rem 0.65rem',
+                  fontSize: '0.72rem',
+                  borderColor: save.partnerHidden ? '#64748b' : '#4ade80',
+                  color: save.partnerHidden ? '#cbd5e1' : '#86efac',
+                  background: save.partnerHidden ? 'rgba(30,41,59,0.85)' : 'rgba(20,83,45,0.65)',
+                }}
+                onClick={() => {
+                  const nextHidden = !save.partnerHidden;
+                  soundFx.playUiConfirm();
+                  onTogglePartnerHidden(nextHidden);
+                  setNotice(
+                    nextHidden
+                      ? 'Partner Ritmon hidden! Tap again anytime to call it back out.'
+                      : 'Partner Ritmon is now walking outside behind you!'
+                  );
+                }}
+                title="Show or hide your lead Ritmon walking behind you in the world"
+              >
+                {save.partnerHidden ? '🙈 Show Partner' : '🐾 Hide Partner'}
+              </button>
+            )}
           </div>
         )}
 

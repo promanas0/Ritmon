@@ -122,6 +122,7 @@ export function App() {
     chooseStarter,
     toggleActiveTeam,
     reorderActiveTeam,
+    setPartnerHidden,
     buyItem,
     consumeInventoryItem,
     useHealItemOutOfBattle,
@@ -1021,6 +1022,7 @@ export function App() {
           onUseHeal={useHealItemOutOfBattle}
           onUseExpPotion={useExpPotionOutOfBattle}
           onReorderTeam={reorderActiveTeam}
+          onTogglePartnerHidden={setPartnerHidden}
           onClose={() => setShopMode(null)}
         />
       )}
