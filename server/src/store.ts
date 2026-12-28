@@ -644,25 +644,6 @@ export async function updateUserSave(
   return user;
 }
 
-/** Permanently deletes a player's account & associated social data (Google Play Store mandatory compliance). */
-export async function deleteUserAccount(userId: string): Promise<boolean> {
-  userCache.delete(userId);
-  playerDirCache = playerDirCache.filter((p) => p.id !== userId);
-  if (supabase) {
-    await supabase.from('ritmon_friendships').delete().or(`requester_id.eq.${userId},addressee_id.eq.${userId}`);
-    await supabase.from('ritmon_chat_messages').delete().or(`sender_id.eq.${userId},target_user_id.eq.${userId}`);
-    const { error } = await supabase.from('ritmon_users').delete().eq('id', userId);
-    return !error;
-  }
-  const db = readLocalDb();
-  const before = db.users.length;
-  db.users = db.users.filter((u) => u.id !== userId);
-  db.friendships = (db.friendships ?? []).filter((f) => f.requesterId !== userId && f.addresseeId !== userId);
-  db.chatMessages = (db.chatMessages ?? []).filter((m) => m.senderId !== userId && m.targetUserId !== userId);
-  writeLocalDb(db);
-  return db.users.length < before;
-}
-
 export async function listAllUsersForAdmin(query = ''): Promise<StoredUser[]> {
   const q = query.trim().replace(/[,()%*]/g, '');
   if (supabase) {

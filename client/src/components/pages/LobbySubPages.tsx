@@ -366,41 +366,15 @@ export function FriendsPage({ user, token, unreadDmCount = 0, onOpenDmChat, onBa
 interface SettingsPageProps {
   user: AuthUser;
   save: PlayerSave;
-  token: string | null;
   onUpdateHud: (patch: Partial<HudSettings>) => void;
   onResetHud: () => void;
   onLogout: () => void;
   onBack: () => void;
 }
 
-export function SettingsPage({ user, save, token, onUpdateHud, onResetHud, onLogout, onBack }: SettingsPageProps) {
+export function SettingsPage({ user, save, onUpdateHud, onResetHud, onLogout, onBack }: SettingsPageProps) {
   const [voiceEnabled, setVoiceEnabled] = useState(() => voicePack.isEnabled());
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteErr, setDeleteErr] = useState<string | null>(null);
   useEffect(() => voicePack.subscribe(() => setVoiceEnabled(voicePack.isEnabled())), []);
-
-  const handleDeleteAccount = async () => {
-    if (!token || deleting) return;
-    setDeleting(true);
-    setDeleteErr(null);
-    try {
-      const res = await fetch(apiUrl('/api/auth/account'), {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        const d = (await res.json().catch(() => ({}))) as { error?: string };
-        setDeleteErr(d.error || 'Could not delete account right now.');
-        setDeleting(false);
-        return;
-      }
-      onLogout();
-    } catch {
-      setDeleteErr('Server unreachable. Please try again.');
-      setDeleting(false);
-    }
-  };
 
   return (
     <div className="subpage-shell">
@@ -467,66 +441,10 @@ export function SettingsPage({ user, save, token, onUpdateHud, onResetHud, onLog
             <strong>Saved Location:</strong> <code>{save.currentMap}</code> · Tile ({Math.floor(save.posX / 32)},{' '}
             {Math.floor(save.posY / 32)})
           </div>
-          <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div>
             <button type="button" className="rpg-btn rpg-btn--danger" onClick={onLogout}>
               Logout Account
             </button>
-            <a
-              href="/privacy.html"
-              target="_blank"
-              rel="noreferrer"
-              className="rpg-btn"
-              style={{ textDecoration: 'none' }}
-            >
-              📜 Privacy Policy
-            </a>
-          </div>
-
-          <div
-            style={{
-              marginTop: '1rem',
-              paddingTop: '0.85rem',
-              borderTop: '1px solid rgba(148, 163, 184, 0.22)',
-            }}
-          >
-            {!confirmDelete ? (
-              <button
-                type="button"
-                className="rpg-btn"
-                style={{ borderColor: '#f87171', color: '#fca5a5', fontSize: '0.78rem' }}
-                onClick={() => setConfirmDelete(true)}
-              >
-                🗑 Delete Account Permanently
-              </button>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                <div style={{ fontSize: '0.82rem', color: '#fca5a5', fontWeight: 700 }}>
-                  Are you sure? This permanently erases @{user.username}, all Ritmons, items, and progress!
-                </div>
-                {deleteErr && <div style={{ fontSize: '0.78rem', color: '#f87171' }}>{deleteErr}</div>}
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="rpg-btn rpg-btn--danger"
-                    disabled={deleting}
-                    onClick={() => void handleDeleteAccount()}
-                  >
-                    {deleting ? 'Deleting...' : 'Yes, Delete Permanently'}
-                  </button>
-                  <button
-                    type="button"
-                    className="rpg-btn"
-                    disabled={deleting}
-                    onClick={() => {
-                      setConfirmDelete(false);
-                      setDeleteErr(null);
-                    }}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
         </section>
       </main>

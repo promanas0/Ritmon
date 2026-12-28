@@ -861,7 +861,6 @@ export function App() {
         <SettingsPage
           user={user}
           save={save}
-          token={token}
           onUpdateHud={updateHud}
           onResetHud={resetHud}
           onLogout={handleLogout}
