@@ -53,7 +53,7 @@ jobs:
       - name: Build RITMON Web Bundle for Android
         working-directory: client
         env:
-          VITE_API_URL: ${{ github.event.inputs.api_url || vars.VITE_API_URL || secrets.VITE_API_URL || 'https://ritmon-server.onrender.com' }}
+          VITE_API_URL: ${{ github.event.inputs.api_url || vars.VITE_API_URL || secrets.VITE_API_URL || 'https://ritmon.onrender.com' }}
         run: npm run build
 
       - name: Sync Web Bundle into Capacitor Android

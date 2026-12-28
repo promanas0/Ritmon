@@ -11,7 +11,7 @@ const isCapacitorNative =
   (window.location.protocol === 'capacitor:' ||
     (window.location.hostname === 'localhost' && window.location.port === ''));
 
-const resolvedBase = rawBase.trim() || (isCapacitorNative ? 'https://ritmon-server.onrender.com' : '');
+const resolvedBase = rawBase.trim() || (isCapacitorNative ? 'https://ritmon.onrender.com' : '');
 
 export const API_BASE = resolvedBase.replace(/\/+$/, '');
 

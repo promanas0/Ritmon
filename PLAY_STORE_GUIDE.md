@@ -13,13 +13,12 @@ Your RITMON project is now configured as a native **Android Capacitor App** (`co
 
 ---
 
-## 2. Set Your Live Render Server URL (One-Time Setup)
+## 2. Live Render Backend Connected Automatically
 
-If your Render server URL is different from `https://ritmon-server.onrender.com`:
-1. Go to GitHub repo → **Settings → Secrets and variables → Actions → Variables**.
-2. Add a Repository Variable:
-   - **Name:** `VITE_API_URL`
-   - **Value:** `https://your-exact-render-url.onrender.com`
+The Android APK & Play Store AAB are already configured to connect directly to **`https://ritmon.onrender.com`**.
+If you ever move the server to a different URL, you can override it without editing code by adding a GitHub Repository Variable (`Settings → Secrets and variables → Actions → Variables`):
+- **Name:** `VITE_API_URL`
+- **Value:** `https://your-new-server-url.onrender.com`
 
 ---
 
