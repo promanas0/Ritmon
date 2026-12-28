@@ -10,6 +10,7 @@ interface MainLobbyProps {
   onNavigate: (screen: AppScreen) => void;
   onOpenProfile?: () => void;
   onOpenAdmin?: () => void;
+  onReplayIntro?: () => void;
   unreadDmCount?: number;
   onLogout: () => void;
   onPlay: () => void;
@@ -23,6 +24,7 @@ export function MainLobby({
   onNavigate,
   onOpenProfile,
   onOpenAdmin,
+  onReplayIntro,
   unreadDmCount = 0,
   onLogout,
   onPlay,
@@ -90,6 +92,16 @@ export function MainLobby({
                 onClick={onOpenAdmin}
               >
                 🛡 Admin
+              </button>
+            )}
+            {onReplayIntro && (
+              <button
+                type="button"
+                className="stumble-icon-btn"
+                onClick={onReplayIntro}
+                title="Watch 15-second RITMON Cinematic Intro"
+              >
+                🎬 Intro
               </button>
             )}
             <button type="button" className="stumble-icon-btn" onClick={() => onNavigate('settings')}>

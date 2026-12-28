@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppScreen, BattleRequest, BattleResult, Direction, VirtualInputState, WorldHudState } from './types/game';
 import { useGameStore } from './state/useGameStore';
 import { AuthScreen } from './components/AuthScreen';
+import { CinematicIntro } from './components/CinematicIntro';
 import { MainLobby } from './components/MainLobby';
 import { CharactersPage } from './components/pages/CharactersPage';
 import { RitmonsPage } from './components/pages/RitmonsPage';
@@ -85,6 +86,7 @@ export function App() {
   const [adminOpen, setAdminOpen] = useState(false);
   const [healNurseTitle, setHealNurseTitle] = useState<string | null>(null);
   const [activeBattle, setActiveBattle] = useState<BattleRequest | null>(null);
+  const [introOpen, setIntroOpen] = useState(false);
 
   const virtualInputRef = useRef<VirtualInputState>({ dx: 0, dy: 0, running: false });
   const gameApiRef = useRef<{
@@ -263,7 +265,10 @@ export function App() {
     return () => window.removeEventListener('pointerdown', autoFullscreen);
   }, []);
 
-  const handleAuthSuccess = useCallback(() => setScreen('lobby'), []);
+  const handleAuthSuccess = useCallback(() => {
+    setScreen('lobby');
+    setIntroOpen(true);
+  }, []);
 
   const handleLogout = useCallback(() => {
     chat.leaveWorld();
@@ -903,12 +908,14 @@ export function App() {
           onNavigate={setScreen}
           onOpenProfile={() => setProfileOpen(true)}
           onOpenAdmin={isAdmin ? () => setAdminOpen(true) : undefined}
+          onReplayIntro={() => setIntroOpen(true)}
           unreadDmCount={chat.unreadDmCount}
           onLogout={handleLogout}
           onPlay={handlePlay}
         />
         {profileModal}
         {adminModal}
+        {introOpen && <CinematicIntro playerName={save.displayName} onComplete={() => setIntroOpen(false)} />}
       </>
     );
   }
