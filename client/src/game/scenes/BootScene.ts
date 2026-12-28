@@ -45,7 +45,16 @@ const ALL_TILESETS = [
 const HD_64PX_OUTFITS = new Set(['dlicom_blue', 'dlicom_green', 'dlicom_purple', 'dlicom_orange']);
 
 // Ritmons with full 4-direction 64x64 Nano Banana walk/fly spritesheets (4x4: Down, Left, Right, Up)
-const RITMON_WALK_SHEETS = ['lilbloom', 'firebud'] as const;
+const RITMON_WALK_SHEETS = [
+  'lilbloom',
+  'firebud',
+  'aquapup',
+  'rocky',
+  'electro',
+  'wingy',
+  'ghosty',
+  'rexx',
+] as const;
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -123,6 +132,19 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Soft layered 3-ring RPG ground contact shadow texture (used under Player, NPCs, Online Players & Partner Ritmons!)
+    if (!this.textures.exists('char_shadow')) {
+      const g = this.add.graphics();
+      g.fillStyle(0x040914, 0.16);
+      g.fillEllipse(24, 10, 44, 16);
+      g.fillStyle(0x040914, 0.26);
+      g.fillEllipse(24, 10, 34, 12);
+      g.fillStyle(0x020612, 0.42);
+      g.fillEllipse(24, 10, 22, 8);
+      g.generateTexture('char_shadow', 48, 20);
+      g.destroy();
+    }
+
     // Crisp weathered stone grave sprite for Map 2 Forest Maze (guarded by Lv.10 Beefy!)
     if (!this.textures.exists('ancient_grave')) {
       const g = this.add.graphics();

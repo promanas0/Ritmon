@@ -244,6 +244,12 @@ export function BattleOverlay({
   const pushLog = (_line: string) => {};
   const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 
+  // Sprites whose source PNG naturally faces LEFT (every other battle PNG faces RIGHT by default!)
+  const isLeftFacingSource = (sp?: RitmonSpecies): boolean => {
+    if (!sp) return false;
+    return /^(spritewing|guardian_water)$/i.test(sp.id);
+  };
+
   // Flying / Hovering Ritmons hover in mid-air & perform aerial Sky-Dive swoops instead of ground tackles!
   const isFlyingSpecies = (sp?: RitmonSpecies): boolean => {
     if (!sp) return false;
@@ -1537,14 +1543,26 @@ export function BattleOverlay({
                 />
               )}
 
-              {/* Partner Ritmon steps directly onto the battlefield from behind the player (NO Ritmon Ball throw!) */}
+              {/* Ground contact shadow under player's Ritmon */}
+              <div
+                className={`battle-mon-shadow ${isFlyingSpecies(pMon.species) ? 'battle-mon-shadow--fly' : ''}`}
+                aria-hidden="true"
+              />
+
+              {/* Partner Ritmon steps directly onto the battlefield facing RIGHT toward opponent! */}
               <img
                 src={resolveBattleSpriteSrc('player', pMon)}
                 alt={pMon.species.name}
                 width={pMon.isUpgraded ? 186 : 158}
                 height={pMon.isUpgraded ? 186 : 158}
                 className={`pixel-art battle-mon-img ${
-                  isFlyingSpecies(pMon.species) ? 'battle-mon-fly-flip' : 'battle-mon-idle-flip'
+                  isFlyingSpecies(pMon.species)
+                    ? isLeftFacingSource(pMon.species)
+                      ? 'battle-mon-fly-flip'
+                      : 'battle-mon-fly'
+                    : isLeftFacingSource(pMon.species)
+                      ? 'battle-mon-idle-flip'
+                      : 'battle-mon-idle'
                 } ${sendoutStage === 'enter' ? 'sendout-mon-pop' : ''} ${
                   pMon.isUpgraded ? 'battle-mon-upgraded' : ''
                 }`}
@@ -1688,13 +1706,25 @@ export function BattleOverlay({
                   style={{ borderColor: castActor.color, boxShadow: `0 0 32px ${castActor.color}` }}
                 />
               )}
+              {/* Ground contact shadow under enemy's Ritmon */}
+              <div
+                className={`battle-mon-shadow ${isFlyingSpecies(eMon.species) ? 'battle-mon-shadow--fly' : ''}`}
+                aria-hidden="true"
+              />
+              {/* Opponent Ritmon faces LEFT directly toward player's Ritmon! */}
               <img
                 src={resolveBattleSpriteSrc('enemy', eMon)}
                 alt={eMon.species.name}
                 width={eMon.isUpgraded ? 182 : 154}
                 height={eMon.isUpgraded ? 182 : 154}
                 className={`pixel-art battle-mon-img ${
-                  isFlyingSpecies(eMon.species) ? 'battle-mon-fly' : 'battle-mon-idle'
+                  isFlyingSpecies(eMon.species)
+                    ? isLeftFacingSource(eMon.species)
+                      ? 'battle-mon-fly'
+                      : 'battle-mon-fly-flip'
+                    : isLeftFacingSource(eMon.species)
+                      ? 'battle-mon-idle'
+                      : 'battle-mon-idle-flip'
                 } ${eMon.isUpgraded ? 'battle-mon-upgraded' : ''}`}
                 style={{ opacity: eMon.hp <= 0 ? 0.45 : 1 }}
               />

@@ -303,6 +303,7 @@ export class WorldScene extends Phaser.Scene {
   private descriptor!: MapDescriptor;
   private initData!: WorldSceneInitData;
   private player?: Phaser.Physics.Arcade.Sprite;
+  private playerShadow?: Phaser.GameObjects.Image;
   private playerLabel?: Phaser.GameObjects.Text;
   private groundLayer?: Phaser.Tilemaps.TilemapLayer;
   private detailLayers: Phaser.Tilemaps.TilemapLayer[] = [];
@@ -430,7 +431,7 @@ export class WorldScene extends Phaser.Scene {
   private partnerTrail: { x: number; y: number }[] = [];
   private partnerFollowers: {
     sprite?: Phaser.GameObjects.Sprite;
-    shadow?: Phaser.GameObjects.Ellipse;
+    shadow?: Phaser.GameObjects.Image;
     speciesId: string | null;
     facing: Direction;
     walkPhase: number;
@@ -464,7 +465,7 @@ export class WorldScene extends Phaser.Scene {
     string,
     {
       sprite: Phaser.GameObjects.Sprite;
-      shadow: Phaser.GameObjects.Ellipse;
+      shadow: Phaser.GameObjects.Image;
       label: Phaser.GameObjects.Text;
       outfitId: string;
     }
@@ -505,6 +506,7 @@ export class WorldScene extends Phaser.Scene {
     this.encounterLock = false;
     this.rivalTriggeredThisVisit = false;
     this.nearby = null;
+    this.playerShadow = undefined;
     this.activeDialogue = null;
     this.interactables = [];
     this.trainers = [];
@@ -2258,6 +2260,7 @@ export class WorldScene extends Phaser.Scene {
 
     const pScale = this.charScale(this.outfitId);
     const is64 = pScale < 0.9;
+    this.playerShadow = this.add.image(safeX, safeY + 16, 'char_shadow').setScale(0.76, 0.72).setDepth(5.45);
     this.player = this.physics.add.sprite(safeX, safeY, this.outfitId, 0);
     this.player.setScale(pScale);
     this.player.setDepth(6);
@@ -4410,7 +4413,7 @@ export class WorldScene extends Phaser.Scene {
     y: number,
     textureKey: string
   ): void {
-    this.add.ellipse(x, y + 13, 22, 8, 0x000000, 0.36).setDepth(4);
+    this.add.image(x, y + 14, 'char_shadow').setScale(0.72, 0.68).setDepth(4.2);
     const isCustomNpc = textureKey.startsWith('npc_') && this.textures.exists(textureKey);
 
     if (isCustomNpc) {
@@ -5188,6 +5191,12 @@ export class WorldScene extends Phaser.Scene {
     }
 
     this.playerLabel.setPosition(this.player.x, this.player.y - 26);
+    if (this.playerShadow) {
+      this.playerShadow.setPosition(this.player.x, this.player.y + 16);
+      const stridePulse = vx !== 0 || vy !== 0 ? 0.76 + Math.sin(time * (isRunning ? 0.022 : 0.015)) * 0.07 : 0.76;
+      this.playerShadow.setScale(stridePulse, 0.72);
+      this.playerShadow.setAlpha(this.player.alpha * 0.92);
+    }
 
     // 0. LIVE 12-PLAYER MULTIPLAYER SYNC (85ms while moving + 1500ms heartbeat when idle so players NEVER desync!)
     const isMovingNow = vx !== 0 || vy !== 0;
@@ -5837,7 +5846,10 @@ export class WorldScene extends Phaser.Scene {
         f.wanderAngle = baseAngles[slot] + (Math.random() - 0.5) * 0.6;
         f.wanderRadius = 28 + slot * 11 + Math.random() * 10;
         f.retargetAt = time + 1200 + slot * 700;
-        f.shadow = this.add.ellipse(trailFallback.x, trailFallback.y + 13, isFlying ? 18 : 22, 7, 0x000000, 0.36).setDepth(5.15);
+        f.shadow = this.add
+          .image(trailFallback.x, trailFallback.y + 14, 'char_shadow')
+          .setScale(isFlying ? 0.56 : 0.66, isFlying ? 0.52 : 0.62)
+          .setDepth(5.15);
         const scale = hasWalkSheet ? 0.56 : this.owScale(owKey, 34);
         f.sprite = this.add.sprite(trailFallback.x, trailFallback.y, texToUse, 0).setScale(scale).setDepth(5.75 - slot * 0.04);
         if (hasWalkSheet && this.anims.exists(`idle_${speciesId}_down`)) {
@@ -5934,7 +5946,7 @@ export class WorldScene extends Phaser.Scene {
         }
       }
 
-      f.shadow?.setPosition(nx, ny + 13);
+      f.shadow?.setPosition(nx, ny + 14);
       if (isFlying) {
         const phaseOff = slot * 1.4;
         const flyLift = -10 + Math.sin(time * 0.0078 + phaseOff) * 4.5;
@@ -5949,13 +5961,25 @@ export class WorldScene extends Phaser.Scene {
             : Math.sin(time * 0.0055 + phaseOff) * 4
         );
         if (f.shadow) {
-          const sPulse = 0.84 + Math.sin(time * 0.0078 + phaseOff) * 0.14;
-          f.shadow.setScale(sPulse, sPulse);
+          const sPulse = 0.52 + Math.sin(time * 0.0078 + phaseOff) * 0.09;
+          f.shadow.setScale(sPulse, sPulse * 0.9);
         }
       } else {
-        const stepBob = !hasWalkSheet && moving ? Math.abs(Math.sin(f.walkPhase)) * -5 : 0;
+        // Lively crisp walk hop + squash/stretch for static sprites so EVERY Ritmon looks alive walking!
+        const baseScale = hasWalkSheet ? 0.56 : this.owScale(owKey, 34);
+        const stepSine = Math.sin(f.walkPhase);
+        const stepBob = !hasWalkSheet && moving ? Math.abs(stepSine) * -6.5 : 0;
         f.sprite.setPosition(nx, ny + stepBob);
-        f.sprite.setAngle(!hasWalkSheet && moving ? Math.sin(f.walkPhase) * 5 : 0);
+        f.sprite.setAngle(!hasWalkSheet && moving ? stepSine * 7.5 : 0);
+        if (!hasWalkSheet) {
+          const squashY = moving ? 1 + Math.abs(stepSine) * 0.09 - 0.03 : 1 + Math.sin(time * 0.004 + slot) * 0.025;
+          const squashX = moving ? 1 - Math.abs(stepSine) * 0.05 : 1;
+          f.sprite.setScale(baseScale * squashX, baseScale * squashY);
+        }
+        if (f.shadow) {
+          const sh = moving ? 0.64 - Math.abs(stepSine) * 0.1 : 0.66;
+          f.shadow.setScale(sh, sh * 0.92);
+        }
       }
 
       f.sprite.setDepth(ny > this.player.y ? 6.15 - slot * 0.03 : 5.78 - slot * 0.03);
@@ -5992,7 +6016,7 @@ export class WorldScene extends Phaser.Scene {
       const safeOutfit = this.textures.exists(p.outfitId) ? p.outfitId : 'dlicom_blue';
       let entry = this.remoteSprites.get(p.userId);
       if (!entry) {
-        const shadow = this.add.ellipse(p.x, p.y + 15, 24, 9, 0x000000, 0.42).setDepth(5.2);
+        const shadow = this.add.image(p.x, p.y + 16, 'char_shadow').setScale(0.76, 0.72).setDepth(5.2);
         const sprite = this.add.sprite(p.x, p.y, safeOutfit, 0).setScale(this.charScale(safeOutfit)).setDepth(6.2);
         const label = this.add
           .text(p.x, p.y - 29, `● ${p.displayName} Lv.${p.level}`, {
