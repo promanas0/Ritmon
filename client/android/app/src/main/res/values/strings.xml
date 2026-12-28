@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RITMON</string>
+    <string name="title_activity_main">RITMON</string>
+    <string name="package_name">com.dlicom.ritmon</string>
+    <string name="custom_url_scheme">com.dlicom.ritmon</string>
+</resources>

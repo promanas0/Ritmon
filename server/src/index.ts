@@ -11,6 +11,7 @@ import {
   buildServerOwnedRitmon,
   calcServerRitmonMaxHp,
   deleteGlobalChatMessage,
+  deleteUserAccount,
   ensureAdminHasAllRitmons,
   getActiveTimeoutRemainingMins,
   getDirectMessages,
@@ -77,7 +78,13 @@ const RAW_ORIGINS = (process.env.CLIENT_ORIGIN ?? 'http://localhost:5173')
   .map((s) => s.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
-const allowedOrigins = new Set([...RAW_ORIGINS, 'http://localhost:5173']);
+const allowedOrigins = new Set([
+  ...RAW_ORIGINS,
+  'http://localhost:5173',
+  'https://localhost',
+  'http://localhost',
+  'capacitor://localhost',
+]);
 
 function isOriginAllowed(origin: string | undefined): boolean {
   if (!origin) return true;
@@ -238,6 +245,24 @@ app.get('/api/auth/me', async (req: Request, res: Response) => {
     user: { id: synced.id, username: synced.username, playerCode: synced.playerCode, isAdmin: isAdminUser(synced) },
     save: synced.save,
   });
+});
+
+app.delete('/api/auth/account', async (req: Request, res: Response) => {
+  const uid = extractUserId(req);
+  if (!uid) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+  try {
+    const ok = await deleteUserAccount(uid);
+    if (!ok) {
+      res.status(404).json({ error: 'Account not found.' });
+      return;
+    }
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ error: 'Could not delete account.' });
+  }
 });
 
 app.put('/api/profile/save', async (req: Request, res: Response) => {
