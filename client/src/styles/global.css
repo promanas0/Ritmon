@@ -4633,6 +4633,29 @@ input:focus-visible {
   align-items: center;
   gap: 0.12rem;
   font-size: 0.78rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 120ms ease, background 120ms ease, transform 80ms ease;
+}
+
+.ff-option-pill:hover:not(:disabled) {
+  border-color: rgba(250, 204, 21, 0.7);
+  background: #16233f;
+}
+
+.ff-option-pill:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.ff-option-pill:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.ff-option-pill--sm {
+  min-inline-size: 46px;
+  padding: 0.34rem 0.52rem;
+  font-size: 0.72rem;
 }
 
 .ff-option-pill small {
@@ -4645,6 +4668,45 @@ input:focus-visible {
   background: linear-gradient(180deg, #273c68, #182746);
   color: #fde047;
   box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.45);
+  opacity: 1;
+}
+
+.room-live-settings {
+  padding: 0.7rem 0.8rem;
+  border-radius: 12px;
+  background: rgba(12, 19, 36, 0.9);
+  border: 1.5px solid var(--border-dim);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.room-live-settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.room-live-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.55rem 0.75rem;
+}
+
+.room-rule-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.room-rule-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #93c5fd;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .arena-preview-grid {

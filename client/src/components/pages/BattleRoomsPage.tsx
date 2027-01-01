@@ -68,6 +68,7 @@ export interface ArenaLaunchPayload {
   team: 'A' | 'B';
   slot: number;
   spawn?: { x: number; y: number; facing: 'left' | 'right' | 'up' | 'down' };
+  settings: BattleRoomState['settings'];
 }
 
 interface BattleRoomsPageProps {
@@ -150,6 +151,7 @@ export function BattleRoomsPage({
         team: me?.team ?? 'A',
         slot: me?.slot ?? 1,
         spawn: assignedSpawn,
+        settings: room.settings,
       });
     },
     [onEnterArena, user.id]
@@ -195,11 +197,13 @@ export function BattleRoomsPage({
     };
   }, [initialRoomCode, initialRoomView, onClearInitialRoom, token]);
 
+  const activeRoomCode = activeRoom?.code ?? null;
+
   useEffect(() => {
-    void fetchRooms();
+    if (!activeRoomCode) void fetchRooms();
     const timer = window.setInterval(() => {
-      if (activeRoom && token) {
-        fetch(apiUrl(`/api/rooms/${encodeURIComponent(activeRoom.code)}`), {
+      if (activeRoomCode && token) {
+        fetch(apiUrl(`/api/rooms/${encodeURIComponent(activeRoomCode)}`), {
           headers: { Authorization: `Bearer ${token}` },
         })
           .then((r) => {
@@ -234,7 +238,7 @@ export function BattleRoomsPage({
       }
     }, 1800);
     return () => window.clearInterval(timer);
-  }, [activeRoom, fetchRooms, launchIntoArena, token, user.id, view]);
+  }, [activeRoomCode, fetchRooms, launchIntoArena, token, user.id, view]);
 
   const handleCreateRoom = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -301,6 +305,32 @@ export function BattleRoomsPage({
         soundFx.playVictory();
         launchIntoArena(data.room);
       }
+    }
+  };
+
+  const updateLiveRoomSettings = async (patch: Partial<BattleRoomState['settings']>) => {
+    if (!token || !activeRoom || activeRoom.hostId !== user.id || activeRoom.status !== 'lobby') return;
+    soundFx.playUiConfirm();
+    setStatusMsg(null);
+    const prevRoom = activeRoom;
+    // Instant optimistic highlight so every button feels 0ms snappy!
+    setActiveRoom((cur) => (cur ? { ...cur, settings: { ...cur.settings, ...patch } } : cur));
+    try {
+      const res = await fetch(apiUrl(`/api/rooms/${encodeURIComponent(activeRoom.code)}/settings`), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(patch),
+      });
+      const data = (await res.json()) as { room?: BattleRoomState; error?: string };
+      if (!res.ok || !data.room) {
+        setActiveRoom(prevRoom);
+        setStatusMsg(data.error || 'Could not update room rule.');
+        return;
+      }
+      setActiveRoom(data.room);
+    } catch {
+      setActiveRoom(prevRoom);
+      setStatusMsg('Network error while saving room settings.');
     }
   };
 
@@ -391,7 +421,10 @@ export function BattleRoomsPage({
                   <button
                     type="button"
                     className={`ff-option-pill ${useMainLevel ? 'is-selected' : ''}`}
-                    onClick={() => setUseMainLevel(true)}
+                    onClick={() => {
+                      soundFx.playUiConfirm();
+                      setUseMainLevel(true);
+                    }}
                   >
                     <strong>YES · Main Level</strong>
                     <small>Real Lv. stats</small>
@@ -399,7 +432,10 @@ export function BattleRoomsPage({
                   <button
                     type="button"
                     className={`ff-option-pill ${!useMainLevel ? 'is-selected' : ''}`}
-                    onClick={() => setUseMainLevel(false)}
+                    onClick={() => {
+                      soundFx.playUiConfirm();
+                      setUseMainLevel(false);
+                    }}
                   >
                     <strong>NO · Equalized</strong>
                     <small>All Fair Lv.50</small>
@@ -423,7 +459,10 @@ export function BattleRoomsPage({
                       key={val}
                       type="button"
                       className={`ff-option-pill ${hpMode === val ? 'is-selected' : ''}`}
-                      onClick={() => setHpMode(val)}
+                      onClick={() => {
+                        soundFx.playUiConfirm();
+                        setHpMode(val);
+                      }}
                     >
                       <strong>{label}</strong>
                     </button>
@@ -440,7 +479,10 @@ export function BattleRoomsPage({
                         key={n}
                         type="button"
                         className={`ff-option-pill ${maxRitmons === n ? 'is-selected' : ''}`}
-                        onClick={() => setMaxRitmons(n)}
+                        onClick={() => {
+                          soundFx.playUiConfirm();
+                          setMaxRitmons(n);
+                        }}
                       >
                         <strong>{n}</strong>
                       </button>
@@ -454,14 +496,20 @@ export function BattleRoomsPage({
                     <button
                       type="button"
                       className={`ff-option-pill ${allowItems ? 'is-selected' : ''}`}
-                      onClick={() => setAllowItems(true)}
+                      onClick={() => {
+                        soundFx.playUiConfirm();
+                        setAllowItems(true);
+                      }}
                     >
                       <strong>🧪 YES</strong>
                     </button>
                     <button
                       type="button"
                       className={`ff-option-pill ${!allowItems ? 'is-selected' : ''}`}
-                      onClick={() => setAllowItems(false)}
+                      onClick={() => {
+                        soundFx.playUiConfirm();
+                        setAllowItems(false);
+                      }}
                     >
                       <strong>🚫 NO</strong>
                     </button>
@@ -690,6 +738,142 @@ export function BattleRoomsPage({
             </div>
 
             {statusMsg && <div className="auth-error">{statusMsg}</div>}
+
+            {/* LIVE INTERACTIVE ROOM SETTINGS — Host can toggle EVERY rule live right inside the Room! */}
+            <div className="room-live-settings">
+              <div className="room-live-settings-head">
+                <strong className="rpg-pixel-font" style={{ color: '#fde047', fontSize: '0.78rem' }}>
+                  ⚙ ROOM MATCH RULES
+                </strong>
+                <span className="hud-sub">
+                  {isHost && activeRoom.status === 'lobby'
+                    ? 'Tap any option to update rules live'
+                    : 'Controlled by Room Host'}
+                </span>
+              </div>
+
+              <div className="room-live-settings-grid">
+                <div className="room-rule-group">
+                  <span className="room-rule-label">Mode</span>
+                  <div className="ff-pill-row">
+                    {(['1v1', '2v2', '4v4', '20p'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        disabled={!isHost || activeRoom.status !== 'lobby'}
+                        className={`ff-option-pill ff-option-pill--sm ${activeRoom.settings.mode === m ? 'is-selected' : ''}`}
+                        onClick={() => void updateLiveRoomSettings({ mode: m })}
+                      >
+                        <strong>{m.toUpperCase()}</strong>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="room-rule-group">
+                  <span className="room-rule-label">Rounds</span>
+                  <div className="ff-pill-row">
+                    {([5, 7, 9, 11, 14] as const).map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        disabled={!isHost || activeRoom.status !== 'lobby'}
+                        className={`ff-option-pill ff-option-pill--sm ${activeRoom.settings.totalRounds === r ? 'is-selected' : ''}`}
+                        onClick={() => void updateLiveRoomSettings({ totalRounds: r })}
+                      >
+                        <strong>{r}</strong>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="room-rule-group">
+                  <span className="room-rule-label">Level Rule</span>
+                  <div className="ff-pill-row">
+                    <button
+                      type="button"
+                      disabled={!isHost || activeRoom.status !== 'lobby'}
+                      className={`ff-option-pill ff-option-pill--sm ${activeRoom.settings.useMainLevel ? 'is-selected' : ''}`}
+                      onClick={() => void updateLiveRoomSettings({ useMainLevel: true })}
+                    >
+                      <strong>📈 Main Lv</strong>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!isHost || activeRoom.status !== 'lobby'}
+                      className={`ff-option-pill ff-option-pill--sm ${!activeRoom.settings.useMainLevel ? 'is-selected' : ''}`}
+                      onClick={() => void updateLiveRoomSettings({ useMainLevel: false })}
+                    >
+                      <strong>⚖ Fair Lv.50</strong>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="room-rule-group">
+                  <span className="room-rule-label">HP Rule</span>
+                  <div className="ff-pill-row">
+                    {(
+                      [
+                        ['default', 'Default'],
+                        ['100', '100'],
+                        ['200', '200'],
+                        ['500', '500'],
+                        ['double', '2×'],
+                      ] as const
+                    ).map(([val, label]) => (
+                      <button
+                        key={val}
+                        type="button"
+                        disabled={!isHost || activeRoom.status !== 'lobby'}
+                        className={`ff-option-pill ff-option-pill--sm ${activeRoom.settings.hpMode === val ? 'is-selected' : ''}`}
+                        onClick={() => void updateLiveRoomSettings({ hpMode: val })}
+                      >
+                        <strong>{label}</strong>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="room-rule-group">
+                  <span className="room-rule-label">Ritmons in Match</span>
+                  <div className="ff-pill-row">
+                    {([1, 2, 3, 6] as const).map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        disabled={!isHost || activeRoom.status !== 'lobby'}
+                        className={`ff-option-pill ff-option-pill--sm ${activeRoom.settings.maxRitmons === n ? 'is-selected' : ''}`}
+                        onClick={() => void updateLiveRoomSettings({ maxRitmons: n })}
+                      >
+                        <strong>{n}</strong>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="room-rule-group">
+                  <span className="room-rule-label">Allow Items</span>
+                  <div className="ff-pill-row">
+                    <button
+                      type="button"
+                      disabled={!isHost || activeRoom.status !== 'lobby'}
+                      className={`ff-option-pill ff-option-pill--sm ${activeRoom.settings.allowItems ? 'is-selected' : ''}`}
+                      onClick={() => void updateLiveRoomSettings({ allowItems: true })}
+                    >
+                      <strong>🧪 YES</strong>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!isHost || activeRoom.status !== 'lobby'}
+                      className={`ff-option-pill ff-option-pill--sm ${!activeRoom.settings.allowItems ? 'is-selected' : ''}`}
+                      onClick={() => void updateLiveRoomSettings({ allowItems: false })}
+                    >
+                      <strong>🚫 NO</strong>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
 
             {/* 20P Solo Free-For-All Roster (NO Team A / Team B!) vs Team A / Team B for 1v1 / 2v2 / 4v4 */}
             {activeRoom.settings.mode === '20p' ? (

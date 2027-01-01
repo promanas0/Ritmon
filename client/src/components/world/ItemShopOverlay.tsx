@@ -10,6 +10,7 @@ interface ItemShopOverlayProps {
   /** 'bag' = strictly Adventurer Bag (NO buying allowed!). 'shop' = Shopkeeper NPC (can buy items!). */
   mode: 'shop' | 'bag';
   inCave?: boolean;
+  itemsDisabledInArena?: boolean;
   onBuy: (itemId: string) => { ok: boolean; message: string };
   onUseHeal: (itemId: string, instanceId: string) => boolean;
   onUseExpPotion?: (
@@ -38,6 +39,7 @@ export function ItemShopOverlay({
   ritmons,
   mode,
   inCave = false,
+  itemsDisabledInArena = false,
   onBuy,
   onUseHeal,
   onUseExpPotion,
@@ -254,6 +256,11 @@ export function ItemShopOverlay({
             {bagSection === 'items' ? (
               /* SECTION 1: CLEAN OWNED ITEMS GRID */
               <div className="bag-items-strip" style={{ maxBlockSize: '360px', overflowY: 'auto' }}>
+                {itemsDisabledInArena && (
+                  <div className="auth-error" style={{ gridColumn: '1 / -1', marginBottom: '0.35rem' }}>
+                    🚫 Items are disabled by the Room Host for this Battle Arena match!
+                  </div>
+                )}
                 {filteredItems.map((item) => {
                   const qty = save.inventory[item.id] ?? 0;
                   const canUseRope = item.id === 'escape_rope' && qty > 0 && inCave && onUseEscapeRope;
@@ -293,10 +300,14 @@ export function ItemShopOverlay({
                 const xpPct = Math.min(100, Math.round((inst.xp / Math.max(1, xpNeed)) * 100));
                 const isDragging = dragIdx === idx;
                 const isOver = dragOverIdx === idx && dragIdx !== null && dragIdx !== idx;
-                const availHeals = needsHeal ? items.filter((it) => it.category === 'heal' && (save.inventory[it.id] ?? 0) > 0) : [];
-                const availExpPotions = onUseExpPotion
-                  ? items.filter((it) => Boolean(it.xpAmount) && (save.inventory[it.id] ?? 0) > 0)
-                  : [];
+                const availHeals =
+                  needsHeal && !itemsDisabledInArena
+                    ? items.filter((it) => it.category === 'heal' && (save.inventory[it.id] ?? 0) > 0)
+                    : [];
+                const availExpPotions =
+                  onUseExpPotion && !itemsDisabledInArena
+                    ? items.filter((it) => Boolean(it.xpAmount) && (save.inventory[it.id] ?? 0) > 0)
+                    : [];
 
                 return (
                   <div

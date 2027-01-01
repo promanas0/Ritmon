@@ -131,6 +131,13 @@ export interface PvpTurnEvent {
   text: string;
 }
 
+export interface PvpRoomRules {
+  useMainLevel: boolean;
+  hpMode: 'default' | '100' | '200' | '500' | 'double';
+  maxRitmons: 1 | 2 | 3 | 6;
+  allowItems: boolean;
+}
+
 export interface PvpPerspectiveView {
   duelId: string;
   mode: 'arena' | 'overworld';
@@ -147,6 +154,7 @@ export interface PvpPerspectiveView {
   opponentActiveIdx: number;
   waitingForOpponent: boolean;
   opponentLockedIn: boolean;
+  rules?: PvpRoomRules;
 }
 
 export type IncomingPvpStart = PvpPerspectiveView;
@@ -713,6 +721,7 @@ export function useGlobalChat(
       targetUserId: string;
       mode: 'overworld' | 'arena';
       mapKey: string;
+      roomCode?: string;
       enemies: { speciesId: string; level: number }[];
     }) => {
       if (socketRef.current?.connected) {

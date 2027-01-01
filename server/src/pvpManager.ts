@@ -95,6 +95,20 @@ export interface PvpTurnEvent {
   text: string;
 }
 
+export interface PvpRoomRules {
+  useMainLevel: boolean;
+  hpMode: 'default' | '100' | '200' | '500' | 'double';
+  maxRitmons: 1 | 2 | 3 | 6;
+  allowItems: boolean;
+}
+
+const DEFAULT_PVP_RULES: PvpRoomRules = {
+  useMainLevel: true,
+  hpMode: 'default',
+  maxRitmons: 3,
+  allowItems: true,
+};
+
 export interface PvpPerspectiveView {
   duelId: string;
   mode: 'arena' | 'overworld';
@@ -111,6 +125,7 @@ export interface PvpPerspectiveView {
   opponentActiveIdx: number;
   waitingForOpponent: boolean;
   opponentLockedIn: boolean;
+  rules: PvpRoomRules;
 }
 
 interface InternalPlayer {
@@ -125,6 +140,7 @@ interface InternalMatch {
   duelId: string;
   mode: 'arena' | 'overworld';
   mapKey: string;
+  rules: PvpRoomRules;
   turn: number;
   status: 'active' | 'ended';
   winnerUserId: string | null;
@@ -155,20 +171,33 @@ function getUnlockedMoves(sp: RawSpecies, level: number): string[] {
   return sp.moves.slice(0, 4);
 }
 
+function resolveRuleMaxHp(baseMaxHp: number, hpMode: PvpRoomRules['hpMode']): number {
+  if (hpMode === '100') return 100;
+  if (hpMode === '200') return 200;
+  if (hpMode === '500') return 500;
+  if (hpMode === 'double') return Math.max(20, baseMaxHp * 2);
+  return baseMaxHp;
+}
+
 function buildPvpTeam(
   userId: string,
-  entries: { speciesId: string; level: number; instanceId?: string; learnedMoves?: string[]; isUpgraded?: boolean }[]
+  entries: { speciesId: string; level: number; instanceId?: string; learnedMoves?: string[]; isUpgraded?: boolean }[],
+  rules: PvpRoomRules
 ): PvpMonSnapshot[] {
   ensureDataLoaded();
   const fallback = Array.from(speciesMap.values())[0];
-  const src = entries.length > 0 ? entries.slice(0, 3) : [{ speciesId: fallback?.id ?? 'lilbloom', level: 5 }];
+  const limit = Math.max(1, Math.min(6, Number(rules.maxRitmons || 3)));
+  const src = entries.length > 0 ? entries.slice(0, limit) : [{ speciesId: fallback?.id ?? 'lilbloom', level: 5 }];
   return src.map((e, idx) => {
     const sp = speciesMap.get(e.speciesId) ?? fallback;
-    const lv = Math.max(1, Math.min(100, Math.round(Number(e.level || 5))));
+    const rawLv = Math.max(1, Math.min(100, Math.round(Number(e.level || 5))));
+    // Level Rule: Equalized (useMainLevel === false) sets ALL Ritmons to fair Lv.50!
+    const lv = rules.useMainLevel ? rawLv : 50;
     const isUpgraded = Boolean(e.isUpgraded || lv >= 50 || sp?.stage === 'evolved');
     const st = sp ? calcStats(sp, lv, isUpgraded) : { maxHp: 45, atk: 15, def: 15, spa: 15, spd: 15, spe: 15 };
+    const finalMaxHp = resolveRuleMaxHp(st.maxHp, rules.hpMode);
     const moveIds =
-      Array.isArray(e.learnedMoves) && e.learnedMoves.length > 0
+      rules.useMainLevel && Array.isArray(e.learnedMoves) && e.learnedMoves.length > 0
         ? e.learnedMoves.slice(0, 4)
         : sp
           ? getUnlockedMoves(sp, lv)
@@ -178,8 +207,8 @@ function buildPvpTeam(
       speciesId: sp?.id ?? e.speciesId,
       name: sp?.name ?? e.speciesId,
       level: lv,
-      hp: st.maxHp,
-      maxHp: st.maxHp,
+      hp: finalMaxHp,
+      maxHp: finalMaxHp,
       atkStage: 0,
       defStage: 0,
       moveIds: moveIds.length ? moveIds : ['tackle'],
@@ -242,6 +271,7 @@ function toView(match: InternalMatch, viewerUserId: string): PvpPerspectiveView 
     opponentActiveIdx: opp.activeIdx,
     waitingForOpponent: Boolean(you.pendingAction && !opp.pendingAction && match.status === 'active'),
     opponentLockedIn: Boolean(opp.pendingAction && !you.pendingAction && match.status === 'active'),
+    rules: { ...match.rules },
   };
 }
 
@@ -252,6 +282,7 @@ export function isUserInPvp(userId: string): boolean {
 export function createLivePvpMatch(input: {
   mode: 'arena' | 'overworld';
   mapKey: string;
+  rules?: Partial<PvpRoomRules>;
   p1: {
     userId: string;
     displayName: string;
@@ -266,25 +297,33 @@ export function createLivePvpMatch(input: {
   if (input.p1.userId === input.p2.userId) return null;
   if (userToDuel.has(input.p1.userId) || userToDuel.has(input.p2.userId)) return null;
 
+  const rules: PvpRoomRules = {
+    useMainLevel: input.rules?.useMainLevel ?? DEFAULT_PVP_RULES.useMainLevel,
+    hpMode: input.rules?.hpMode ?? DEFAULT_PVP_RULES.hpMode,
+    maxRitmons: input.rules?.maxRitmons ?? DEFAULT_PVP_RULES.maxRitmons,
+    allowItems: input.rules?.allowItems ?? DEFAULT_PVP_RULES.allowItems,
+  };
+
   const duelId = `duel_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
   const match: InternalMatch = {
     duelId,
     mode: input.mode,
     mapKey: input.mapKey,
+    rules,
     turn: 1,
     status: 'active',
     winnerUserId: null,
     p1: {
       userId: input.p1.userId,
       displayName: input.p1.displayName,
-      team: buildPvpTeam(input.p1.userId, input.p1.team),
+      team: buildPvpTeam(input.p1.userId, input.p1.team, rules),
       activeIdx: 0,
       pendingAction: null,
     },
     p2: {
       userId: input.p2.userId,
       displayName: input.p2.displayName,
-      team: buildPvpTeam(input.p2.userId, input.p2.team),
+      team: buildPvpTeam(input.p2.userId, input.p2.team, rules),
       activeIdx: 0,
       pendingAction: null,
     },
@@ -353,6 +392,11 @@ export function submitPvpAction(
     const p2View = toView(match, match.p2.userId);
     cleanupMatch(match);
     return { kind: 'resolved', p1UserId: match.p1.userId, p2UserId: match.p2.userId, events, p1View, p2View };
+  }
+
+  // Strictly enforce Room Rule: Allow Items (YES / NO)!
+  if (action.type === 'item' && !match.rules.allowItems) {
+    return { kind: 'error', error: '🚫 Items are disabled in this Battle Room!' };
   }
 
   actor.pendingAction = action;

@@ -315,6 +315,8 @@ export interface BattleRequest {
   rewardPlayerXp: number;
   canRun: boolean;
   canCapture: boolean;
+  /** When false (e.g. Battle Room with Allow Items = NO), disables BAG & item usage in battle! */
+  allowItems?: boolean;
   /** When present, BattleOverlay runs in REAL server-synchronized 2-player Live PvP mode! */
   pvpDuelId?: string;
   pvpInitialView?: unknown;

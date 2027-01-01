@@ -38,6 +38,7 @@ import {
 import {
   cancelBattleRoom,
   createBattleRoom,
+  findActiveRoomForUsers,
   getRoomByCode,
   joinBattleRoom,
   kickRoomPlayer,
@@ -49,6 +50,7 @@ import {
   startBattleRoom,
   switchRoomTeam,
   toggleRoomReady,
+  updateBattleRoomSettings,
 } from './battleRooms.js';
 import {
   addServerChatMessage,
@@ -544,6 +546,22 @@ app.post('/api/rooms/:code/team', async (req: Request, res: Response) => {
     return;
   }
   io.to(`room:${result.room.code}`).emit('room:state', { room: result.room });
+  res.json({ room: result.room });
+});
+
+app.post('/api/rooms/:code/settings', async (req: Request, res: Response) => {
+  const uid = extractUserId(req);
+  if (!uid) {
+    res.status(401).json({ error: 'Not authenticated.' });
+    return;
+  }
+  const result = await updateBattleRoomSettings(String(req.params.code), uid, req.body ?? {});
+  if (result.error || !result.room) {
+    res.status(400).json({ error: result.error ?? 'Cannot update room settings.' });
+    return;
+  }
+  io.to(`room:${result.room.code}`).emit('room:state', { room: result.room });
+  io.to('global').emit('rooms:updated', { rooms: listOpenRooms() });
   res.json({ room: result.room });
 });
 
@@ -1118,7 +1136,8 @@ io.on('connection', async (socket) => {
   );
 
   // ==================== LIVE SYNCHRONIZED 2-PLAYER PVP (ARENA AUTO-FIGHT & MAIN-MAP DUELS) ====================
-  function extractRealTeamFromSave(save: Record<string, unknown>) {
+  function extractRealTeamFromSave(save: Record<string, unknown>, maxRitmons = 3) {
+    const limit = Math.max(1, Math.min(6, Number(maxRitmons || 3)));
     const col = Array.isArray(save.collection)
       ? (save.collection as {
           instanceId: string;
@@ -1129,12 +1148,30 @@ io.on('connection', async (socket) => {
         }[])
       : [];
     const ids = Array.isArray(save.activeTeamIds) ? (save.activeTeamIds as string[]) : [];
-    const active = ids
-      .map((id) => col.find((c) => c.instanceId === id))
-      .filter((x): x is NonNullable<typeof x> => Boolean(x));
-    const list = active.length ? active : col.slice(0, 1);
-    return list.length
-      ? list
+    const chosen: typeof col = [];
+    const seen = new Set<string>();
+    // 1. Add player's chosen activeTeam order first
+    for (const id of ids) {
+      const found = col.find((c) => c.instanceId === id);
+      if (found && !seen.has(found.instanceId)) {
+        seen.add(found.instanceId);
+        chosen.push(found);
+      }
+      if (chosen.length >= limit) break;
+    }
+    // 2. If room allows >3 (e.g. 6 Ritmons) or player has <limit active, fill remaining slots with highest-level collection Ritmons!
+    if (chosen.length < limit) {
+      const extras = col
+        .filter((c) => !seen.has(c.instanceId))
+        .sort((a, b) => Number(b.level || 1) - Number(a.level || 1));
+      for (const extra of extras) {
+        chosen.push(extra);
+        if (chosen.length >= limit) break;
+      }
+    }
+    const finalList = chosen.slice(0, limit);
+    return finalList.length
+      ? finalList
       : [{ instanceId: 'default_0', speciesId: 'lilbloom', level: Math.max(5, Number(save.level || 5)) }];
   }
 
@@ -1144,6 +1181,7 @@ io.on('connection', async (socket) => {
       targetUserId?: string;
       mode?: 'overworld' | 'arena';
       mapKey?: string;
+      roomCode?: string;
       enemies?: { speciesId: string; level: number }[];
     }) => {
       const targetUserId = String(payload?.targetUserId ?? '').trim();
@@ -1153,18 +1191,34 @@ io.on('connection', async (socket) => {
       const latestUser = (await getUserById(user.id)) ?? user;
       const save = (latestUser.save as Record<string, unknown>) ?? {};
       const displayName = String(save.displayName || latestUser.username);
-      const myRealTeam = extractRealTeamFromSave(save);
 
       if (payload?.mode === 'arena') {
         const targetUser = await getUserById(targetUserId);
         if (!targetUser) return;
         const tSave = (targetUser.save as Record<string, unknown>) ?? {};
         const tName = String(tSave.displayName || targetUser.username || 'Opponent');
-        const targetRealTeam = extractRealTeamFromSave(tSave);
+
+        // Look up the exact active Battle Room so ALL room rules (Level, HP, Max Ritmons, Items) are strictly enforced!
+        const activeRoom =
+          (payload.roomCode ? getRoomByCode(payload.roomCode) : null) ??
+          findActiveRoomForUsers(latestUser.id, targetUser.id);
+        const roomRules = activeRoom
+          ? {
+              useMainLevel: activeRoom.settings.useMainLevel,
+              hpMode: activeRoom.settings.hpMode,
+              maxRitmons: activeRoom.settings.maxRitmons,
+              allowItems: activeRoom.settings.allowItems,
+            }
+          : undefined;
+        const maxRitmons = roomRules?.maxRitmons ?? 3;
+
+        const myRealTeam = extractRealTeamFromSave(save, maxRitmons);
+        const targetRealTeam = extractRealTeamFromSave(tSave, maxRitmons);
 
         const created = createLivePvpMatch({
           mode: 'arena',
-          mapKey: payload?.mapKey || 'arena_1v1',
+          mapKey: payload?.mapKey || activeRoom?.arenaMapKey || 'arena_1v1',
+          rules: roomRules,
           p1: { userId: latestUser.id, displayName, team: myRealTeam },
           p2: { userId: targetUser.id, displayName: tName, team: targetRealTeam },
         });
@@ -1175,6 +1229,7 @@ io.on('connection', async (socket) => {
         return;
       }
 
+      const myRealTeam = extractRealTeamFromSave(save, 3);
       io.to(`user:${targetUserId}`).emit('notify:pvp_challenge', {
         challengeId: `pvp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         fromUserId: latestUser.id,

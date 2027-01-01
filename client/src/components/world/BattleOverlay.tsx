@@ -87,6 +87,8 @@ export function BattleOverlay({
   const moveMap = useMemo(() => new Map(moves.map((m) => [m.id, m])), [moves]);
   const initPvp = (request.pvpInitialView as PvpPerspectiveView | undefined) ?? null;
   const isLivePvp = Boolean(request.pvpDuelId && initPvp);
+  const pvpRules = livePvpView?.rules ?? initPvp?.rules ?? null;
+  const allowItems = request.allowItems !== false && (pvpRules ? pvpRules.allowItems : true);
 
   const mapPvpTeam = (snaps: PvpMonSnapshot[]): Combatant[] =>
     snaps.map((m) => ({
@@ -1047,6 +1049,10 @@ export function BattleOverlay({
 
   const handleUseItem = async (item: ItemDef) => {
     if (busy || ended || recruitPrompt || pvpWaiting || !pMon || !eMon) return;
+    if (!allowItems) {
+      soundFx.playHit(false);
+      return;
+    }
     if ((save.inventory[item.id] ?? 0) <= 0) return;
 
     if (isLivePvp && request.pvpDuelId && onSendPvpAction) {
@@ -1313,7 +1319,13 @@ export function BattleOverlay({
               ? `⏳ WAITING FOR ${request.opponentName.toUpperCase()}...`
               : livePvpView?.opponentLockedIn
                 ? `⚡ ${request.opponentName.toUpperCase()} READY — PICK MOVE!`
-                : `LIVE PVP · TURN ${livePvpView?.turn ?? 1}`
+                : `LIVE PVP · TURN ${livePvpView?.turn ?? 1}${
+                    pvpRules
+                      ? ` · ${pvpRules.useMainLevel ? 'MAIN LV' : 'LV.50'}${
+                          pvpRules.hpMode !== 'default' ? ` · ${pvpRules.hpMode === 'double' ? '2×' : pvpRules.hpMode} HP` : ''
+                        }${!pvpRules.allowItems ? ' · 🚫 NO ITEMS' : ''}`
+                      : ''
+                  }`
             : `${!request.canRun ? 'NO ESCAPE · ' : ''}${request.kind === 'rival' ? 'FIRST RIVAL DUEL' : request.kind.toUpperCase()}`}
         </span>
       </header>
@@ -1921,9 +1933,22 @@ export function BattleOverlay({
               <button type="button" className="rpg-btn" aria-pressed={panel === 'moves'} onClick={() => setPanel('moves')}>
                 ⚔ FIGHT
               </button>
-              <button type="button" className="rpg-btn" aria-pressed={panel === 'bag'} onClick={() => setPanel('bag')}>
+              <button
+                type="button"
+                className="rpg-btn"
+                aria-pressed={panel === 'bag'}
+                disabled={!allowItems}
+                style={{ opacity: allowItems ? 1 : 0.45 }}
+                onClick={() => {
+                  if (!allowItems) {
+                    soundFx.playHit(false);
+                    return;
+                  }
+                  setPanel('bag');
+                }}
+              >
                 <img src="/sprites/icons/bag.png" alt="" width={20} height={20} className="pixel-art" />
-                BAG
+                {allowItems ? 'BAG' : '🚫 NO ITEMS'}
               </button>
               <button type="button" className="rpg-btn" aria-pressed={panel === 'team'} onClick={() => setPanel('team')}>
                 <img src="/sprites/icons/rit_orb.png" alt="" width={20} height={20} className="pixel-art" />

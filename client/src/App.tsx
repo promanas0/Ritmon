@@ -72,6 +72,7 @@ export function App() {
     x: number;
     y: number;
     facing: Direction;
+    allowItems: boolean;
   } | null>(null);
   const [returnRoomCode, setReturnRoomCode] = useState<string | null>(null);
   const [returnRoomView, setReturnRoomView] = useState<'room' | 'leaderboard'>('room');
@@ -175,6 +176,7 @@ export function App() {
       rewardPlayerXp: 90,
       canRun: true,
       canCapture: false,
+      allowItems: pvp.rules ? pvp.rules.allowItems : true,
       pvpDuelId: pvp.duelId,
       pvpInitialView: pvp,
     });
@@ -505,6 +507,7 @@ export function App() {
         x: sp.x,
         y: sp.y,
         facing: sp.facing,
+        allowItems: payload.settings?.allowItems !== false,
       });
       chat.joinWorld({
         arenaRoomCode: payload.roomCode,
@@ -539,10 +542,11 @@ export function App() {
         targetUserId: opponent.userId,
         mode: 'arena',
         mapKey: activeArenaOverride?.mapKey || hudState.mapKey,
+        roomCode: activeArenaOverride?.roomCode,
         enemies: myActiveBattleEnemies(),
       });
     },
-    [activeArenaOverride?.mapKey, chat, hudState.mapKey, myActiveBattleEnemies]
+    [activeArenaOverride?.mapKey, activeArenaOverride?.roomCode, chat, hudState.mapKey, myActiveBattleEnemies]
   );
 
   const handleChallengeOverworldPvp = useCallback(
@@ -646,6 +650,7 @@ export function App() {
           x: px,
           y: py,
           facing,
+          allowItems: true,
         });
       } else {
         setActiveArenaOverride(null);
@@ -1024,6 +1029,7 @@ export function App() {
           ritmons={ritmons}
           mode={shopMode}
           inCave={inCave}
+          itemsDisabledInArena={Boolean(activeArenaOverride && !activeArenaOverride.allowItems)}
           onUseEscapeRope={handleUseEscapeRope}
           onBuy={buyItem}
           onUseHeal={useHealItemOutOfBattle}

@@ -284,6 +284,84 @@ export function findActiveRoomForUsers(userIdA: string, userIdB: string): Battle
   return null;
 }
 
+export async function updateBattleRoomSettings(
+  rawCode: string,
+  hostId: string,
+  patch: {
+    roomName?: string;
+    mode?: BattleRoomMode;
+    totalRounds?: number;
+    useMainLevel?: boolean;
+    hpMode?: RoomHpMode;
+    maxRitmons?: number;
+    allowItems?: boolean;
+  }
+): Promise<{ room?: BattleRoomState; error?: string }> {
+  const room = rooms.get(rawCode.trim().toUpperCase());
+  if (!room) return { error: 'Room not found.' };
+  if (room.hostId !== hostId) return { error: 'Only the host can edit room settings.' };
+  if (room.status !== 'lobby') return { error: 'Settings are locked after the match starts.' };
+
+  if (typeof patch.roomName === 'string' && patch.roomName.trim()) {
+    room.settings.roomName = patch.roomName.trim().slice(0, 32);
+  }
+
+  if (patch.mode && MODE_CONFIG[patch.mode] && patch.mode !== room.settings.mode) {
+    const cfg = MODE_CONFIG[patch.mode];
+    if (room.participants.length > cfg.maxPlayers) {
+      return { error: `Too many players (${room.participants.length}) for ${patch.mode.toUpperCase()} (max ${cfg.maxPlayers}).` };
+    }
+    room.settings.mode = patch.mode;
+    room.maxPlayers = cfg.maxPlayers;
+    room.arenaMapKey = cfg.arenaMapKey;
+    // Re-pack all participants into valid slots for the new mode!
+    const perTeam = cfg.maxPlayers / 2;
+    let nextA = 1;
+    let nextB = 1;
+    for (const p of room.participants) {
+      if (p.team === 'A' && nextA <= perTeam) {
+        p.slot = nextA++;
+      } else if (p.team === 'B' && nextB <= perTeam) {
+        p.slot = nextB++;
+      } else if (nextA <= perTeam) {
+        p.team = 'A';
+        p.slot = nextA++;
+      } else {
+        p.team = 'B';
+        p.slot = nextB++;
+      }
+    }
+  }
+
+  if (patch.totalRounds !== undefined) {
+    const reqRounds = Number(patch.totalRounds);
+    if (VALID_ROUNDS.includes(reqRounds as RoomTotalRounds)) {
+      room.settings.totalRounds = reqRounds as RoomTotalRounds;
+    }
+  }
+
+  if (typeof patch.useMainLevel === 'boolean') {
+    room.settings.useMainLevel = patch.useMainLevel;
+  }
+
+  if (patch.hpMode && ['default', '100', '200', '500', 'double'].includes(String(patch.hpMode))) {
+    room.settings.hpMode = patch.hpMode;
+  }
+
+  if (patch.maxRitmons !== undefined && [1, 2, 3, 6].includes(Number(patch.maxRitmons))) {
+    room.settings.maxRitmons = Number(patch.maxRitmons) as 1 | 2 | 3 | 6;
+  }
+
+  if (typeof patch.allowItems === 'boolean') {
+    room.settings.allowItems = patch.allowItems;
+  }
+
+  refreshRoomLeaderboard(room);
+  computeRoomSpawns(room);
+  await persistRoomToSupabase(room);
+  return { room };
+}
+
 export async function createBattleRoom(
   host: { userId: string; username: string; displayName: string; playerCode: string; outfitId: string; level: number },
   input: {
